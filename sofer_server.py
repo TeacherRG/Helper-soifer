@@ -27,6 +27,7 @@ from fastapi.responses import HTMLResponse, JSONResponse, Response
 import ktav_core as kc
 from journal import Journal
 from portal import Portal, PortalError
+from portal_remote import DEFAULT_PORTAL_API, RemoteError, RemotePortal
 from live_check import CameraTracker, Session
 from reference import console, load_reference
 
@@ -43,6 +44,7 @@ TRACKERS: dict = {}
 TRACKERS_LOCK = threading.Lock()
 JOURNAL = Journal(APP_DIR / "journal")
 PORTAL = Portal(APP_DIR / "portal")
+REMOTE = RemotePortal(APP_DIR / "portal")      # общий портал соферов (если софер ввёл свой ключ)
 _J = {"cursor": None, "epoch": None, "alarm": None, "doubts": 0}     # что уже записано в журнал дня
 
 
@@ -176,7 +178,7 @@ def get_state():
     now = time.time()
     snap["rest"] = JOURNAL.rest_state(now, bool(snap.get("line_start")))
     snap["day"] = JOURNAL.summary(now)
-    snap["portal"] = PORTAL.counts()
+    snap["portal"] = REMOTE.counts() if REMOTE.connected else PORTAL.counts()
     return snap
 
 
@@ -283,8 +285,10 @@ def portal_owner(request: Request):
     выставлен в интернет через туннель или облако, ключ берут из консоли или из portal/owner_key.txt.
     """
     if not from_own_network(request):
-        return {"key": "", "local_only": True, "scroll": {}, "auto_summary": "", **PORTAL.counts()}
-    card = PORTAL.scroll_item() or {"id": "", "title": "Сефер Тора", "type": "Сефер Тора / 42 строки", "status": "magia",
+        return {"key": "", "local_only": True, "scroll": {}, "auto_summary": "", "remote": {"connected": REMOTE.connected},
+                **PORTAL.counts()}
+    remote = REMOTE.connected
+    card = (REMOTE.scroll_item() if remote else PORTAL.scroll_item()) or {"id": "", "title": "Сефер Тора", "type": "Сефер Тора / 42 строки", "status": "magia",
                                     "klaf_batch_id": "", "dio_batch_id": "", "magia_summary": "", "price": "По запросу"}
     card.pop("photo_data", None)
     setup = JOURNAL.today()["active_setup"]
@@ -295,7 +299,48 @@ def portal_owner(request: Request):
     if stream:
         amudim = list(stream.amudim)
         auto = f"Написано {amudim.index(stream[SESSION.cursor]['amud'])} из {len(amudim)} столбцов"
-    return {"key": PORTAL.owner_key(), "scroll": card, "auto_summary": auto, **PORTAL.counts()}
+    return {"key": PORTAL.owner_key(), "scroll": card, "auto_summary": auto,
+            **(REMOTE.counts() if remote else PORTAL.counts()), "remote": REMOTE.status()}
+
+
+@app.post("/api/portal/publish")
+async def portal_publish(request: Request):
+    """Карточка свитка с экрана софера: на общий портал (если введён ключ софера) или в портал своей сети."""
+    if not from_own_network(request):
+        return JSONResponse({"ok": False, "reason": "публиковать можно только с экрана софера в своей сети"}, status_code=403)
+    try:
+        card = await read_json(request, 2_200_000)
+        if not isinstance(card, dict):
+            raise PortalError("нужен объект JSON")
+        if REMOTE.connected:
+            item = REMOTE.publish(card)
+            return {**item, "where": "remote"}
+        return {**PORTAL.save_item({**card, "source": "sofer_helper"}), "where": "local"}
+    except (PortalError, RemoteError) as e:
+        return JSONResponse({"ok": False, "reason": str(e)}, status_code=400)
+
+
+@app.post("/api/portal/remote")
+async def portal_remote(request: Request):
+    """Подключить программу к общему порталу ключом софера ({"key": "…"}) или отключить ({"key": ""})."""
+    if not from_own_network(request):
+        return JSONResponse({"ok": False, "reason": "только с экрана софера в своей сети"}, status_code=403)
+    try:
+        body = await read_json(request, 4000)
+        key = str((body or {}).get("key", "")).strip() if isinstance(body, dict) else ""
+        if not key:
+            REMOTE.disconnect()
+            return REMOTE.status()
+        return REMOTE.connect(key)
+    except (PortalError, RemoteError) as e:
+        return JSONResponse({"ok": False, "reason": str(e)}, status_code=400)
+
+
+def remote_ticker():
+    """Раз в минуту обновляет с общего портала число изделий и заявок для экрана софера."""
+    while True:
+        REMOTE.refresh()
+        time.sleep(60)
 
 
 @app.post("/api/step")
@@ -472,7 +517,13 @@ DASHBOARD = r"""<!doctype html>
     <h2>Портал изделий</h2>
     <div class="meta" id="portalMeta"></div>
     <p><a id="portalOwnerLink" href="/portal" target="_blank" style="color:var(--gold)">Открыть портал (владелец)</a> ·
-       <a href="/portal" target="_blank" style="color:var(--gold)">как видит покупатель</a></p>
+       <a id="portalBuyerLink" href="/portal" target="_blank" style="color:var(--gold)">как видит покупатель</a></p>
+    <details id="remoteBox" ontoggle="if (this.open) loadPortal()"><summary>Общий портал соферов</summary>
+      <div class="meta" id="remoteState">Не подключено: карточки публикуются в портал вашей сети.</div>
+      <label>Ключ софера (или ссылка-приглашение от администратора портала)<input id="remoteKey" autocomplete="off"></label>
+      <button onclick="remoteConnect()">Подключить</button>
+      <button class="sec" onclick="remoteDisconnect()">Отключить</button> <span class="meta" id="remoteSaved"></span>
+    </details>
     <details ontoggle="if (this.open) loadPortal()"><summary>Карточка этого свитка</summary>
       <label>Название<input id="pTitle"></label>
       <label>Тип<input id="pType"></label>
@@ -522,8 +573,10 @@ function jump() { post(`/api/jump?amud=${$('jAmud').value}&line=${$('jLine').val
 let restShown = false;
 function renderDay(d) {
   const r = d.rest, day = d.day;
-  if (d.portal) $('portalMeta').textContent = `На портале изделий: ${d.portal.items} · заявок покупателей: ${d.portal.requests}`
-      + (d.portal.last_request ? ` (последняя ${d.portal.last_request})` : '');
+  if (d.portal) $('portalMeta').textContent = (d.portal.remote ? 'Общий портал' : 'Портал вашей сети')
+      + `: изделий ${d.portal.items} · заявок покупателей ${d.portal.requests}`
+      + (d.portal.last_request ? ` (последняя ${d.portal.last_request})` : '')
+      + (d.portal.error ? ` · ${d.portal.error}` : '');
   if (day) $('dayMeta').textContent = `Сегодня: письмо ${day.minutes} мин, букв ${day.letters}, открытых записей для магиа ${day.checks}`
       + (r ? ` · без паузы ${r.minutes} мин` : '');
   if (!r) return;
@@ -556,8 +609,31 @@ async function loadPortal() {
   $('pTitle').value = c.title || ''; $('pType').value = c.type || ''; $('pKlaf').value = c.klaf_batch_id || '';
   $('pDio').value = c.dio_batch_id || ''; $('pPrice').value = c.price || ''; $('pStatus').value = c.status || 'magia';
   $('pSummary').value = c.magia_summary || portalInfo.auto_summary || '';
-  $('portalOwnerLink').href = '/portal?key=' + encodeURIComponent(portalInfo.key);
+  showRemote(portalInfo.remote);
 }
+function showRemote(rm) {
+  rm = rm || {};
+  if (rm.connected) {
+    $('remoteState').textContent = `Подключено к общему порталу${rm.name ? ' как «' + rm.name + '»' : ''}. `
+      + 'Карточки публикуются туда, заявки покупателей — там же.' + (rm.error ? ' Сейчас: ' + rm.error : '');
+    if (rm.owner_link) $('portalOwnerLink').href = rm.owner_link;
+    if (rm.page) $('portalBuyerLink').href = rm.page;
+  } else {
+    $('remoteState').textContent = 'Не подключено: карточки публикуются в портал вашей сети.';
+    if (portalInfo && portalInfo.key) $('portalOwnerLink').href = '/portal?key=' + encodeURIComponent(portalInfo.key);
+    $('portalBuyerLink').href = '/portal';
+  }
+}
+async function remoteSet(key) {
+  $('remoteSaved').textContent = '…';
+  const r = await fetch('/api/portal/remote', {method: 'POST', headers: {'Content-Type': 'application/json'},
+                                                body: JSON.stringify({key})});
+  const d = await r.json().catch(() => ({}));
+  $('remoteSaved').textContent = r.ok ? (d.connected ? 'подключено' : 'отключено') : 'не вышло: ' + (d.reason || r.status);
+  if (r.ok) { $('remoteKey').value = ''; portalInfo = null; await loadPortal(); poll(); }
+}
+function remoteConnect() { remoteSet($('remoteKey').value.trim()); }
+function remoteDisconnect() { remoteSet(''); }
 function fillProgress() { if (portalInfo && portalInfo.auto_summary) $('pSummary').value = portalInfo.auto_summary; }
 async function publishScroll() {
   if (!portalInfo) await loadPortal();
@@ -565,10 +641,11 @@ async function publishScroll() {
   const body = {id: portalInfo.scroll.id || '', source: 'sofer_helper', title: v('pTitle'), type: v('pType'),
                 klaf_batch_id: v('pKlaf'), dio_batch_id: v('pDio'), price: v('pPrice'), status: $('pStatus').value,
                 magia_summary: v('pSummary')};
-  const r = await fetch('/api/portal/items?key=' + encodeURIComponent(portalInfo.key),
+  const r = await fetch('/api/portal/publish',
                         {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
   const d = await r.json().catch(() => ({}));
-  $('portalSaved').textContent = r.ok ? 'опубликовано в ' + new Date().toLocaleTimeString()
+  $('portalSaved').textContent = r.ok ? (d.where === 'remote' ? 'опубликовано на общем портале в ' : 'опубликовано в ')
+                                        + new Date().toLocaleTimeString()
                                       : 'не опубликовано: ' + (d.reason || r.status);
   if (r.ok) portalInfo.scroll.id = d.id;
 }
@@ -656,7 +733,7 @@ document.addEventListener('keydown', e => {
 });
 setInterval(poll, 400); poll();
 fetch('/api/portal/owner').then(r => r.json())
-  .then(d => { if (d.key) $('portalOwnerLink').href = '/portal?key=' + encodeURIComponent(d.key); }).catch(() => {});
+  .then(d => { portalInfo = d.local_only ? null : d; if (!d.local_only) showRemote(d.remote); }).catch(() => {});
 </script>
 </body>
 </html>
@@ -816,6 +893,7 @@ def main():
     ap.add_argument("--state", default=None, help="файл, где запоминается позиция (по умолчанию session_state.json)")
     ap.add_argument("--journal", default=None, help="папка дневного журнала (по умолчанию journal/)")
     ap.add_argument("--portal", default=None, help="папка данных портала изделий (по умолчанию portal/)")
+    ap.add_argument("--portal-api", default=DEFAULT_PORTAL_API, help="адрес общего портала соферов")
     ap.add_argument("--rest-every", type=int, default=30, help="через сколько минут письма напоминать о паузе")
     args = ap.parse_args()
 
@@ -824,12 +902,14 @@ def main():
         CFG["state_file"] = Path(args.state)
     if args.journal:
         JOURNAL.folder = Path(args.journal)
+    global PORTAL, REMOTE
     if args.portal:
-        global PORTAL
         PORTAL = Portal(Path(args.portal))
+    REMOTE = RemotePortal(Path(args.portal) if args.portal else APP_DIR / "portal", args.portal_api)
     JOURNAL.rest_interval = max(5, args.rest_every)
     load_everything(Path(args.ref), Path(args.ktav))
     threading.Thread(target=ticker, daemon=True).start()
+    threading.Thread(target=remote_ticker, daemon=True).start()
 
     ip = lan_ip()
     ssl = None if args.http else ensure_cert(ip)
@@ -840,7 +920,8 @@ def main():
     port = args.port or (8443 if ssl else 8080)
     print(f"\nэкран софера:   {scheme}://{ip}:{port}/\nтелефон-камера: {scheme}://{ip}:{port}/cam"
           f"\nпортал изделий: {scheme}://{ip}:{port}/portal"
-          f"\n  он же для владельца (заявки, публикация): {scheme}://{ip}:{port}/portal?key={PORTAL.owner_key()}")
+          f"\n  он же для владельца (заявки, публикация): {scheme}://{ip}:{port}/portal?key={PORTAL.owner_key()}"
+          + (f"\nобщий портал соферов: подключено ({REMOTE.api})" if REMOTE.connected else ""))
     if ssl:
         print("при первом открытии браузер предупредит о сертификате — «Дополнительно» -> «Перейти на сайт».")
     kw = {"ssl_keyfile": str(ssl[0]), "ssl_certfile": str(ssl[1])} if ssl else {}

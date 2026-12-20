@@ -1,8 +1,7 @@
 # Выкладывает портал изделий (portal.html) на GitHub Pages.
 # Один раз: Settings -> Pages -> Build and deployment -> Source: «GitHub Actions».
 # Дальше страница обновляется сама при каждом изменении portal.html в main.
-# На Pages нет сервера программы: портал работает в режиме примера (данные — только в браузере посетителя,
-# заявки покупателей софер не получает).
+# Страница берёт данные с общего портала (сервер — portal-worker/, адрес — PORTAL_API ниже).
 name: Портал на GitHub Pages
 
 on:
@@ -10,6 +9,9 @@ on:
   push:
     branches: [main]
     paths: [portal.html, .github/workflows/pages.yml]
+
+env:
+  PORTAL_API: https://sofer-portal.niflaot.workers.dev
 
 permissions:
   contents: read
@@ -31,7 +33,8 @@ jobs:
       - name: Только страница портала
         run: |
           mkdir site
-          cp portal.html site/index.html
+          sed "s#<meta name=\"portal-api\" content=\"\" />#<meta name=\"portal-api\" content=\"$PORTAL_API\" />#" portal.html > site/index.html
+          grep -q "content=\"$PORTAL_API\"" site/index.html || { echo "::error::адрес портала не подставился"; exit 1; }
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

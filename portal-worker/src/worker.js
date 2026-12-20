@@ -1,0 +1,302 @@
+// Общий портал изделий соферов — Cloudflare Worker + D1.
+//
+// Формат обмена тот же, что у портала в программе софера (portal.py): {"items": [...], "requests": [...]}.
+//
+// Покупатель (без ключа):
+//   GET  /api/portal[?sofer=slug]     изделия всех соферов (или одного) и список соферов
+//   POST /api/portal/requests         заявка: item_id, buyer_name, contact, comment
+// Софер (ключ: заголовок Authorization: Bearer КЛЮЧ или ?key=КЛЮЧ):
+//   GET    /api/portal                свои изделия и свои заявки (owner: true)
+//   POST   /api/portal/items          опубликовать или обновить своё изделие (по id)
+//   DELETE /api/portal/items/<id>     снять своё изделие с портала
+// Администратор (Authorization: Bearer ADMIN_KEY):
+//   GET  /api/admin/sofers                    список соферов
+//   POST /api/admin/sofers                    {slug, name} → новый софер и его ключ (показывается один раз)
+//   POST /api/admin/sofers/<slug>/key         выдать новый ключ (старый перестаёт работать)
+//   POST /api/admin/sofers/<slug>/active      {active: true|false} — включить или отключить софера
+//
+// Заявки — чужие имена и телефоны: каждый софер видит только заявки на свои изделия.
+// Ключи хранятся только в виде SHA-256.
+
+const STATUSES = ["ready", "magia", "sold"];
+const MAX_PHOTO = 1_500_000;          // символов в data-URL (около 1 МБ картинки)
+const MAX_ITEMS_PER_SOFER = 500;
+const MAX_REQUESTS_PER_IP_HOUR = 10;
+const PHOTO_RE = /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/;
+const ID_RE = /^[A-Za-z0-9_\-]{1,64}$/;
+const SLUG_RE = /^[a-z0-9][a-z0-9\-]{1,39}$/;
+
+class HttpError extends Error {
+  constructor(status, reason) { super(reason); this.status = status; }
+}
+
+const CORS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type, Authorization",
+  "Access-Control-Max-Age": "86400",
+};
+
+function json(data, status = 200) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", ...CORS },
+  });
+}
+
+async function sha256(text) {
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, "0")).join("");
+}
+
+function newKey() {
+  const b = crypto.getRandomValues(new Uint8Array(24));
+  return btoa(String.fromCharCode(...b)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+function newId(prefix) {
+  const b = crypto.getRandomValues(new Uint8Array(6));
+  return `${prefix}_${Date.now().toString(36)}${[...b].map(x => x.toString(16).padStart(2, "0")).join("")}`;
+}
+
+function text(raw, key, limit, { required = false, multiline = false } = {}) {
+  let v = raw[key];
+  if (v === undefined || v === null) v = "";
+  if (!["string", "number"].includes(typeof v)) throw new HttpError(400, `поле ${key}: нужен текст`);
+  v = multiline ? String(v).trim() : String(v).split(/\s+/).filter(Boolean).join(" ");
+  if (required && !v) throw new HttpError(400, `поле ${key} не заполнено`);
+  if (v.length > limit) throw new HttpError(400, `поле ${key} длиннее ${limit} знаков`);
+  return v;
+}
+
+async function readJson(request, limit) {
+  const len = Number(request.headers.get("Content-Length") || 0);
+  if (len > limit) throw new HttpError(413, "слишком большой запрос");
+  const body = await request.text();
+  if (body.length > limit) throw new HttpError(413, "слишком большой запрос");
+  try {
+    const d = JSON.parse(body);
+    if (!d || typeof d !== "object" || Array.isArray(d)) throw new Error();
+    return d;
+  } catch {
+    throw new HttpError(400, "это не JSON-объект");
+  }
+}
+
+function bearer(request, url) {
+  const h = request.headers.get("Authorization") || "";
+  const m = h.match(/^Bearer\s+(.+)$/i);
+  return (m ? m[1] : url.searchParams.get("key") || "").trim();
+}
+
+async function soferByKey(env, key) {
+  if (!key) return null;
+  return await env.DB.prepare("SELECT id, slug, name FROM sofers WHERE key_hash = ? AND active = 1")
+    .bind(await sha256(key)).first();
+}
+
+async function requireAdmin(env, request, url) {
+  const key = bearer(request, url);
+  if (!env.ADMIN_KEY || !key) throw new HttpError(401, "нужен ключ администратора");
+  const [a, b] = await Promise.all([sha256(key), sha256(env.ADMIN_KEY)]);
+  if (a !== b) throw new HttpError(403, "неверный ключ администратора");
+}
+
+function pageLink(env, params) {
+  const u = new URL(env.PAGE_URL || "https://example.invalid/");
+  for (const [k, v] of Object.entries(params)) u.searchParams.set(k, v);
+  return u.toString();
+}
+
+const ITEM_COLS = "i.id, i.title, i.type, i.status, i.klaf_batch_id, i.dio_batch_id, i.magia_summary, i.price, " +
+  "i.photo_data, i.updated_at, s.slug AS sofer_slug, s.name AS sofer_name";
+
+// --- покупатель и софер ------------------------------------------------------------------------
+
+async function getPortal(env, request, url) {
+  const key = bearer(request, url);
+  if (key) {
+    const sofer = await soferByKey(env, key);
+    if (!sofer) throw new HttpError(403, "ключ софера не подходит или отключён");
+    const items = await env.DB.prepare(
+      `SELECT ${ITEM_COLS} FROM items i JOIN sofers s ON s.id = i.sofer_id WHERE i.sofer_id = ? ORDER BY i.updated_ts DESC`
+    ).bind(sofer.id).all();
+    const reqs = await env.DB.prepare(
+      "SELECT id, item_id, item_title, buyer_name, contact, comment, created_at FROM requests WHERE sofer_id = ? ORDER BY created_ts DESC LIMIT 500"
+    ).bind(sofer.id).all();
+    return json({
+      owner: true,
+      sofer: { slug: sofer.slug, name: sofer.name, page: pageLink(env, { sofer: sofer.slug }) },
+      items: items.results, requests: reqs.results,
+    });
+  }
+  const slug = url.searchParams.get("sofer") || "";
+  const sofers = (await env.DB.prepare(
+    "SELECT s.slug, s.name, COUNT(i.id) AS items FROM sofers s JOIN items i ON i.sofer_id = s.id WHERE s.active = 1 GROUP BY s.id ORDER BY s.name"
+  ).all()).results;
+  const items = slug
+    ? await env.DB.prepare(`SELECT ${ITEM_COLS} FROM items i JOIN sofers s ON s.id = i.sofer_id WHERE s.active = 1 AND s.slug = ? ORDER BY i.updated_ts DESC`).bind(slug).all()
+    : await env.DB.prepare(`SELECT ${ITEM_COLS} FROM items i JOIN sofers s ON s.id = i.sofer_id WHERE s.active = 1 ORDER BY i.updated_ts DESC LIMIT 1000`).all();
+  return json({ owner: false, sofers, items: items.results });
+}
+
+async function saveItem(env, request, url) {
+  const sofer = await soferByKey(env, bearer(request, url));
+  if (!sofer) throw new HttpError(403, "нужен действующий ключ софера");
+  const raw = await readJson(request, 2_200_000);
+  const now = new Date();
+  const item = {
+    title: text(raw, "title", 120, { required: true }),
+    type: text(raw, "type", 80, { required: true }),
+    status: STATUSES.includes(raw.status) ? raw.status : "magia",
+    klaf_batch_id: text(raw, "klaf_batch_id", 80),
+    dio_batch_id: text(raw, "dio_batch_id", 80),
+    magia_summary: text(raw, "magia_summary", 500),
+    price: text(raw, "price", 80) || "По запросу",
+    updated_at: now.toISOString().slice(0, 10),
+  };
+  const photo = raw.photo_data || "";
+  if (photo && (typeof photo !== "string" || photo.length > MAX_PHOTO || !PHOTO_RE.test(photo))) {
+    throw new HttpError(400, "фото: нужна картинка png, jpeg, webp или gif не больше 1 МБ");
+  }
+  const rid = typeof raw.id === "string" && ID_RE.test(raw.id) ? raw.id : "";
+  const old = rid ? await env.DB.prepare("SELECT id, photo_data FROM items WHERE id = ? AND sofer_id = ?").bind(rid, sofer.id).first() : null;
+  if (old) {
+    item.id = old.id;
+    item.photo_data = "photo_data" in raw ? photo : old.photo_data;
+    await env.DB.prepare(
+      "UPDATE items SET title=?, type=?, status=?, klaf_batch_id=?, dio_batch_id=?, magia_summary=?, price=?, photo_data=?, updated_at=?, updated_ts=? WHERE id=? AND sofer_id=?"
+    ).bind(item.title, item.type, item.status, item.klaf_batch_id, item.dio_batch_id, item.magia_summary, item.price,
+      item.photo_data, item.updated_at, now.getTime(), item.id, sofer.id).run();
+  } else {
+    const n = await env.DB.prepare("SELECT COUNT(*) AS n FROM items WHERE sofer_id = ?").bind(sofer.id).first();
+    if (n.n >= MAX_ITEMS_PER_SOFER) throw new HttpError(400, "слишком много изделий");
+    item.id = newId(sofer.slug.replace(/-/g, "_"));
+    item.photo_data = photo;
+    await env.DB.prepare(
+      "INSERT INTO items (id, sofer_id, title, type, status, klaf_batch_id, dio_batch_id, magia_summary, price, photo_data, updated_at, updated_ts) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)"
+    ).bind(item.id, sofer.id, item.title, item.type, item.status, item.klaf_batch_id, item.dio_batch_id, item.magia_summary,
+      item.price, item.photo_data, item.updated_at, now.getTime()).run();
+  }
+  return json({ ...item, sofer_slug: sofer.slug, sofer_name: sofer.name, link: pageLink(env, { item: item.id }) });
+}
+
+async function deleteItem(env, request, url, id) {
+  const sofer = await soferByKey(env, bearer(request, url));
+  if (!sofer) throw new HttpError(403, "нужен действующий ключ софера");
+  const r = await env.DB.prepare("DELETE FROM items WHERE id = ? AND sofer_id = ?").bind(id, sofer.id).run();
+  if (!r.meta.changes) throw new HttpError(404, "такого изделия у вас нет");
+  return json({ deleted: id });
+}
+
+async function addRequest(env, request) {
+  const raw = await readJson(request, 20_000);
+  const item = await env.DB.prepare(
+    "SELECT i.id, i.title, i.sofer_id FROM items i JOIN sofers s ON s.id = i.sofer_id WHERE i.id = ? AND s.active = 1"
+  ).bind(String(raw.item_id || "")).first();
+  if (!item) throw new HttpError(404, "такого изделия на портале нет");
+  const now = Date.now();
+  const ipHash = await sha256(`${request.headers.get("CF-Connecting-IP") || ""}|${new Date().toISOString().slice(0, 10)}`);
+  const recent = await env.DB.prepare("SELECT COUNT(*) AS n FROM requests WHERE ip_hash = ? AND created_ts > ?")
+    .bind(ipHash, now - 3600_000).first();
+  if (recent.n >= MAX_REQUESTS_PER_IP_HOUR) throw new HttpError(429, "слишком много заявок подряд — попробуйте через час");
+  const req = {
+    id: newId("req"), item_id: item.id, item_title: item.title,
+    buyer_name: text(raw, "buyer_name", 100, { required: true }),
+    contact: text(raw, "contact", 120, { required: true }),
+    comment: text(raw, "comment", 1000, { multiline: true }),
+    created_at: new Date(now).toISOString(),
+  };
+  await env.DB.prepare(
+    "INSERT INTO requests (id, sofer_id, item_id, item_title, buyer_name, contact, comment, created_at, created_ts, ip_hash) VALUES (?,?,?,?,?,?,?,?,?,?)"
+  ).bind(req.id, item.sofer_id, req.item_id, req.item_title, req.buyer_name, req.contact, req.comment, req.created_at, now, ipHash).run();
+  return json({ id: req.id, item_id: req.item_id, created_at: req.created_at });
+}
+
+// --- администратор -----------------------------------------------------------------------------
+
+async function adminList(env) {
+  const r = await env.DB.prepare(
+    "SELECT s.slug, s.name, s.active, s.created_at, (SELECT COUNT(*) FROM items i WHERE i.sofer_id = s.id) AS items, " +
+    "(SELECT COUNT(*) FROM requests q WHERE q.sofer_id = s.id) AS requests FROM sofers s ORDER BY s.created_at"
+  ).all();
+  return json({ sofers: r.results });
+}
+
+function invite(env, sofer, key) {
+  return {
+    ...sofer, key,
+    owner_link: pageLink(env, { key }),
+    sofer_page: pageLink(env, { sofer: sofer.slug }),
+    note: "Ключ показывается один раз. Софер вводит его в программе: карточка «Портал изделий» → «Ключ софера».",
+  };
+}
+
+async function adminCreate(env, request) {
+  const raw = await readJson(request, 2000);
+  const slug = String(raw.slug || "").trim().toLowerCase();
+  if (!SLUG_RE.test(slug)) throw new HttpError(400, "slug: 2–40 латинских букв, цифр и дефисов, например ivan-petrov");
+  const name = text(raw, "name", 80, { required: true });
+  const key = newKey();
+  try {
+    await env.DB.prepare("INSERT INTO sofers (slug, name, key_hash, active, created_at) VALUES (?,?,?,1,?)")
+      .bind(slug, name, await sha256(key), new Date().toISOString()).run();
+  } catch {
+    throw new HttpError(409, "софер с таким slug уже есть");
+  }
+  return json(invite(env, { slug, name }, key), 201);
+}
+
+async function adminRekey(env, slug) {
+  const s = await env.DB.prepare("SELECT slug, name FROM sofers WHERE slug = ?").bind(slug).first();
+  if (!s) throw new HttpError(404, "нет такого софера");
+  const key = newKey();
+  await env.DB.prepare("UPDATE sofers SET key_hash = ? WHERE slug = ?").bind(await sha256(key), slug).run();
+  return json(invite(env, s, key));
+}
+
+async function adminActive(env, request, slug) {
+  const raw = await readJson(request, 200);
+  const r = await env.DB.prepare("UPDATE sofers SET active = ? WHERE slug = ?").bind(raw.active ? 1 : 0, slug).run();
+  if (!r.meta.changes) throw new HttpError(404, "нет такого софера");
+  return json({ slug, active: !!raw.active });
+}
+
+// --- маршруты ----------------------------------------------------------------------------------
+
+async function route(request, env) {
+  const url = new URL(request.url);
+  const p = url.pathname.replace(/\/+$/, "") || "/";
+  const m = request.method;
+  if (m === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
+
+  if (p === "/" || p === "/api") {
+    return json({ service: "Общий портал изделий соферов", page: env.PAGE_URL || "" });
+  }
+  if (p === "/api/portal" && m === "GET") return getPortal(env, request, url);
+  if (p === "/api/portal/items" && m === "POST") return saveItem(env, request, url);
+  let r = p.match(/^\/api\/portal\/items\/([A-Za-z0-9_\-]{1,64})$/);
+  if (r && m === "DELETE") return deleteItem(env, request, url, r[1]);
+  if (p === "/api/portal/requests" && m === "POST") return addRequest(env, request);
+
+  if (p.startsWith("/api/admin/")) {
+    await requireAdmin(env, request, url);
+    if (p === "/api/admin/sofers" && m === "GET") return adminList(env);
+    if (p === "/api/admin/sofers" && m === "POST") return adminCreate(env, request);
+    r = p.match(/^\/api\/admin\/sofers\/([a-z0-9\-]{2,40})\/(key|active)$/);
+    if (r && m === "POST") return r[2] === "key" ? adminRekey(env, r[1]) : adminActive(env, request, r[1]);
+  }
+  throw new HttpError(404, "нет такого адреса");
+}
+
+export default {
+  async fetch(request, env) {
+    try {
+      return await route(request, env);
+    } catch (e) {
+      if (e instanceof HttpError) return json({ reason: e.message }, e.status);
+      console.error(e);
+      return json({ reason: "внутренняя ошибка портала" }, 500);
+    }
+  },
+};

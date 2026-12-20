@@ -1,0 +1,17 @@
+# Общий портал изделий: API для страницы портала (GitHub Pages) и для программ соферов.
+name = "sofer-portal"
+main = "src/worker.js"
+compatibility_date = "2026-12-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "sofer-portal"
+database_id = "8d412320-95c7-4089-a0a0-3a2ec0dced49"
+
+[vars]
+# Адрес страницы портала: из него собираются ссылки для соферов
+PAGE_URL = "https://teacherrg.github.io/Helper-soifer/"
+
+# Секрет ADMIN_KEY (ключ администратора, выдаёт соферам ключи) задаётся так:
+#   npx wrangler secret put ADMIN_KEY
+# или выкладкой через GitHub Actions из секрета репозитория PORTAL_ADMIN_KEY.
