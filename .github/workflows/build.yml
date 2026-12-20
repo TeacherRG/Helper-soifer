@@ -1,12 +1,14 @@
 # Собирает готовую программу для Windows и macOS — Python на компьютере софера не нужен.
 # Запуск: вкладка Actions -> «Собрать программу» -> Run workflow (или любой push в main).
 # Результат: в завершённом запуске, раздел Artifacts — sofer_helper-windows.zip и sofer_helper-macos.zip.
+# Релиз: push тега v* (например, v1.0.0) — архивы для Windows и macOS прикрепляются к релизу на вкладке Releases.
 name: Собрать программу
 
 on:
   workflow_dispatch:
   push:
     branches: [main]
+    tags: ['v*']
 
 jobs:
   build:
@@ -44,3 +46,34 @@ jobs:
         with:
           name: sofer_helper-${{ matrix.name }}
           path: dist/sofer_helper
+      - name: Архив для релиза (Windows)
+        if: startsWith(github.ref, 'refs/tags/') && runner.os == 'Windows'
+        shell: pwsh
+        run: Compress-Archive -Path dist/sofer_helper -DestinationPath sofer_helper-${{ matrix.name }}.zip
+      - name: Архив для релиза (macOS, с правами на запуск)
+        if: startsWith(github.ref, 'refs/tags/') && runner.os == 'macOS'
+        run: ditto -c -k --keepParent dist/sofer_helper sofer_helper-${{ matrix.name }}.zip
+      - uses: actions/upload-artifact@v4
+        if: startsWith(github.ref, 'refs/tags/')
+        with:
+          name: release-${{ matrix.name }}
+          path: sofer_helper-${{ matrix.name }}.zip
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: release-*
+          merge-multiple: true
+      - name: Релиз
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >
+          gh release create "$GITHUB_REF_NAME" sofer_helper-windows.zip sofer_helper-macos.zip
+          --repo "$GITHUB_REPOSITORY" --title "Помощник софера $GITHUB_REF_NAME"
+          --notes "Готовая программа, Python не нужен. Скачайте архив для своей системы, распакуйте и запустите sofer_helper. Подробности — в README."
