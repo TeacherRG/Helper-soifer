@@ -1,0 +1,10 @@
+{
+  "name": "Помощник софера",
+  "image": "mcr.microsoft.com/devcontainers/python:3.12",
+  "postCreateCommand": "sudo apt-get update && sudo apt-get install -y libgl1 && pip install -r requirements.txt",
+  "forwardPorts": [8080],
+  "portsAttributes": {
+    "8080": { "label": "Суфлёр софера", "onAutoForward": "notify" }
+  },
+  "postAttachCommand": "python sofer_server.py --http --port 8080"
+}

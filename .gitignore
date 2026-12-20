@@ -1,0 +1,11 @@
+__pycache__/
+journal/
+portal/
+certs/
+captures/
+session_state.json
+session_state.tmp
+my_ktav/descriptors.npz
+build/
+dist/
+*.spec

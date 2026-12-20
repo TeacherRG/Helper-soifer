@@ -1,0 +1,46 @@
+# Собирает готовую программу для Windows и macOS — Python на компьютере софера не нужен.
+# Запуск: вкладка Actions -> «Собрать программу» -> Run workflow (или любой push в main).
+# Результат: в завершённом запуске, раздел Artifacts — sofer_helper-windows.zip и sofer_helper-macos.zip.
+name: Собрать программу
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            name: windows
+          - os: macos-latest
+            name: macos
+    runs-on: ${{ matrix.os }}
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Зависимости
+        run: pip install -r requirements.txt pyinstaller
+      - name: Сверка эталона с масоретским текстом
+        run: python check_reference.py reference.json
+      - name: Сборка
+        run: >
+          pyinstaller --noconfirm --onedir --name sofer_helper
+          --collect-submodules uvicorn --hidden-import python_multipart
+          sofer_server.py
+      - name: Данные рядом с программой
+        shell: bash
+        run: |
+          cp reference.json portal.html README.md dist/sofer_helper/
+          cp -r my_ktav dist/sofer_helper/my_ktav
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sofer_helper-${{ matrix.name }}
+          path: dist/sofer_helper
