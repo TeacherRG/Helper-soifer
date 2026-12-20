@@ -751,68 +751,166 @@ CAM_PAGE = r"""<!doctype html>
 <title>Камера софера</title>
 <style>
   body { font:17px/1.4 system-ui, sans-serif; background:#101214; color:#eef1f4; text-align:center; margin:0; padding:14px; }
-  video { max-width:100%; border-radius:10px; background:#000; }
   select, button, input { font:inherit; padding:12px 16px; margin:6px; border-radius:10px; border:0; min-height:48px; }
+  select { max-width:100%; }
   button { background:#3b82c4; color:#fff; }
-  #info { margin:10px 0; min-height:52px; color:#c9d1d9; }
-  .hint { color:#98a2ad; font-size:15px; }
+  button.sec { background:#2a3138; }
+  .slot { border:1px solid #2a3138; border-radius:14px; padding:10px; margin:12px auto; max-width:900px; }
+  .view { overflow:hidden; border-radius:10px; background:#000; display:flex; align-items:center; justify-content:center; }
+  video { max-width:100%; display:block; transition:transform .2s; }
+  .info { margin:8px 0; min-height:26px; color:#c9d1d9; }
+  .hint { color:#98a2ad; font-size:15px; max-width:900px; margin:8px auto; }
+  label { white-space:nowrap; }
 </style>
 </head>
 <body>
   <h3>Камера для проверки письма</h3>
-  <select id="camId" aria-label="Какая это камера">
-    <option value="cam1">Телефон 1 (угол A)</option>
-    <option value="cam2">Телефон 2 (угол B)</option>
-    <option value="cam3">Телефон 3 (запасной)</option>
-  </select>
-  <button id="startBtn" onclick="startLoop()">Старт</button>
-  <div id="zoomRow" style="display:none"><label>Приближение <input id="zoom" type="range" step="0.1"></label></div>
-  <div id="info">Остановлено</div>
-  <video id="vid" autoplay playsinline muted></video>
-  <p class="hint">Строки в кадре — горизонтально, в кадре 5–8 строк. Нажмите «Старт», когда рука убрана из кадра:
-     первый кадр становится базовым.</p>
-  <canvas id="cvs" style="display:none"></canvas>
+  <div id="slots"></div>
+  <button class="sec" id="addBtn" onclick="addSlot()">+ Ещё камера на этом устройстве</button>
+  <p class="hint">Строки в кадре — горизонтально, в кадре 5–8 строк. Если камера смотрит на свиток со стороны
+     софера (строки вверх ногами), выберите «Поворот 180°»: в окне видео текст должен читаться нормально.
+     Нажмите «Старт», когда рука убрана из кадра: первый кадр становится базовым.</p>
+  <p class="hint">Две камеры на одном компьютере — запустите обе здесь, на одной странице, и держите это окно
+     открытым (не сворачивайте): свёрнутое окно браузер притормаживает.</p>
 <script>
-let timer = null, busy = false;
-const info = t => document.getElementById('info').textContent = t;
-async function startLoop() {
+const ROLES = [['cam1', 'Камера 1 (угол A)'], ['cam2', 'Камера 2 (угол B)'], ['cam3', 'Камера 3 (запасная)']];
+const ROTS = [[0, 'Без поворота'], [180, 'Поворот 180° (вверх ногами)'], [90, 'Поворот 90° по часовой'], [270, 'Поворот 90° против часовой']];
+const store = {
+  get: (k, d) => { try { return localStorage.getItem('cam_' + k) ?? d; } catch (e) { return d; } },
+  set: (k, v) => { try { localStorage.setItem('cam_' + k, v); } catch (e) {} },
+};
+const slots = [];
+
+function opts(list, value) {
+  return list.map(([v, t]) => `<option value="${v}"${String(v) === String(value) ? ' selected' : ''}>${t}</option>`).join('');
+}
+
+function addSlot() {
+  const n = slots.length;
+  if (n >= ROLES.length) return;
+  const role = store.get('role' + n, ROLES[n][0]);
+  const el = document.createElement('div');
+  el.className = 'slot';
+  el.innerHTML = `
+    <select class="role" aria-label="Какая это камера">${opts(ROLES, role)}</select>
+    <select class="dev" aria-label="Устройство"><option value="">Камера: автоматически (задняя)</option></select>
+    <select class="rot" aria-label="Поворот кадра"></select>
+    <button class="start">Старт</button> <button class="sec stop" style="display:none">Стоп</button>
+    <div class="zoomRow" style="display:none"><label>Приближение <input class="zoom" type="range" step="0.1"></label></div>
+    <div class="info">Остановлено</div>
+    <div class="view"><video autoplay playsinline muted></video></div>`;
+  document.getElementById('slots').appendChild(el);
+  const s = { el, n, stream: null, timer: null, busy: false, cvs: document.createElement('canvas'),
+              $: c => el.querySelector(c), video: el.querySelector('video') };
+  s.$('.start').onclick = () => start(s);
+  s.$('.stop').onclick = () => stop(s, 'Остановлено');
+  s.$('.role').onchange = () => { store.set('role' + n, s.$('.role').value); loadPrefs(s); };
+  s.$('.dev').onchange = () => { store.set('dev_' + s.$('.role').value, s.$('.dev').value); if (s.stream) start(s); };
+  s.$('.rot').onchange = () => { store.set('rot_' + s.$('.role').value, s.$('.rot').value); showRot(s); };
+  slots.push(s);
+  loadPrefs(s);
+  fillDevices();
+  document.getElementById('addBtn').style.display = slots.length >= ROLES.length ? 'none' : '';
+}
+
+function loadPrefs(s) {
+  const role = s.$('.role').value;
+  s.$('.rot').innerHTML = opts(ROTS, store.get('rot_' + role, '0'));
+  s.wantDev = store.get('dev_' + role, '');
+  if ([...s.$('.dev').options].some(o => o.value === s.wantDev)) s.$('.dev').value = s.wantDev;
+  showRot(s);
+}
+
+function rot(s) { return Number(s.$('.rot').value) || 0; }
+function showRot(s) {
+  const r = rot(s);
+  s.video.style.transform = r ? `rotate(${r}deg)` + (r % 180 ? ' scale(0.56)' : '') : '';
+}
+
+async function fillDevices() {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
+  let devs = [];
+  try { devs = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput'); } catch (e) { return; }
+  for (const s of slots) {
+    const sel = s.$('.dev'), keep = sel.value || s.wantDev || '';
+    sel.innerHTML = '<option value="">Камера: автоматически (задняя)</option>' + devs.map((d, i) =>
+      `<option value="${d.deviceId}">${(d.label || 'Камера ' + (i + 1)).replace(/[<>&"]/g, '')}</option>`).join('');
+    if ([...sel.options].some(o => o.value === keep)) sel.value = keep;
+  }
+}
+
+function stop(s, text) {
+  if (s.timer) clearInterval(s.timer);
+  s.timer = null;
+  if (s.stream) s.stream.getTracks().forEach(t => t.stop());
+  s.stream = null;
+  s.video.srcObject = null;
+  s.$('.start').textContent = 'Старт';
+  s.$('.stop').style.display = 'none';
+  s.$('.info').textContent = text;
+}
+
+async function start(s) {
+  const info = t => s.$('.info').textContent = t;
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
     info('Браузер не даёт камеру. Откройте страницу по https:// (сервер без ключа --http).'); return;
   }
-  if (timer) clearInterval(timer);
-  let stream;
+  stop(s, 'Запуск…');
+  const dev = s.$('.dev').value;
+  const video = { width: { ideal: 1920 }, height: { ideal: 1080 } };
+  if (dev) video.deviceId = { exact: dev }; else video.facingMode = { ideal: 'environment' };
   try {
-    stream = await navigator.mediaDevices.getUserMedia({
-      video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
-  } catch (e) { info('Нет доступа к камере: ' + e.message); return; }
-  const vid = document.getElementById('vid'); vid.srcObject = stream;
+    s.stream = await navigator.mediaDevices.getUserMedia({ video, audio: false });
+  } catch (e) {
+    info('Нет доступа к камере: ' + e.message + (dev ? ' (возможно, её уже заняла другая программа или вкладка)' : ''));
+    return;
+  }
+  s.video.srcObject = s.stream;
+  fillDevices();                      // после разрешения браузер показывает названия камер
   try { if ('wakeLock' in navigator) await navigator.wakeLock.request('screen'); } catch (e) {}
-  const track = stream.getVideoTracks()[0];
+  const track = s.stream.getVideoTracks()[0];
   const caps = track.getCapabilities ? track.getCapabilities() : {};
   if (caps.zoom) {
-    const z = document.getElementById('zoom'); z.min = caps.zoom.min; z.max = Math.min(caps.zoom.max, 5); z.value = caps.zoom.min;
+    const z = s.$('.zoom'); z.min = caps.zoom.min; z.max = Math.min(caps.zoom.max, 5); z.value = caps.zoom.min;
     z.oninput = () => track.applyConstraints({ advanced: [{ zoom: Number(z.value) }] });
-    document.getElementById('zoomRow').style.display = 'block';
+    s.$('.zoomRow').style.display = 'block';
   }
-  const cvs = document.getElementById('cvs'), ctx = cvs.getContext('2d');
-  const camId = document.getElementById('camId').value;
-  document.getElementById('startBtn').textContent = 'Перезапустить';
-  timer = setInterval(() => {
-    if (busy || !vid.videoWidth) return;          // не копим очередь, если сеть медленная
-    busy = true;
-    const k = Math.min(1, 1920 / Math.max(vid.videoWidth, vid.videoHeight));
-    cvs.width = Math.round(vid.videoWidth * k); cvs.height = Math.round(vid.videoHeight * k);
-    ctx.drawImage(vid, 0, 0, cvs.width, cvs.height);
-    cvs.toBlob(async blob => {
-      try {
-        const fd = new FormData(); fd.append('cam_id', camId); fd.append('file', blob, 'frame.jpg');
-        const j = await (await fetch('/upload_frame', { method: 'POST', body: fd })).json();
-        info(camId + ': ' + (j.status || 'ok'));
-      } catch (e) { info('Нет связи с сервером'); }
-      busy = false;
-    }, 'image/jpeg', 0.85);
-  }, 500);
+  s.$('.start').textContent = 'Перезапустить';
+  s.$('.stop').style.display = '';
+  const camId = s.$('.role').value;
+  store.set('role' + s.n, camId);
+  s.timer = setInterval(() => sendFrame(s, camId, info), 500);
 }
+
+function sendFrame(s, camId, info) {
+  const v = s.video;
+  if (s.busy || !v.videoWidth) return;          // не копим очередь, если сеть медленная
+  s.busy = true;
+  const k = Math.min(1, 1920 / Math.max(v.videoWidth, v.videoHeight));
+  const w = Math.round(v.videoWidth * k), h = Math.round(v.videoHeight * k), r = rot(s);
+  const cvs = s.cvs, ctx = cvs.getContext('2d');
+  // поворачиваем кадр до отправки: программа получает строки свитка в обычном виде
+  cvs.width = r % 180 ? h : w; cvs.height = r % 180 ? w : h;
+  ctx.save();
+  ctx.translate(cvs.width / 2, cvs.height / 2);
+  ctx.rotate(r * Math.PI / 180);
+  ctx.drawImage(v, -w / 2, -h / 2, w, h);
+  ctx.restore();
+  cvs.toBlob(async blob => {
+    try {
+      const fd = new FormData(); fd.append('cam_id', camId); fd.append('file', blob, 'frame.jpg');
+      const j = await (await fetch('/upload_frame', { method: 'POST', body: fd })).json();
+      info(camId + ': ' + (j.status || j.reason || 'ok'));
+    } catch (e) { info('Нет связи с сервером'); }
+    s.busy = false;
+  }, 'image/jpeg', 0.85);
+}
+
+if (navigator.mediaDevices && navigator.mediaDevices.addEventListener)
+  navigator.mediaDevices.addEventListener('devicechange', fillDevices);
+const want = Math.max(1, Math.min(ROLES.length, Number(store.get('slots', '1')) || 1));
+for (let i = 0; i < want; i++) addSlot();
+document.getElementById('addBtn').addEventListener('click', () => store.set('slots', String(slots.length)));
 </script>
 </body>
 </html>
