@@ -1,0 +1,40 @@
+# Выкладывает портал изделий (portal.html) на GitHub Pages.
+# Один раз: Settings -> Pages -> Build and deployment -> Source: «GitHub Actions».
+# Дальше страница обновляется сама при каждом изменении portal.html в main.
+# На Pages нет сервера программы: портал работает в режиме примера (данные — только в браузере посетителя,
+# заявки покупателей софер не получает).
+name: Портал на GitHub Pages
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [portal.html, .github/workflows/pages.yml]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Только страница портала
+        run: |
+          mkdir site
+          cp portal.html site/index.html
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deployment
+        uses: actions/deploy-pages@v4
