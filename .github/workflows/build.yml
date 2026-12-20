@@ -1,7 +1,8 @@
 # Собирает готовую программу для Windows и macOS — Python на компьютере софера не нужен.
 # Запуск: вкладка Actions -> «Собрать программу» -> Run workflow (или любой push в main).
 # Результат: в завершённом запуске, раздел Artifacts — sofer_helper-windows.zip и sofer_helper-macos.zip.
-# Релиз: push тега v* (например, v1.0.0) — архивы для Windows и macOS прикрепляются к релизу на вкладке Releases.
+# Релиз: номер версии — в файле VERSION. При push в main, если релиза vВЕРСИЯ ещё нет, он создаётся
+# (вкладка Releases) с архивами для Windows и macOS. Новая версия в VERSION — новый релиз. Тег v* тоже выпускает релиз.
 name: Собрать программу
 
 on:
@@ -47,25 +48,25 @@ jobs:
           name: sofer_helper-${{ matrix.name }}
           path: dist/sofer_helper
       - name: Архив для релиза (Windows)
-        if: startsWith(github.ref, 'refs/tags/') && runner.os == 'Windows'
+        if: runner.os == 'Windows'
         shell: pwsh
         run: Compress-Archive -Path dist/sofer_helper -DestinationPath sofer_helper-${{ matrix.name }}.zip
       - name: Архив для релиза (macOS, с правами на запуск)
-        if: startsWith(github.ref, 'refs/tags/') && runner.os == 'macOS'
+        if: runner.os == 'macOS'
         run: ditto -c -k --keepParent dist/sofer_helper sofer_helper-${{ matrix.name }}.zip
       - uses: actions/upload-artifact@v4
-        if: startsWith(github.ref, 'refs/tags/')
         with:
           name: release-${{ matrix.name }}
           path: sofer_helper-${{ matrix.name }}.zip
 
   release:
-    if: startsWith(github.ref, 'refs/tags/')
+    if: github.event_name == 'push'
     needs: build
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           pattern: release-*
@@ -73,7 +74,12 @@ jobs:
       - name: Релиз
         env:
           GH_TOKEN: ${{ github.token }}
-        run: >
-          gh release create "$GITHUB_REF_NAME" sofer_helper-windows.zip sofer_helper-macos.zip
-          --repo "$GITHUB_REPOSITORY" --title "Помощник софера $GITHUB_REF_NAME"
-          --notes "Готовая программа, Python не нужен. Скачайте архив для своей системы, распакуйте и запустите sofer_helper. Подробности — в README."
+        run: |
+          if [ "$GITHUB_REF_TYPE" = tag ]; then TAG="$GITHUB_REF_NAME"; else TAG="v$(tr -d '[:space:]' < VERSION)"; fi
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Релиз $TAG уже есть — пропускаю. Для нового релиза поменяйте номер в VERSION."
+            exit 0
+          fi
+          gh release create "$TAG" sofer_helper-windows.zip sofer_helper-macos.zip \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Помощник софера $TAG" \
+            --notes "Готовая программа, Python не нужен. Скачайте архив для своей системы (sofer_helper-windows.zip или sofer_helper-macos.zip), распакуйте и запустите sofer_helper. Подробности — в README."
