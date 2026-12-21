@@ -25,6 +25,7 @@ from fastapi import FastAPI, File, Form, Request, UploadFile
 from fastapi.responses import HTMLResponse, JSONResponse, Response
 
 import ktav_core as kc
+import rectify
 from journal import Journal
 from portal import Portal, PortalError
 from portal_remote import DEFAULT_PORTAL_API, RemoteError, RemotePortal
@@ -41,6 +42,7 @@ MAX_CAMERAS = 4
 DB = kc.KtavDB()
 SESSION = Session([])
 TRACKERS: dict = {}
+WARPS: dict = {}          # калибровка выпрямления каждой камеры (как пришла с последним кадром)
 TRACKERS_LOCK = threading.Lock()
 JOURNAL = Journal(APP_DIR / "journal")
 PORTAL = Portal(APP_DIR / "portal")
@@ -150,7 +152,7 @@ def ticker():
 # API
 # ----------------------------------------------------------------------------------------------
 @app.post("/upload_frame")
-def upload_frame(cam_id: str = Form("cam1"), file: UploadFile = File(...)):
+def upload_frame(cam_id: str = Form("cam1"), warp: str = Form(""), file: UploadFile = File(...)):
     content = file.file.read(MAX_UPLOAD + 1)
     if len(content) > MAX_UPLOAD:
         return JSONResponse({"ok": False, "reason": "too_big"}, status_code=413)
@@ -162,13 +164,18 @@ def upload_frame(cam_id: str = Form("cam1"), file: UploadFile = File(...)):
         d = APP_DIR / "captures"
         d.mkdir(exist_ok=True)
         (d / f"{cam_id}_{int(time.time() * 1000)}.jpg").write_bytes(content)
+    calib = rectify.parse(warp[:2000])
     with TRACKERS_LOCK:
         tr = TRACKERS.get(cam_id)
         if tr is None:
             if len(TRACKERS) >= MAX_CAMERAS:
                 return JSONResponse({"ok": False, "reason": "too_many_cameras"}, status_code=429)
             tr = TRACKERS[cam_id] = CameraTracker(cam_id, DB)
-    return tr.process(bgr, SESSION)
+        elif WARPS.get(cam_id) != calib:          # выпрямление включили, сменили или сбросили — вид другой
+            tr = TRACKERS[cam_id] = CameraTracker(cam_id, DB)
+        WARPS[cam_id] = calib
+    # камера под углом: распознаём и показываем на экране софера уже выпрямленный вид «строго сверху»
+    return tr.process(rectify.apply(bgr, calib), SESSION)
 
 
 @app.get("/api/state")
@@ -753,31 +760,67 @@ CAM_PAGE = r"""<!doctype html>
   body { font:17px/1.4 system-ui, sans-serif; background:#101214; color:#eef1f4; text-align:center; margin:0; padding:14px; }
   select, button, input { font:inherit; padding:12px 16px; margin:6px; border-radius:10px; border:0; min-height:48px; }
   select { max-width:100%; }
+  input[type=number] { width:110px; }
   button { background:#3b82c4; color:#fff; }
   button.sec { background:#2a3138; }
+  button:disabled { opacity:.45; }
   .slot { border:1px solid #2a3138; border-radius:14px; padding:10px; margin:12px auto; max-width:900px; }
-  .view { overflow:hidden; border-radius:10px; background:#000; display:flex; align-items:center; justify-content:center; }
-  video { max-width:100%; display:block; transition:transform .2s; }
+  .view { position:relative; overflow:hidden; border-radius:10px; background:#000; display:flex; align-items:center; justify-content:center; }
+  video { max-width:100%; display:block; transition:transform .2s; cursor:crosshair; }
+  .mark { position:absolute; width:34px; height:34px; margin:-17px 0 0 -17px; border:3px solid #f5c542; border-radius:50%;
+          pointer-events:none; display:none; box-shadow:0 0 0 2px #0008; }
   .info { margin:8px 0; min-height:26px; color:#c9d1d9; }
+  .focus { margin:4px 0; color:#c9d1d9; font-size:15px; }
+  .prog { margin-top:10px; display:none; }
+  .prog img { max-width:100%; border-radius:10px; background:#fff; display:block; margin:6px auto 0; }
   .hint { color:#98a2ad; font-size:15px; max-width:900px; margin:8px auto; }
   label { white-space:nowrap; }
+  #calib { position:fixed; inset:0; background:#000d; display:none; flex-direction:column; align-items:center; z-index:9; overflow:auto; padding:10px; }
+  #calib canvas { max-width:96vw; max-height:68vh; cursor:crosshair; border-radius:8px; }
 </style>
 </head>
 <body>
   <h3>Камера для проверки письма</h3>
   <div id="slots"></div>
-  <button class="sec" id="addBtn" onclick="addSlot()">+ Ещё камера на этом устройстве</button>
-  <p class="hint">Строки в кадре — горизонтально, в кадре 5–8 строк. Если камера смотрит на свиток со стороны
-     софера (строки вверх ногами), выберите «Поворот 180°»: в окне видео текст должен читаться нормально.
-     Нажмите «Старт», когда рука убрана из кадра: первый кадр становится базовым.</p>
-  <p class="hint">Две камеры на одном компьютере — запустите обе здесь, на одной странице, и держите это окно
-     открытым (не сворачивайте): свёрнутое окно браузер притормаживает.</p>
+  <button class="sec" id="addBtn">+ Ещё камера на этом устройстве</button>
+  <p class="hint"><b>Поворот.</b> Камера смотрит на свиток со стороны софера (строки вверх ногами) — «Поворот 180°»:
+     в окне видео текст должен читаться нормально.</p>
+  <p class="hint"><b>Фокус.</b> Коснитесь видео там, где сейчас будете писать: камера наведёт резкость туда и
+     зафиксирует её, чтобы не «искать» при каждом движении руки. Пергамент плоский — резкости хватит на все строки в кадре.</p>
+  <p class="hint"><b>Камера под углом.</b> «Выпрямить кадр»: положите на пергамент банковскую карту (или лист известного
+     размера) длинной стороной вдоль строк и отметьте на снимке её четыре угла. Программа будет видеть и показывать
+     текст как строго сверху. Карту потом уберите.</p>
+  <p class="hint">Нажмите «Старт», когда рука убрана из кадра: первый кадр становится базовым. Две камеры на одном
+     компьютере — запустите обе здесь и не сворачивайте это окно: свёрнутое окно браузер притормаживает.</p>
+
+  <div id="calib">
+    <div style="max-width:900px">
+      <b>Выпрямление кадра</b> — коснитесь четырёх углов карты (листа) на снимке. Отмечено: <span id="cN">0</span> из 4.
+    </div>
+    <canvas id="cCanvas"></canvas>
+    <div>
+      <select id="cPreset">
+        <option value="85.6x54">Банковская карта 85,6 × 54 мм</option>
+        <option value="148x105">Лист A6 148 × 105 мм</option>
+        <option value="210x148">Лист A5 210 × 148 мм</option>
+        <option value="297x210">Лист A4 297 × 210 мм</option>
+        <option value="">Свой размер (линейкой)</option>
+      </select>
+      <label>вдоль строк <input id="cW" type="number" step="0.1" min="5" value="85.6"> мм</label>
+      <label>поперёк <input id="cH" type="number" step="0.1" min="5" value="54"> мм</label>
+    </div>
+    <div>
+      <button id="cOk" disabled>Готово</button>
+      <button class="sec" id="cAgain">Заново</button>
+      <button class="sec" id="cCancel">Отмена</button>
+    </div>
+  </div>
 <script>
 const ROLES = [['cam1', 'Камера 1 (угол A)'], ['cam2', 'Камера 2 (угол B)'], ['cam3', 'Камера 3 (запасная)']];
 const ROTS = [[0, 'Без поворота'], [180, 'Поворот 180° (вверх ногами)'], [90, 'Поворот 90° по часовой'], [270, 'Поворот 90° против часовой']];
 const store = {
   get: (k, d) => { try { return localStorage.getItem('cam_' + k) ?? d; } catch (e) { return d; } },
-  set: (k, v) => { try { localStorage.setItem('cam_' + k, v); } catch (e) {} },
+  set: (k, v) => { try { if (v === null) localStorage.removeItem('cam_' + k); else localStorage.setItem('cam_' + k, v); } catch (e) {} },
 };
 const slots = [];
 
@@ -796,28 +839,46 @@ function addSlot() {
     <select class="dev" aria-label="Устройство"><option value="">Камера: автоматически (задняя)</option></select>
     <select class="rot" aria-label="Поворот кадра"></select>
     <button class="start">Старт</button> <button class="sec stop" style="display:none">Стоп</button>
+    <div>
+      <button class="sec warpBtn">Выпрямить кадр</button>
+      <button class="sec unwarpBtn" style="display:none">Сбросить выпрямление</button>
+      <button class="sec focusAuto" style="display:none">Фокус: снова авто</button>
+    </div>
     <div class="zoomRow" style="display:none"><label>Приближение <input class="zoom" type="range" step="0.1"></label></div>
+    <div class="fdRow" style="display:none"><label>Резкость вручную <input class="fd" type="range"></label></div>
+    <div class="focus"></div>
     <div class="info">Остановлено</div>
-    <div class="view"><video autoplay playsinline muted></video></div>`;
+    <div class="view"><video autoplay playsinline muted></video><div class="mark"></div></div>
+    <div class="prog"><span class="focus">Так видит программа (выпрямленный кадр):</span><img alt=""></div>`;
   document.getElementById('slots').appendChild(el);
-  const s = { el, n, stream: null, timer: null, busy: false, cvs: document.createElement('canvas'),
+  const s = { el, n, stream: null, track: null, timer: null, progTimer: null, busy: false, cvs: document.createElement('canvas'),
               $: c => el.querySelector(c), video: el.querySelector('video') };
   s.$('.start').onclick = () => start(s);
   s.$('.stop').onclick = () => stop(s, 'Остановлено');
   s.$('.role').onchange = () => { store.set('role' + n, s.$('.role').value); loadPrefs(s); };
   s.$('.dev').onchange = () => { store.set('dev_' + s.$('.role').value, s.$('.dev').value); if (s.stream) start(s); };
-  s.$('.rot').onchange = () => { store.set('rot_' + s.$('.role').value, s.$('.rot').value); showRot(s); };
+  s.$('.rot').onchange = () => {
+    store.set('rot_' + s.$('.role').value, s.$('.rot').value);
+    setWarp(s, null);                       // отметки углов сделаны для старого поворота
+    showRot(s);
+  };
+  s.$('.warpBtn').onclick = () => openCalib(s);
+  s.$('.unwarpBtn').onclick = () => setWarp(s, null);
+  s.$('.focusAuto').onclick = () => focusAuto(s);
+  s.video.addEventListener('click', e => focusAt(s, e));
   slots.push(s);
   loadPrefs(s);
   fillDevices();
   document.getElementById('addBtn').style.display = slots.length >= ROLES.length ? 'none' : '';
 }
 
+const role = s => s.$('.role').value;
 function loadPrefs(s) {
-  const role = s.$('.role').value;
-  s.$('.rot').innerHTML = opts(ROTS, store.get('rot_' + role, '0'));
-  s.wantDev = store.get('dev_' + role, '');
+  s.$('.rot').innerHTML = opts(ROTS, store.get('rot_' + role(s), '0'));
+  s.wantDev = store.get('dev_' + role(s), '');
   if ([...s.$('.dev').options].some(o => o.value === s.wantDev)) s.$('.dev').value = s.wantDev;
+  s.warp = store.get('warp_' + role(s), '');
+  showWarp(s);
   showRot(s);
 }
 
@@ -825,8 +886,141 @@ function rot(s) { return Number(s.$('.rot').value) || 0; }
 function showRot(s) {
   const r = rot(s);
   s.video.style.transform = r ? `rotate(${r}deg)` + (r % 180 ? ' scale(0.56)' : '') : '';
+  s.$('.mark').style.display = 'none';
 }
 
+// --- выпрямление ---------------------------------------------------------------------------------
+function setWarp(s, w) {
+  s.warp = w || '';
+  store.set('warp_' + role(s), w || null);
+  showWarp(s);
+}
+function showWarp(s) {
+  s.$('.unwarpBtn').style.display = s.warp ? '' : 'none';
+  s.$('.warpBtn').textContent = s.warp ? 'Выпрямить заново' : 'Выпрямить кадр';
+}
+
+let calibSlot = null, calibPts = [];
+const cv = document.getElementById('cCanvas'), cctx = cv.getContext('2d');
+let calibShot = null;
+function openCalib(s) {
+  if (!s.video.videoWidth) { s.$('.info').textContent = 'Сначала «Старт»: нужен снимок с камеры.'; return; }
+  calibSlot = s; calibPts = [];
+  calibShot = drawFrame(s, document.createElement('canvas'));
+  cv.width = calibShot.width; cv.height = calibShot.height;
+  drawCalib();
+  document.getElementById('calib').style.display = 'flex';
+}
+function drawCalib() {
+  cctx.drawImage(calibShot, 0, 0);
+  const r = Math.max(8, cv.width / 120);
+  cctx.lineWidth = r / 2.5; cctx.strokeStyle = '#f5c542'; cctx.fillStyle = '#f5c54288';
+  if (calibPts.length > 1) {
+    cctx.beginPath(); calibPts.forEach(([x, y], i) => i ? cctx.lineTo(x, y) : cctx.moveTo(x, y));
+    if (calibPts.length === 4) cctx.closePath();
+    cctx.stroke();
+  }
+  for (const [x, y] of calibPts) { cctx.beginPath(); cctx.arc(x, y, r, 0, 7); cctx.fill(); cctx.stroke(); }
+  document.getElementById('cN').textContent = calibPts.length;
+  document.getElementById('cOk').disabled = calibPts.length !== 4;
+}
+cv.addEventListener('click', e => {
+  if (calibPts.length >= 4) return;
+  const b = cv.getBoundingClientRect();
+  calibPts.push([(e.clientX - b.left) * cv.width / b.width, (e.clientY - b.top) * cv.height / b.height]);
+  drawCalib();
+});
+document.getElementById('cPreset').onchange = e => {
+  const [w, h] = e.target.value.split('x');
+  if (w) { document.getElementById('cW').value = w; document.getElementById('cH').value = h; }
+};
+document.getElementById('cAgain').onclick = () => { calibPts = []; drawCalib(); };
+document.getElementById('cCancel').onclick = () => { document.getElementById('calib').style.display = 'none'; };
+document.getElementById('cOk').onclick = () => {
+  const w = Number(document.getElementById('cW').value), h = Number(document.getElementById('cH').value);
+  if (!(w >= 5 && h >= 5)) { alert('Введите размеры в миллиметрах'); return; }
+  const pts = calibPts.map(([x, y]) => [+(x / cv.width).toFixed(5), +(y / cv.height).toFixed(5)]);
+  setWarp(calibSlot, JSON.stringify({ pts, w_mm: w, h_mm: h }));
+  document.getElementById('calib').style.display = 'none';
+  calibSlot.$('.info').textContent = 'Выпрямление сохранено: базовый кадр будет снят заново. Уберите карту из кадра.';
+};
+
+// --- фокус ---------------------------------------------------------------------------------------
+function focusMsg(s, t) { s.$('.focus').textContent = t; }
+function focusCaps(s) {
+  const caps = s.track && s.track.getCapabilities ? s.track.getCapabilities() : {};
+  const sup = navigator.mediaDevices.getSupportedConstraints ? navigator.mediaDevices.getSupportedConstraints() : {};
+  return { modes: caps.focusMode || [], dist: caps.focusDistance, poi: !!sup.pointsOfInterest };
+}
+async function lockFocus(s, distance) {
+  const c = focusCaps(s);
+  if (!c.modes.includes('manual') || !c.dist) return false;
+  const st = s.track.getSettings();
+  const d = distance ?? st.focusDistance;
+  if (d === undefined) return false;
+  await s.track.applyConstraints({ advanced: [{ focusMode: 'manual', focusDistance: d }] });
+  store.set('fd_' + role(s), String(d));
+  s.$('.fd').value = d;
+  return true;
+}
+async function focusAt(s, e) {
+  if (!s.track) return;
+  const b = s.video.getBoundingClientRect();
+  let u = (e.clientX - b.left) / b.width, v = (e.clientY - b.top) / b.height;
+  const m = s.$('.mark'), vb = s.$('.view').getBoundingClientRect();
+  m.style.left = (e.clientX - vb.left) + 'px'; m.style.top = (e.clientY - vb.top) + 'px'; m.style.display = 'block';
+  // точка в координатах самой камеры (видео на экране повёрнуто)
+  const r = rot(s);
+  const [x, y] = r === 180 ? [1 - u, 1 - v] : r === 90 ? [v, 1 - u] : r === 270 ? [1 - v, u] : [u, v];
+  const c = focusCaps(s);
+  try {
+    if (c.poi && (c.modes.includes('single-shot') || c.modes.includes('continuous'))) {
+      focusMsg(s, 'Навожу резкость на отмеченное место…');
+      await s.track.applyConstraints({ advanced: [{ pointsOfInterest: [{ x, y }],
+        focusMode: c.modes.includes('single-shot') ? 'single-shot' : 'continuous' }] });
+      await new Promise(res => setTimeout(res, 1500));
+      focusMsg(s, await lockFocus(s) ? 'Резкость наведена на отмеченное место и зафиксирована.'
+                                     : 'Резкость наведена на отмеченное место.');
+    } else if (c.dist && c.modes.includes('manual')) {
+      await lockFocus(s);
+      focusMsg(s, 'Фокус зафиксирован. Эта камера не наводится по касанию — подправьте ползунком «Резкость вручную», глядя на отмеченное место.');
+    } else {
+      focusMsg(s, 'Эта камера не даёт браузеру управлять фокусом. Зафиксируйте фокус в программе камеры ' +
+                  '(у Logitech — Logi Tune или G HUB) или выберите камеру с ручной фокусировкой.');
+    }
+    s.$('.focusAuto').style.display = c.modes.includes('continuous') ? '' : 'none';
+  } catch (err) { focusMsg(s, 'Камера не приняла настройку фокуса: ' + err.message); }
+}
+async function focusAuto(s) {
+  store.set('fd_' + role(s), null);
+  try { await s.track.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }); } catch (e) {}
+  s.$('.mark').style.display = 'none';
+  s.$('.focusAuto').style.display = 'none';
+  focusMsg(s, 'Фокус снова автоматический.');
+}
+async function setupFocus(s) {
+  const c = focusCaps(s);
+  if (c.dist && c.modes.includes('manual')) {
+    const f = s.$('.fd'); f.min = c.dist.min; f.max = c.dist.max; f.step = c.dist.step || (c.dist.max - c.dist.min) / 100;
+    f.value = s.track.getSettings().focusDistance ?? c.dist.min;
+    f.oninput = () => lockFocus(s, Number(f.value)).catch(() => {});
+    s.$('.fdRow').style.display = 'block';
+  }
+  const saved = store.get('fd_' + role(s), null);
+  if (saved !== null) {
+    try {
+      if (await lockFocus(s, Number(saved))) {
+        focusMsg(s, 'Фокус зафиксирован, как в прошлый раз. Коснитесь видео, чтобы навести заново.');
+        s.$('.focusAuto').style.display = c.modes.includes('continuous') ? '' : 'none';
+        return;
+      }
+    } catch (e) {}
+  }
+  focusMsg(s, c.modes.length || c.dist ? 'Коснитесь видео там, где будете писать, — камера наведёт туда резкость.'
+                                       : 'Фокусом этой камеры браузер управлять не может (см. подсказку внизу).');
+}
+
+// --- камеры --------------------------------------------------------------------------------------
 async function fillDevices() {
   if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
   let devs = [];
@@ -841,12 +1035,14 @@ async function fillDevices() {
 
 function stop(s, text) {
   if (s.timer) clearInterval(s.timer);
-  s.timer = null;
+  if (s.progTimer) clearInterval(s.progTimer);
+  s.timer = s.progTimer = null;
   if (s.stream) s.stream.getTracks().forEach(t => t.stop());
-  s.stream = null;
+  s.stream = s.track = null;
   s.video.srcObject = null;
   s.$('.start').textContent = 'Старт';
   s.$('.stop').style.display = 'none';
+  s.$('.prog').style.display = 'none';
   s.$('.info').textContent = text;
 }
 
@@ -866,41 +1062,50 @@ async function start(s) {
     return;
   }
   s.video.srcObject = s.stream;
+  s.track = s.stream.getVideoTracks()[0];
   fillDevices();                      // после разрешения браузер показывает названия камер
   try { if ('wakeLock' in navigator) await navigator.wakeLock.request('screen'); } catch (e) {}
-  const track = s.stream.getVideoTracks()[0];
-  const caps = track.getCapabilities ? track.getCapabilities() : {};
+  const caps = s.track.getCapabilities ? s.track.getCapabilities() : {};
   if (caps.zoom) {
     const z = s.$('.zoom'); z.min = caps.zoom.min; z.max = Math.min(caps.zoom.max, 5); z.value = caps.zoom.min;
-    z.oninput = () => track.applyConstraints({ advanced: [{ zoom: Number(z.value) }] });
+    z.oninput = () => s.track.applyConstraints({ advanced: [{ zoom: Number(z.value) }] });
     s.$('.zoomRow').style.display = 'block';
   }
+  setupFocus(s);
   s.$('.start').textContent = 'Перезапустить';
   s.$('.stop').style.display = '';
-  const camId = s.$('.role').value;
+  const camId = role(s);
   store.set('role' + s.n, camId);
   s.timer = setInterval(() => sendFrame(s, camId, info), 500);
+  const img = s.$('.prog img');
+  img.onerror = () => {};
+  s.progTimer = setInterval(() => { if (!document.hidden) img.src = `/api/debug/${camId}.jpg?t=${Date.now()}`; }, 1500);
+  img.onload = () => { s.$('.prog').style.display = 'block'; };
 }
 
-function sendFrame(s, camId, info) {
+// кадр с камеры, уже повёрнутый: так его получает программа
+function drawFrame(s, cvs) {
   const v = s.video;
-  if (s.busy || !v.videoWidth) return;          // не копим очередь, если сеть медленная
-  s.busy = true;
   const k = Math.min(1, 1920 / Math.max(v.videoWidth, v.videoHeight));
   const w = Math.round(v.videoWidth * k), h = Math.round(v.videoHeight * k), r = rot(s);
-  const cvs = s.cvs, ctx = cvs.getContext('2d');
-  // поворачиваем кадр до отправки: программа получает строки свитка в обычном виде
+  const ctx = cvs.getContext('2d');
   cvs.width = r % 180 ? h : w; cvs.height = r % 180 ? w : h;
   ctx.save();
   ctx.translate(cvs.width / 2, cvs.height / 2);
   ctx.rotate(r * Math.PI / 180);
   ctx.drawImage(v, -w / 2, -h / 2, w, h);
   ctx.restore();
-  cvs.toBlob(async blob => {
+  return cvs;
+}
+
+function sendFrame(s, camId, info) {
+  if (s.busy || !s.video.videoWidth) return;    // не копим очередь, если сеть медленная
+  s.busy = true;
+  drawFrame(s, s.cvs).toBlob(async blob => {
     try {
-      const fd = new FormData(); fd.append('cam_id', camId); fd.append('file', blob, 'frame.jpg');
+      const fd = new FormData(); fd.append('cam_id', camId); fd.append('warp', s.warp || ''); fd.append('file', blob, 'frame.jpg');
       const j = await (await fetch('/upload_frame', { method: 'POST', body: fd })).json();
-      info(camId + ': ' + (j.status || j.reason || 'ok'));
+      info(camId + ': ' + (j.status || j.reason || 'ok') + (s.warp ? ' · кадр выпрямляется' : ''));
     } catch (e) { info('Нет связи с сервером'); }
     s.busy = false;
   }, 'image/jpeg', 0.85);
@@ -910,7 +1115,7 @@ if (navigator.mediaDevices && navigator.mediaDevices.addEventListener)
   navigator.mediaDevices.addEventListener('devicechange', fillDevices);
 const want = Math.max(1, Math.min(ROLES.length, Number(store.get('slots', '1')) || 1));
 for (let i = 0; i < want; i++) addSlot();
-document.getElementById('addBtn').addEventListener('click', () => store.set('slots', String(slots.length)));
+document.getElementById('addBtn').onclick = () => { addSlot(); store.set('slots', String(slots.length)); };
 </script>
 </body>
 </html>

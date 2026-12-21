@@ -9,6 +9,10 @@
 (вторая — с перспективным искажением), иногда поверх рисуется «рука». Чтобы проверка была честной,
 образцы букв самого этого амуда из базы исключаются (--keep-own отменяет).
 
+С --angle обе камеры смотрят под заданным углом к перпендикуляру (центральная проекция), с --rectify кадр
+выпрямляется, как после калибровки на странице /cam (tapped — с ошибкой касания углов и измерения линейкой):
+    python simulate_writing.py reference.json input/1000642170.jpg --lines 9-10 --errors --angle 60 --rectify tapped
+
 С ключом --errors в текст вносятся ошибки софера (не та буква, пропущенная буква) — система должна
 поднять тревогу на каждой.
 """
@@ -123,6 +127,52 @@ def make_camera(world_box, tilt: float, rot_deg: float):
     return Hm
 
 
+def make_camera_angled(world_box, angle_deg: float, yaw_deg: float, rot_deg: float):
+    """
+    Камера под углом angle_deg к перпендикуляру (0 — строго сверху), повёрнутая вбок на yaw_deg:
+    центральная проекция плоскости пергамента, дальние строки мельче ближних. Кадр вписан в FRAME_W x FRAME_H.
+    """
+    x0, y0, x1, y1 = world_box
+    cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+    w, h = x1 - x0, y1 - y0
+    a, b = np.radians(angle_deg), np.radians(yaw_deg)
+    Rx = np.array([[1, 0, 0], [0, np.cos(a), -np.sin(a)], [0, np.sin(a), np.cos(a)]])
+    Ry = np.array([[np.cos(b), 0, np.sin(b)], [0, 1, 0], [-np.sin(b), 0, np.cos(b)]])
+    R = Ry @ Rx
+    D = 1.7 * max(w, h)                       # камера примерно в полутора ширинах кадра от текста
+    src = np.float32([[x0, y0], [x1, y0], [x1, y1], [x0, y1]])
+    pts = []
+    for x, y in src:
+        X = R @ np.array([x - cx, y - cy, 0.0]) + np.array([0, 0, D])
+        pts.append([X[0] / X[2], X[1] / X[2]])
+    pts = np.float32(pts)
+    pts -= pts.min(axis=0)
+    k = min((FRAME_W - 80) / pts[:, 0].max(), (FRAME_H - 80) / pts[:, 1].max())
+    pts = pts * k + np.float32([(FRAME_W - pts[:, 0].max() * k) / 2, (FRAME_H - pts[:, 1].max() * k) / 2])
+    Hm = cv2.getPerspectiveTransform(src, pts)
+    if rot_deg:
+        Rm = cv2.getRotationMatrix2D((FRAME_W / 2, FRAME_H / 2), rot_deg, 1.0)
+        Hm = np.vstack([Rm, [0, 0, 1]]) @ Hm
+    return Hm
+
+
+def rectifier(world_box, Hm, rng, tap_noise: float = 0.0, aspect_err: float = 0.0):
+    """
+    Выпрямление кадра, как его сделает калибровка: по четырём углам прямоугольника на пергаменте
+    (их положение в кадре известно с ошибкой касания tap_noise пикселей) и его размерам по линейке
+    (с относительной ошибкой aspect_err). Возвращает гомографию «кадр камеры -> вид строго сверху».
+    """
+    x0, y0, x1, y1 = world_box
+    src = np.float32([[x0, y0], [x1, y0], [x1, y1], [x0, y1]])
+    img = cv2.perspectiveTransform(src[None], Hm)[0]
+    img = img + rng.normal(0, tap_noise, img.shape).astype(np.float32) if tap_noise else img
+    w, h = (x1 - x0), (y1 - y0) * (1 + aspect_err)
+    k = min((FRAME_W - 80) / w, (FRAME_H - 80) / h)
+    ox, oy = (FRAME_W - w * k) / 2, (FRAME_H - h * k) / 2
+    flat = np.float32([[ox, oy], [ox + w * k, oy], [ox + w * k, oy + h * k], [ox, oy + h * k]])
+    return cv2.getPerspectiveTransform(img, flat)
+
+
 def shoot(world_img, Hm, rng, hand_at=None, glare_at=None):
     dx, dy = rng.uniform(-1.5, 1.5), rng.uniform(-1.5, 1.5)
     T = np.array([[1, 0, dx], [0, 1, dy], [0, 0, 1]])
@@ -173,8 +223,16 @@ def run(args) -> int:
     xs1 = max(l["box"][2] for l in todo) + 60
     ys0 = min(l["box"][1] for l in world.letters if l["hw_line"] >= la - 3 and l["hw_line"] <= lb - 1) - 20
     ys1 = max(l["box"][3] for l in todo) + 30
-    cams = {"cam1": make_camera((xs0, ys0, xs1, ys1), 0.0, 0.7),
-            "cam2": make_camera((xs0, ys0, xs1, ys1), args.tilt, -1.0)}
+    box = (xs0, ys0, xs1, ys1)
+    if args.angle is None:
+        cams = {"cam1": make_camera(box, 0.0, 0.7), "cam2": make_camera(box, args.tilt, -1.0)}
+    else:   # обе камеры под углом, с разных сторон
+        cams = {"cam1": make_camera_angled(box, args.angle, args.yaw, 0.7),
+                "cam2": make_camera_angled(box, args.angle, -args.yaw, -1.0)}
+    rect = {}
+    if args.rectify != "none":
+        for c, Hm in cams.items():
+            rect[c] = rectifier(box, Hm, rng, *( (0.0, 0.0) if args.rectify == "exact" else (args.tap_noise, args.aspect_err)))
 
     # ошибки софера
     patches, skipped, expected_alarms = {}, set(), {}
@@ -232,6 +290,9 @@ def run(args) -> int:
                 l = next(x for x in world.letters if x["index"] == glare_idx)
                 g = ((l["box"][0] + l["box"][2]) / 2, (l["box"][1] + l["box"][3]) / 2)
             frame = shoot(img, Hm, rng, hand_at, g)
+            if c in rect:
+                frame = cv2.warpPerspective(frame, rect[c], (FRAME_W, FRAME_H), flags=cv2.INTER_LINEAR,
+                                            borderMode=cv2.BORDER_REPLICATE)
             trackers[c].process(frame, session, now)
             if args.dump and trackers[c].debug is not None:
                 cv2.imwrite(str(Path(args.dump) / f"{c}_{int(now * 2):06d}.jpg"), trackers[c].debug)
@@ -387,6 +448,13 @@ def main():
     ap.add_argument("--n-skips", type=int, default=2, help="сколько букв «забыть» написать")
     ap.add_argument("--glare", action="store_true", help="периодический блик у второй камеры")
     ap.add_argument("--tilt", type=float, default=0.12, help="перспектива второй камеры")
+    ap.add_argument("--angle", type=float, default=None,
+                    help="обе камеры под этим углом к перпендикуляру, градусы (вместо --tilt)")
+    ap.add_argument("--yaw", type=float, default=15.0, help="с --angle: камеры развёрнуты вбок на ± столько градусов")
+    ap.add_argument("--rectify", choices=["none", "exact", "tapped"], default="none",
+                    help="выпрямлять кадр: точной калибровкой или калибровкой с ошибкой человека")
+    ap.add_argument("--tap-noise", type=float, default=4.0, help="ошибка касания угла при калибровке, пикселей кадра")
+    ap.add_argument("--aspect-err", type=float, default=0.03, help="ошибка измерения сторон линейкой, доля")
     ap.add_argument("--clean-frames", type=int, default=3)
     ap.add_argument("--keep-own", action="store_true", help="не исключать образцы этого амуда из базы")
     ap.add_argument("--dump", default=None, help="папка для отладочных кадров")
