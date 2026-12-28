@@ -206,7 +206,7 @@
         <li><i>1</i>Выберите изделие</li><li><i>2</i>Откройте его паспорт</li><li><i>3</i>Оставьте заявку соферу</li>
       </ol>
       <p id="heroBack" class="hidden" style="margin-top:14px"><button class="small" data-sofer="">← Все соферы</button></p>
-      <p id="heroOffer" class="small" style="margin-top:14px"><span>Соферам: первые 50 соферов, зарегистрировавшихся на портале, получают приложение «День софера» и портал бесплатно.</span> <a href="#" data-terms>Возможности и условия</a></p>
+      <p id="heroOffer" class="small" style="margin-top:14px"><span>Соферам: первые 50 соферов, зарегистрировавшихся на портале, получают приложение «День софера» и портал бесплатно.</span> <b class="places"></b> <a href="#" data-terms>Возможности и условия</a></p>
     </section>
 
     <!-- кабинет софера -->
@@ -349,7 +349,7 @@
   <div id="termsModal" class="modal hidden"><div style="max-width:560px">
     <div class="h"><h3 style="font-size:20px">Возможности и условия использования</h3>
       <button class="x" data-close="termsModal" aria-label="Закрыть">&times;</button></div>
-    <p class="note">🎁 <b>Первые 50 соферов, зарегистрировавшихся на портале, получают приложение «День софера» и портал изделий бесплатно.</b></p>
+    <p class="note">🎁 <b>Первые 50 соферов, зарегистрировавшихся на портале, получают приложение «День софера» и портал изделий бесплатно.</b> <b class="places"></b></p>
     <p class="kicker">Возможности</p>
     <ul style="margin:0;padding-inline-start:20px;display:grid;gap:4px">
       <li><b>Покупателю:</b> каталог изделий, паспорт каждого (софер, пергамент, чернила, проверка), заявка соферу.</li>
@@ -392,6 +392,8 @@
       "Оставьте заявку соферу": ["השאירו פנייה לסופר", "Leave a request for the sofer"],
       "← Все соферы": ["→ כל הסופרים", "← All sofrim"],
       "Соферам: первые 50 соферов, зарегистрировавшихся на портале, получают приложение «День софера» и портал бесплатно.": ["לסופרים: 50 הסופרים הראשונים שיירשמו בפורטל מקבלים את האפליקציה ״יום הסופר״ ואת הפורטל בחינם.", "For sofrim: the first 50 sofrim who register on the portal get the “Sofer’s Day” app and the portal free of charge."],
+      "Осталось мест: {left} из {total}.": ["נותרו מקומות: {left} מתוך {total}.", "Places left: {left} of {total}."],
+      "Все {total} бесплатных мест заняты.": ["כל {total} המקומות בחינם נתפסו.", "All {total} free places are taken."],
       "Возможности и условия": ["אפשרויות ותנאים", "Features and terms"],
       "Кабинет софера": ["האזור האישי של הסופר", "Sofer’s dashboard"],
       "изделий": ["מוצרים", "items"],
@@ -588,6 +590,10 @@
         }
     })();
     const TITLE_RU = "Портал изделий СТаМ — мезузы, тфилин, свитки с паспортом";
+    function renderPlaces() {
+      const s = !places ? "" : places.left > 0 ? T("Осталось мест: {left} из {total}.", places) : T("Все {total} бесплатных мест заняты.", places);
+      document.querySelectorAll(".places").forEach(el => { el.textContent = s; el.style.color = places && places.left > 0 ? "var(--accent)" : ""; });
+    }
     function applyLang() {
       document.documentElement.lang = lang;
       document.documentElement.dir = lang === "he" ? "rtl" : "ltr";
@@ -645,6 +651,7 @@
       }
     }
     let soferSlug = PARAMS.get("sofer") || "";   // страница одного софера
+    let places = null;                            // {total, taken, left} — бесплатные места для соферов
     let sofers = [];                              // соферы с изделиями на общем портале
     let me = null;                                // софер, вошедший по ключу
     let loadError = "";
@@ -702,6 +709,7 @@
         owner = !!d.owner;
         me = d.sofer || null;
         if (Array.isArray(d.sofers)) sofers = d.sofers;
+        places = d.places && Number.isFinite(d.places.left) ? d.places : null;
         items = Array.isArray(d.items) ? d.items : [];
         requests = Array.isArray(d.requests) ? d.requests : [];
       } catch {
@@ -818,6 +826,7 @@
         : T("У каждого изделия — паспорт: кто писал, какой пергамент и чернила, что показала проверка магиа. Заявка уходит прямо соферу.");
       $("heroSteps").classList.toggle("hidden", !!one);
       $("heroBack").classList.toggle("hidden", !one);
+      renderPlaces();
       // фильтр по соферу — на общем портале для покупателя
       const sel = $("soferFilter");
       const showSofers = CENTRAL && online && !owner && sofers.length > 1;

@@ -35,10 +35,25 @@ export async function portalLoad(force = false) {
   if (r.status === 403) throw Object.assign(new Error('key'), { code: 'key' });
   if (!r.ok) throw Object.assign(new Error(String(r.status)), { code: 'net' });
   const d = await r.json();
+  if (d.places) places = d.places;
   cache = { at: Date.now(), data: { sofer: d.sofer ?? null, items: d.items ?? [], requests: d.requests ?? [] } };
   return cache.data;
 }
 export const portalCached = () => cache?.data ?? null;
+let places = null;
+/** бесплатные места для соферов {total, taken, left}; без ключа спрашиваем общий список. null — сервер не ответил */
+export const portalPlaces = () => places;
+let placesAsked = 0;
+export async function loadPlaces() {
+  if (places || Date.now() - placesAsked < 60000) return places;
+  placesAsked = Date.now();
+  try {
+    const r = await fetch(`${PORTAL_API}/api/portal?sofer=-`, { cache: 'no-store' });
+    const d = r.ok ? await r.json() : null;
+    if (d?.places && Number.isFinite(d.places.left)) places = d.places;
+  } catch { /* без сети счётчик просто не показываем */ }
+  return places;
+}
 async function call(path, method, body) {
   let r;
   try {
