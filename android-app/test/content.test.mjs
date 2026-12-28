@@ -1,6 +1,6 @@
 // Проверка программы здоровья и переводов: node test/content.test.mjs
 import assert from 'node:assert/strict';
-import { sessionFor, THEMES, SAFETY, MICRO } from '../src/exercises.js';
+import { sessionFor, THEMES, BREAK_THEMES, LESSONS, SAFETY, MICRO } from '../src/exercises.js';
 import he from '../src/i18n/exercises.he.js';
 import en from '../src/i18n/exercises.en.js';
 
@@ -25,12 +25,18 @@ for (const th of THEMES) {
 for (const tr of [he, en]) assert.equal(tr.SAFETY.length, SAFETY.length);
 console.log('✓ все пункты описаны полностью и переведены на иврит и английский');
 
-// цикл: 5 тем по кругу, соседние занятия одной темы не повторяются, длительность ≈3–5 мин
+// в перерывах только упражнения: тема «Рабочее место» (одни рекомендации) в занятия не входит
+assert.deepEqual(BREAK_THEMES.map((t) => t.id), ['neck', 'eyes', 'back', 'hands']);
+assert.ok(BREAK_THEMES.every((t) => t.items.every((x) => x.kind === 'ex')));
+assert.equal(LESSONS[0].theme.id, 'work');
+assert.equal(LESSONS.reduce((n, x) => n + x.items.length, 0), THEMES.flatMap((t) => t.items).filter((x) => x.kind === 'lesson').length);
+// цикл: 4 темы по кругу, соседние занятия одной темы не повторяются, длительность ≈3–5 мин
 let h = { done: 0, ptr: {} };
 const seen = {};
 for (let k = 0; k < 30; k++) {
   const s = sessionFor(h);
-  assert.equal(s.theme.id, THEMES[k % 5].id);
+  assert.equal(s.theme.id, BREAK_THEMES[k % 4].id);
+  assert.ok(s.items.every((x) => x.kind === 'ex'), 'в занятии только упражнения');
   assert.ok(s.items.length >= 3 && s.items.length <= Math.max(3, Math.floor(s.theme.items.length / 2)));
   assert.ok(s.seconds >= 150 && s.seconds <= 300, `${s.theme.id}: ${s.seconds} с`);
   const prev = seen[s.theme.id];
@@ -38,9 +44,9 @@ for (let k = 0; k < 30; k++) {
   seen[s.theme.id] = s.items.map((x) => x.id);
   h = { done: h.done + 1, ptr: { ...h.ptr, [s.theme.id]: s.nextPtr } };
 }
-console.log('✓ 30 занятий: темы по кругу 1→5→1, соседние занятия темы без повторов, 2,5–5 минут');
+console.log('✓ 30 занятий: темы по кругу 1→4→1, соседние занятия темы без повторов, 2,5–5 минут');
 // пропуск не сдвигает тему
-assert.equal(sessionFor({ done: 3, ptr: {} }).theme.id, 'back');
+assert.equal(sessionFor({ done: 2, ptr: {} }).theme.id, 'back');
 assert.ok(MICRO.sec === 20);
 console.log('OK');
 
@@ -65,10 +71,11 @@ console.log('OK');
   }
   assert.deepEqual(seq, ['eyes', 'hands', 'neck', 'back', 'eyes', 'hands', 'neck', 'back']);
   assert.equal(sessionFor({ done: 0 }, { size: 'long' }).items.length >= 5, true, 'длинное занятие');
-  assert.deepEqual(programThemes({ off: THEMES.map((t) => t.id) }).length, 5, 'всё выключено — программа по умолчанию');
-  assert.equal(programView(P).length, 5);
+  assert.deepEqual(programThemes({ off: THEMES.map((t) => t.id) }).length, 4, 'всё выключено — программа по умолчанию');
+  assert.equal(programView(P).length, 4);
   assert.equal(programView(P)[0].theme.id, 'eyes');
-  assert.equal(programView(P).find((v) => v.theme.id === 'work').on, false);
+  assert.equal(programView(P).find((v) => v.theme.id === 'work'), undefined, 'рекомендаций в программе нет');
+  assert.ok(programView({}).every((v) => v.items.every((x) => x.item.kind === 'ex')));
   console.log('OK: своя программа упражнений');
 }
 

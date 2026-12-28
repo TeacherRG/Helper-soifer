@@ -4,12 +4,12 @@ export const HELP = {
     tabs: [
       ['☀️ День', [
         'Сверху — дата и еврейская дата; в канун Шабата и праздника — время зажигания свечей и до скольких работаем.',
-        '«Здоровье»: когда следующий перерыв и какая тема занятия. «Перерыв сейчас» — занятие на 3–5 минут, «20 секунд» — отдых для глаз.',
-        '«Начинаю писать» сдвигает перерывы от текущей минуты и открывает чек-лист перед письмом; «Закончил» и «Сегодня не пишу» убирают напоминания до завтра.',
-        'Плитки «начато / проверено / продано» открывают список работ на этом этапе.',
+        '«Моя работа»: «Начать мезузу» или «Начать тфилин» — выберите размер, номер присвоится сам, и письмо началось. Идёт таймер; «Пауза» останавливает его и напоминания, «Завершить» сохраняет время, заметку и фото. Этап работы сессия не меняет.', '«Здоровье»: когда следующий перерыв и какая тема упражнений. «Перерыв сейчас» — занятие на 3–5 минут, «20 секунд» — отдых для глаз. В перерывах только упражнения; советы о рабочем месте — ниже, в этой «Помощи».',
+        'Перерывы считаются от начала письма; перед первой сессией дня открывается чек-лист. «Закончил на сегодня» и «Сегодня не пишу» убирают напоминания до завтра.',
+        '«Что требует внимания»: две-три работы — просроченные, с близким сроком, ждущие проверки, передачи или оплаты.',
       ]],
       ['✍️ Работы', [
-        '«Начал мезузу» и «Начал тфилин» — новая работа в одно касание; «Другая работа» — с размером, заказчиком и сроком.',
+        '«Начать мезузу» и «Начать тфилин» — новая работа в два касания; «Другая работа» — с размером, заказчиком и сроком.',
         'Кнопка этапа на карточке переводит работу дальше: начато → проверено → отдано → продано. Каждый шаг попадает в историю.',
         'На странице работы — фото (камера или галерея), паспорт (заказчик, магиах, цена, клаф, чернила, срок) и QR-код для наклейки.',
         '«Календарь»: что просрочено, сроки на 30 дней, что ждёт проверки и выдачи, сетка месяца с этапами.',
@@ -54,12 +54,12 @@ export const HELP = {
     tabs: [
       ['☀️ יום', [
         'למעלה — התאריך הלועזי והעברי; בערב שבת וחג — זמן הדלקת נרות ועד מתי עובדים.',
-        '״בריאות״: מתי ההפסקה הבאה ומה נושא האימון. ״הפסקה עכשיו״ — אימון של 3–5 דקות, ״20 שניות״ — מנוחה לעיניים.',
-        '״מתחיל לכתוב״ מזיז את ההפסקות מהרגע הזה ופותח את הרשימה לפני הכתיבה; ״סיימתי״ ו״היום לא כותב״ מבטלים תזכורות עד מחר.',
-        'האריחים ״התחיל / הוגה / נמכר״ פותחים את רשימת העבודות בשלב זה.',
+        '״העבודה שלי״: ״להתחיל מזוזה״ או ״להתחיל תפילין״ — בוחרים גודל, המספר ניתן לבד, והכתיבה התחילה. השעון רץ; ״הפסקה״ עוצרת אותו ואת התזכורות, ״לסיים״ שומר זמן, הערה ותמונה. שלב העבודה לא משתנה.', '״בריאות״: מתי ההפסקה הבאה ומה נושא התרגילים. ״הפסקה עכשיו״ — אימון של 3–5 דקות, ״20 שניות״ — מנוחה לעיניים. בהפסקות יש רק תרגילים; העצות על מקום העבודה — למטה, ב״עזרה״ הזאת.',
+        'ההפסקות נספרות מתחילת הכתיבה; לפני הכתיבה הראשונה ביום נפתחת הרשימה. ״סיימתי להיום״ ו״היום לא כותב״ מבטלים תזכורות עד מחר.',
+        '״מה דורש טיפול״: שתיים־שלוש עבודות — שמועדן עבר או קרוב, וממתינות להגהה, למסירה או לתשלום.',
       ]],
       ['✍️ עבודות', [
-        '״התחלתי מזוזה״ ו״התחלתי תפילין״ — עבודה חדשה בנגיעה; ״עבודה אחרת״ — עם גודל, לקוח ומועד.',
+        '״להתחיל מזוזה״ ו״להתחיל תפילין״ — עבודה חדשה בשתי נגיעות; ״עבודה אחרת״ — עם גודל, לקוח ומועד.',
         'כפתור השלב בכרטיס מקדם את העבודה: התחיל ← הוגה ← נמסר ← נמכר. כל שלב נרשם בהיסטוריה.',
         'בדף העבודה — תמונות (מצלמה או גלריה), דרכון (לקוח, מגיה, מחיר, קלף, דיו, מועד) וקוד QR למדבקה.',
         '״לוח שנה״: מה באיחור, מועדים ל־30 יום, מה ממתין להגהה ולמסירה, וטבלת החודש.',
@@ -104,12 +104,12 @@ export const HELP = {
     tabs: [
       ['☀️ Day', [
         'At the top — the date and Hebrew date; on Erev Shabbat and Yom Tov — candle-lighting time and when work ends.',
-        '“Health”: when the next break is and the session topic. “Break now” is a 3–5 minute session, “20 seconds” rests the eyes.',
-        '“Starting to write” moves breaks to start from now and opens the before-writing checklist; “Done” and “Not writing today” stop reminders until tomorrow.',
-        'The “started / checked / sold” tiles open the list of works at that stage.',
+        '“My work”: “Start a mezuzah” or “Start tefillin” — pick a size, the number is assigned for you, and writing has begun. A timer runs; “Pause” stops it and the reminders, “Finish” saves the time, a note and a photo. A session never changes the stage.', '“Health”: when the next break is and its exercise topic. “Break now” is a 3–5 minute session, “20 seconds” rests the eyes. Breaks contain exercises only; workplace advice is below, in this Help.',
+        'Breaks are counted from when you start writing; the checklist opens before the first session of the day. “Done for today” and “Not writing today” stop reminders until tomorrow.',
+        '“Needs attention”: two or three works — overdue, due soon, or awaiting check, delivery or payment.',
       ]],
       ['✍️ Works', [
-        '“Started a mezuzah” and “Started tefillin” add a work in one tap; “Other work” lets you set size, client and due date.',
+        '“Start a mezuzah” and “Start tefillin” add a work in two taps; “Other work” lets you set size, client and due date.',
         'The stage button on a card moves the work on: started → checked → handed over → sold. Every step goes into its history.',
         'The work page has photos (camera or gallery), a passport (client, checker, price, parchment, ink, due date) and a QR code to stick on.',
         '“Calendar”: what is overdue, due dates for 30 days, what waits for checking and handover, and the month grid.',
