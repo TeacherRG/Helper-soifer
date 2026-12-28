@@ -12,7 +12,7 @@ import { letterDayOn, letterIndex, loadLetters } from './letters.js';
 import qrcode from 'qrcode-generator';
 import { dir, LANGS, lang, localItem, localTheme, safety, setLang, soferTip, stopText, t } from './i18n.js';
 
-const VERSION = '2.5.1';
+const VERSION = '2.5.2';
 let S = load();
 const $ = (sel, el = document) => el.querySelector(sel);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -368,26 +368,30 @@ function drawBreak() {
   const th = br.mode === 'micro' ? null : localTheme(br.sess.theme);
   const left = items.length - br.i - 1;
   const img = x.img || `${x.id}.webp`;
+  // раскрытые блоки остаются раскрытыми при перерисовке (старт/пауза/конец таймера) того же упражнения
+  const keep = br.openI === `${br.mode}:${br.i}` ? new Set([...el.querySelectorAll('details[data-k][open]')].map((d) => d.dataset.k)) : new Set();
+  br.openI = `${br.mode}:${br.i}`;
+  const acc = (k, title, body, cls = '') => `<details class="br-acc ${cls}" data-k="${k}" ${keep.has(k) ? 'open data-user="1"' : ''}><summary>${esc(title)}</summary><div>${body}</div></details>`;
   el.innerHTML = `<div class="br">
     <div class="br-top"><span>${th ? `${th.icon} ${esc(th.name)} · ${esc(t('br.of', { i: br.i + 1, m: items.length }))}` : '👁 ' + esc(t('br.micro'))}</span>${close}</div>
     ${th ? `<div class="br-prog"><i style="width:${Math.round((100 * br.i) / items.length)}%"></i></div><p class="br-left">${esc(left ? t('br.left', { n: left }) : t('br.last'))}</p>` : ''}
     <p class="br-kind">${esc(t(x.kind === 'lesson' ? 'br.lesson' : 'br.exercise'))}</p>
     <h2>${esc(x.title)}</h2>
     <p class="br-benefit">${esc(x.purpose)}</p>
-    <figure class="ex-img"><img src="img/ex/${esc(img)}" alt="" onerror="this.parentNode.remove()"></figure>
-    ${x.start ? `<h4>${esc(t('br.start'))}</h4><p class="br-text">${esc(x.start)}</p>` : ''}
-    <h4>${esc(t(x.kind === 'lesson' ? 'br.check' : 'br.steps'))}</h4>
-    <ol class="br-steps">${x.steps.map((s) => `<li>${esc(s)}</li>`).join('')}</ol>
+    <figure class="ex-img"><img src="img/ex/${esc(img)}" alt="" onerror="const d=document.querySelector('#break details[data-k=how]');if(d&&!d.dataset.user)d.open=true;this.parentNode.remove()"></figure>
     <div class="br-facts">
       <span>⏱ ${x.sec} ${esc(t('unit.sec'))}</span>
       ${x.reps ? `<span>🔁 ${esc(x.reps)}</span>` : ''}
-      ${x.breath ? `<span>🌬 ${esc(x.breath)}</span>` : ''}
     </div>
-    ${x.right ? `<div class="br-box ok"><b>${esc(t('br.right'))}</b><p>${esc(x.right)}</p></div>` : ''}
-    ${x.mistakes?.length ? `<div class="br-box warnb"><b>${esc(t('br.mistakes'))}</b>${list(x.mistakes)}</div>` : ''}
-    ${x.kind !== 'lesson' ? `<div class="br-box stop"><b>${esc(t('br.stop'))}</b><p>${esc(x.stop || stopText())}</p></div>` : ''}
-    ${x.tip ? `<p class="br-tip">✍️ ${esc(x.tip)}</p>` : ''}
-    ${safe}
+    ${acc('how', `📋 ${t(x.kind === 'lesson' ? 'br.check' : 'br.steps')}`, `
+      ${x.start ? `<p class="br-sub"><b>${esc(t('br.start'))}:</b> ${esc(x.start)}</p>` : ''}
+      <ol class="br-steps">${x.steps.map((s) => `<li>${esc(s)}</li>`).join('')}</ol>
+      ${x.breath ? `<p class="br-sub">🌬 ${esc(x.breath)}</p>` : ''}`)}
+    ${x.right || x.mistakes?.length ? acc('quality', `✅ ${t('br.quality')}`, `
+      ${x.right ? `<div class="br-box ok"><b>${esc(t('br.right'))}</b><p>${esc(x.right)}</p></div>` : ''}
+      ${x.mistakes?.length ? `<div class="br-box warnb"><b>${esc(t('br.mistakes'))}</b>${list(x.mistakes)}</div>` : ''}`) : ''}
+    ${x.tip ? acc('tip', `✍️ ${t('br.tipT')}`, `<p class="br-sub">${esc(x.tip)}</p>`) : ''}
+    ${acc('safe', `⚠️ ${t('br.safety')}`, `${x.kind !== 'lesson' ? `<div class="br-box stop"><b>${esc(t('br.stop'))}</b><p>${esc(x.stop || stopText())}</p></div>` : ''}${safe}`, 'stop')}
     <div class="br-ctl">
       <div class="br-clock ${br.left === 0 ? 'zero' : ''}">${br.left}</div>
       ${br.left > 0 ? `<button class="primary light" data-act="br-run">${esc(t(br.running ? 'br.pause' : br.left === x.sec ? 'br.go' : 'br.resume'))}</button>` : ''}

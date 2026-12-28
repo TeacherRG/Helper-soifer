@@ -320,6 +320,20 @@ ol.prog-i small { color: var(--muted); font-size: 13px; }
 .mv { display: flex; gap: 4px; flex: none; }
 .mv button { padding: 4px 9px; min-width: 0; font-size: 13px; }
 .mv button:disabled { opacity: .3; }
+
+details.br-acc { margin: 10px 0 0; border-radius: 12px; background: rgba(255,255,255,.07); overflow: hidden; }
+details.br-acc > summary { list-style: none; cursor: pointer; padding: 13px 14px; font-weight: 600; font-size: 16px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+details.br-acc > summary::-webkit-details-marker { display: none; }
+details.br-acc > summary::after { content: '▾'; opacity: .7; transition: transform .2s; }
+details.br-acc[open] > summary::after { transform: rotate(180deg); }
+details.br-acc > div { padding: 0 14px 12px; animation: acc-in .2s ease-out; }
+details.br-acc.stop > summary { color: #F6B3AC; }
+details.br-acc .br-steps { margin: 6px 0 0; }
+details.br-acc .br-box:first-child { margin-top: 0; }
+.br-sub { margin: 6px 0 0; font-size: 16px; }
+details.br-acc[data-user] > div { animation: none; }
+.br-facts { flex-direction: row; flex-wrap: wrap; }
+@keyframes acc-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
 </style>
 </head>
 <body>

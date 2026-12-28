@@ -1,6 +1,6 @@
 {
   "name": "sofer-day",
-  "version": "2.5.1",
+  "version": "2.5.2",
   "private": true,
   "description": "День софера: перерывы, работы, ежедневная учёба «Кесет а-Софер»",
   "scripts": {
