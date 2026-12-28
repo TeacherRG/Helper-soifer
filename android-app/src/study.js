@@ -1,5 +1,7 @@
 // Ежедневная учёба: «Кесет а-Софер» — те же план, тексты и слайды, что в «Курсе сойфера» проекта «Нифлаот»
-// (niflaot.app/#/sofer). План — 77 учебных дней с 14.12.2026, порция ≈ 240 слов, без Шабата и праздников.
+// (niflaot.app/#/sofer). План — 77 учебных дней, порция ≈ 240 слов, без Шабата и праздников.
+// С 2.20 у каждого свой первый день: новый пользователь начинает курс с дня 1 в день установки (S.studyStart);
+// у тех, кто ставил приложение раньше, курс идёт, как шёл, — от общего начала SOFER_START (14.12.2026).
 // Тексты берутся с niflaot.app и хранятся в телефоне: прочитанный раз день открывается и без интернета.
 import { addDays, restReason, todayISO } from './dates.js';
 
@@ -38,22 +40,23 @@ export const slideSrc = (unit, img) => `${SLIDES}sofer-${unit}/${img}`;
 
 export const isStudyDay = (iso) => !restReason(iso);
 
-export function dayNumber(iso) {
-  if (iso < SOFER_START || !isStudyDay(iso)) return 0;
+/** start — первый день курса у этого пользователя (S.studyStart); день 1 — первый учебный день с него */
+export function dayNumber(iso, start = SOFER_START) {
+  if (iso < start || !isStudyDay(iso)) return 0;
   let n = 0;
-  for (let d = SOFER_START; d <= iso; d = addDays(d, 1)) if (isStudyDay(d)) n++;
+  for (let d = start; d <= iso; d = addDays(d, 1)) if (isStudyDay(d)) n++;
   return n;
 }
-export function dateOfDay(n) {
-  let d = SOFER_START;
+export function dateOfDay(n, start = SOFER_START) {
+  let d = start;
   for (let k = 0; ; d = addDays(d, 1)) if (isStudyDay(d) && ++k === n) return d;
 }
 /** день курса для даты: этот день, а в день отдыха — следующий учебный; до начала — день 1 */
-export function dayOn(iso = todayISO()) {
-  if (iso < SOFER_START) return 1;
+export function dayOn(iso = todayISO(), start = SOFER_START) {
+  if (iso < start) return 1;
   let d = iso;
   while (!isStudyDay(d)) d = addDays(d, 1);
-  return dayNumber(d);
+  return dayNumber(d, start);
 }
 
 /** разделы (сеифы) симана, которые приходятся на день, — каждый только со своими частями */

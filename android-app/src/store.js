@@ -45,10 +45,14 @@ function blank() {
     program: {},        // своя программа упражнений: порядок тем и пунктов, выключенные, длина занятия
     checklist: {},      // чек-лист перед письмом: { off: [id…], custom: [{ id, text }] }
     onboarded: 0,       // первый запуск пройден (время); 0 — показать знакомство
+    studyStart: '',     // первый день «Кесет а-Софер» у этого пользователя ('YYYY-MM-DD'); '' — ставится при первом запуске
     session: null,      // идущая рабочая сессия { id, workId, start, ms, seg } (см. session.js)
     sessions: [],       // законченные сессии [{ id, workId, start, end, ms, note? }]
   };
 }
+
+/** общее начало курса в версиях до 2.20 (= SOFER_START в study.js) */
+export const STUDY_COMMON_START = '2026-12-14';
 
 function upgrade(s) {
   const b = blank();
@@ -59,6 +63,8 @@ function upgrade(s) {
   if (!out.session || typeof out.session !== 'object' || !out.session.workId) out.session = null;
   out.works = out.works.filter((w) => w && typeof w === 'object').map(upgradeWork);
   if (s.onboarded === undefined) out.onboarded = 1; // данные из прежних версий — знакомство не показываем
+  if (s.studyStart === undefined) out.studyStart = STUDY_COMMON_START; // прежние версии — курс идёт, как шёл
+  if (!/^\d{4}-\d\d-\d\d$/.test(out.studyStart)) out.studyStart = '';
   for (const k of ['breaks', 'days', 'studyDone', 'micro', 'lettersDone', 'program', 'checklist']) if (!out[k] || typeof out[k] !== 'object') out[k] = {};
   return out;
 }

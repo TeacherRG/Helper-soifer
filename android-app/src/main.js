@@ -20,7 +20,7 @@ import { attention, clockMs, dropWorkSessions, durText, endSession, isRunning, i
 import { byLevel, findingText } from './checktext.js';
 import { checkHelp, dir, LANGS, lang, localItem, localTheme, safety, setLang, soferTip, stopText, t } from './i18n.js';
 
-const VERSION = '2.19.0';
+const VERSION = '2.20.0';
 // номер релиза на GitHub (общий с программой для компьютера) — подставляется при сборке из файла VERSION
 const RELEASE = typeof __RELEASE__ !== 'undefined' ? __RELEASE__ : '';
 const REPO = 'TeacherRG/Helper-soifer';
@@ -870,7 +870,7 @@ async function fillDayAsync() {
   const plan = await loadPlan();
   if (!$('#study-sum')) return;
   if (!plan) return void ($('#study-sum').innerHTML = `<p class="muted">${esc(t('study.offline'))}</p>`);
-  const n = Math.min(dayOn(), plan.days.length);
+  const n = Math.min(dayOn(today(), S.studyStart || today()), plan.days.length);
   const u = plan.units.find((x) => x.id === plan.days[n - 1].u);
   const read = Object.values(S.studyDone).filter((x) => x > 0).length;
   const ok = (S.studyDone[n] ?? 0) > 0;
@@ -1752,12 +1752,12 @@ async function viewKeset() {
   const plan = await loadPlan();
   if (!plan) return `<section class="card warn"><p>${esc(t('study.offlineLong'))}</p><button data-act="retry">${esc(t('retry'))}</button></section>`;
   const total = plan.days.length;
-  const todayN = Math.min(dayOn(), total);
+  const todayN = Math.min(dayOn(today(), S.studyStart || today()), total);
   const n = Math.min(Math.max(1, studyDay ?? todayN), total);
   const entry = plan.days[n - 1];
   // слайды к «Кесет а-Софер» пока только по-русски: на иврите и английском не показываем, пока нет перевода
   const [unit, slides] = await Promise.all([loadUnit(entry.u), lang() === 'ru' ? loadSlides(entry.u) : null]);
-  const date = dateOfDay(n);
+  const date = dateOfDay(n, S.studyStart || today());
   const ok = (S.studyDone[n] ?? 0) > 0;
   const sections = unit ? slice(unit, entry) : [];
   const sl = daySlides(slides, unit, entry);
@@ -2736,6 +2736,11 @@ async function start() {
   if (!S.firstDay) {
     const dates = [today(), ...Object.keys(S.breaks), ...S.works.map((w) => w.stages?.started && todayISO(new Date(w.stages.started))).filter(Boolean)];
     S.firstDay = dates.sort()[0];
+    save(S);
+  }
+  // новый пользователь начинает «Кесет а-Софер» с первого дня — сегодня
+  if (!S.studyStart) {
+    S.studyStart = today();
     save(S);
   }
   settleNow();
