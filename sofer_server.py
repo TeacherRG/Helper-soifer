@@ -24,6 +24,7 @@ import uvicorn
 from fastapi import FastAPI, File, Form, Request, UploadFile
 from fastapi.responses import HTMLResponse, JSONResponse, Response
 
+import check_photo
 import ktav_core as kc
 import rectify
 from journal import Journal
@@ -39,6 +40,8 @@ app = FastAPI()
 CFG = {"save_frames": False, "state_file": APP_DIR / "session_state.json"}
 MAX_UPLOAD = 20 * 1024 * 1024   # кадр с телефона весит 0.2–1 МБ
 MAX_CAMERAS = 4
+MAX_PHOTO = 40 * 1024 * 1024    # фото целой мезузы или амуда, исходный файл камеры
+CHECK_LOCK = threading.Lock()   # проверка по фото тяжёлая: по одной за раз
 DB = kc.KtavDB()
 SESSION = Session([])
 TRACKERS: dict = {}
@@ -502,7 +505,8 @@ DASHBOARD = r"""<!doctype html>
   <div class="card day">
     <h2>День</h2>
     <div class="meta" id="dayMeta"></div>
-    <p><a href="/journal/today" target="_blank" style="color:var(--gold)">Отчёт за день</a> ·
+    <p><a href="/check" target="_blank" style="color:var(--gold)">Проверка по фото (мезуза, амуд)</a> ·
+       <a href="/journal/today" target="_blank" style="color:var(--gold)">Отчёт за день</a> ·
        <button class="sec" id="quietBtn" onclick="post('/api/rest?action=quiet')">Напоминания о паузе: вкл</button></p>
     <details ontoggle="if (this.open) loadDay()"><summary>Записи софера</summary>
       <style>.day input, .day textarea, .day select { width:100%; margin:4px 0 10px; padding:8px; background:var(--bg); color:var(--ink);
@@ -1122,6 +1126,140 @@ document.getElementById('addBtn').onclick = () => { addSlot(); store.set('slots'
 """
 
 
+CHECK_PAGE = r"""<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Проверка по фото</title>
+<style>
+  body { margin:0; background:#14171b; color:#eef1f4; font:16px/1.5 system-ui, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 900px; margin: 0 auto; padding: 14px; }
+  .card { background:#1d2229; border:1px solid #2c333d; border-radius:14px; padding:16px; margin-bottom:12px; }
+  h1 { font-size:22px; margin:4px 0 12px; } h2 { font-size:18px; margin:0 0 8px; }
+  p, li { color:#c9d1d9; } .dim { color:#98a2ad; font-size:14px; }
+  button, select, input[type=number] { font:inherit; font-size:17px; padding:12px 14px; border-radius:10px; min-height:48px;
+    border:1px solid #2c333d; background:#14171b; color:#eef1f4; }
+  button { background:#3b82c4; border:0; color:#fff; cursor:pointer; } button:disabled { opacity:.5; }
+  .row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin:10px 0; }
+  #sum { font-size:18px; font-weight:600; }
+  .hard { border-color:#e5484d; } .hard h2 { color:#ff8a8e; } .okc h2 { color:#3fb27f; }
+  .heb { unicode-bidi: plaintext; }
+  img { max-width:100%; border-radius:10px; background:#fff; }
+  .warn { color:#e9a23b; }
+</style>
+</head>
+<body><main>
+  <h1>Проверка готовой работы по фото</h1>
+  <div class="card">
+    <p>Сфотографируйте мезузу (или один амуд) целиком: сверху, резко, без бликов и теней. Буквы сверяются
+       с эталоном по вашей базе почерка.</p>
+    <div class="row">
+      <input type="file" id="f" accept="image/*">
+    </div>
+    <div class="row">
+      <select id="what">
+        <option value="">Что на фото — определить само</option>
+        <option value="mezuzah">Мезуза</option>
+        <option value="amud">Амуд свитка №…</option>
+      </select>
+      <input type="number" id="amud" min="1" max="245" placeholder="амуд" style="width:110px; display:none">
+      <button id="go" onclick="run()">Проверить</button>
+    </div>
+    <div id="msg" class="dim"></div>
+  </div>
+  <div id="out"></div>
+  <p class="dim">Программа сверяет, те ли буквы написаны и все ли на месте. Кашерность формы букв (ножки, таги,
+     пропорции), порядок письма и оборот мезузы она не оценивает. Проверку магиа это не заменяет.</p>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+$('what').onchange = () => { $('amud').style.display = $('what').value === 'amud' ? '' : 'none'; };
+function esc(s) { return s.replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])); }
+function list(title, items, cls) {
+  if (!items.length) return '';
+  return '<div class="card ' + (cls || '') + '"><h2>' + title + '</h2><ul>' +
+    items.map(x => '<li class="heb">' + esc(x) + '</li>').join('') + '</ul></div>';
+}
+async function run() {
+  const file = $('f').files[0];
+  if (!file) { $('msg').textContent = 'Сначала выберите фото.'; return; }
+  const fd = new FormData();
+  fd.append('file', file);
+  fd.append('what', $('what').value === 'amud' ? ($('amud').value || '') : $('what').value);
+  $('go').disabled = true; $('out').innerHTML = '';
+  $('msg').textContent = 'Проверяю… это занимает до минуты.';
+  try {
+    const r = await fetch('/api/check_photo', {method: 'POST', body: fd});
+    const d = await r.json();
+    if (!d.ok) { $('msg').textContent = d.error || 'Не получилось.'; return; }
+    $('msg').textContent = '';
+    const s = d.summary;
+    let h = '<div class="card"><h2>' + esc(d.name) + '</h2>' +
+      d.warnings.map(w => '<p class="warn">Внимание: ' + esc(w) + '</p>').join('') +
+      '<p id="sum">Букв в эталоне: ' + s.letters + ' · подтверждено: ' + s.ok + ' · мест с возможной ошибкой: ' +
+      d.hard.length + ' · проверить глазами: ' + d.soft.length + '</p></div>';
+    h += d.hard.length ? list('Возможные ошибки — посмотрите на пергаменте', d.hard, 'hard')
+                       : '<div class="card okc"><h2>Пропущенных, лишних и неправильных букв программа не нашла</h2></div>';
+    h += list('Проверить глазами', d.soft);
+    h += list('Строки (сравнение с тикуном мезузы)', d.layout);
+    h += list('Пробелы (по фото судить трудно)', d.gaps);
+    h += '<div class="card"><h2>Разметка</h2><p class="dim">Под каждой буквой — буква эталона; красным — что проверить. ' +
+         'Слева — номер строки.</p><a href="' + d.image + '" download="' + esc(d.file) + '"><img src="' + d.image + '"></a></div>';
+    $('out').innerHTML = h;
+  } catch (e) {
+    $('msg').textContent = 'Нет связи с программой: ' + e;
+  } finally { $('go').disabled = false; }
+}
+</script>
+</body>
+</html>
+"""
+
+
+@app.get("/check", response_class=HTMLResponse)
+def check_page():
+    return CHECK_PAGE
+
+
+@app.post("/api/check_photo")
+def api_check_photo(what: str = Form(""), file: UploadFile = File(...)):
+    """Проверка готовой работы по одному фото: мезуза или амуд целиком (см. check_photo.py)."""
+    import base64
+    content = file.file.read(MAX_PHOTO + 1)
+    if len(content) > MAX_PHOTO:
+        return JSONResponse({"ok": False, "error": "Файл слишком большой."}, status_code=413)
+    bgr = cv2.imdecode(np.frombuffer(content, np.uint8), cv2.IMREAD_COLOR)
+    if bgr is None:
+        return JSONResponse({"ok": False, "error": "Это не изображение или файл повреждён."}, status_code=400)
+    what = what.strip()
+    target = "mezuzah" if what == "mezuzah" else int(what) if what.isdigit() else None
+    if isinstance(target, int) and target not in SESSION.stream.amudim:
+        return JSONResponse({"ok": False, "error": f"Амуда {target} нет в эталоне."}, status_code=400)
+    with CHECK_LOCK:
+        try:
+            res = check_photo.run_check(bgr, SESSION.stream, DB, target, log=lambda *a: None)
+            img = check_photo.marked_jpeg(res)
+        except RuntimeError as e:
+            return JSONResponse({"ok": False, "error": str(e)[:300]})
+        except Exception as e:      # фото, на котором нет текста, может сломать сегментацию где угодно
+            print("check_photo:", repr(e))
+            return JSONResponse({"ok": False, "error": "Не удалось разобрать фото: на нём должен быть виден текст "
+                                                       "целиком, снятый сверху и резко."})
+    stamp = time.strftime("%Y-%m-%d_%H%M%S")
+    d = APP_DIR / "check"
+    try:
+        d.mkdir(exist_ok=True)
+        (d / f"{stamp}_marked.jpg").write_bytes(img)
+        (d / f"{stamp}_report.txt").write_text(check_photo.report_text(res), encoding="utf-8")
+    except OSError:
+        pass
+    s = res["summary"]
+    return {"ok": True, "name": res["name"], "warnings": res["warnings"], "hard": res["hard"], "soft": res["soft"],
+            "gaps": res["gaps"], "layout": res["layout"], "summary": {"letters": s["letters"], "ok": s["ok"]},
+            "file": f"{stamp}_marked.jpg", "image": "data:image/jpeg;base64," + base64.b64encode(img).decode()}
+
+
 @app.get("/favicon.ico")
 def favicon():
     return Response(status_code=204)
@@ -1222,6 +1360,7 @@ def main():
     scheme = "https" if ssl else "http"
     port = args.port or (8443 if ssl else 8080)
     print(f"\nэкран софера:   {scheme}://{ip}:{port}/\nтелефон-камера: {scheme}://{ip}:{port}/cam"
+          f"\nпроверка по фото: {scheme}://{ip}:{port}/check"
           f"\nпортал изделий: {scheme}://{ip}:{port}/portal"
           f"\n  он же для владельца (заявки, публикация): {scheme}://{ip}:{port}/portal?key={PORTAL.owner_key()}"
           + (f"\nобщий портал соферов: подключено ({REMOTE.api})" if REMOTE.connected else ""))
