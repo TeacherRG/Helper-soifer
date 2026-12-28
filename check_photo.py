@@ -79,6 +79,104 @@ def mezuzah_reference(torah: Reference) -> Reference:
 # ----------------------------------------------------------------------------
 # Сверка
 # ----------------------------------------------------------------------------
+def _letterlike(g: dict, body_h: float) -> bool:
+    h, w = g["y1"] - g["y0"], g["x1"] - g["x0"]
+    return h <= 2.5 * body_h and w <= 6 * body_h      # мелкое не трогаем: это י и обломки букв
+
+
+def segment(bgr: np.ndarray) -> dict:
+    """
+    Как kc.segment_column, но для фото, где вокруг текста есть посторонее (край листа, стол, ткань, тень):
+      * из двух «строк» ближе 0.6 шага остаётся та, что длиннее (большая буква и высокие таги дают ложную строку);
+      * строка, в которой почти нет знаков размером с букву, — не текст (край листа, фактура фона);
+      * знаки, не похожие размером на букву (длинная тень, линия разметки), и знаки далеко от строки убираются.
+    """
+    gray, bw, box, scale = kc.prepare_column(bgr)
+    lines, pitch = kc.find_lines(bw)
+    ys = [float(np.mean(l["ys"])) for l in lines]
+    keep = []
+    for i in sorted(range(len(lines)), key=lambda i: -len(lines[i]["xs"])):
+        if all(abs(ys[i] - ys[j]) > 0.6 * pitch for j in keep):
+            keep.append(i)
+    lines = [lines[i] for i in sorted(keep)]
+    bw = kc.split_tall_components(bw, lines, pitch)
+    lab, comps = kc.components(bw)
+    big = [c["h"] for c in comps if c["area"] > 80]
+    body_h = float(np.median(big)) if big else pitch / 2
+
+    def glyphs_of(lines_):
+        out = []
+        for ln, lc in zip(lines_, kc.assign_to_lines(comps, lines_, pitch)):
+            # до склейки частей буквы: длинная тонкая черта (тень края, линия разметки) и пятна далеко от строки
+            # иначе «склеивают» соседние буквы в один знак
+            lc = [c for c in lc if not (c["w"] > 3 * body_h and c["h"] < 0.35 * body_h)
+                  and c["h"] <= 2.5 * body_h and c["w"] <= 7 * body_h
+                  and abs(c["cy"] - kc.line_y_at(ln, c["cx"])) < 0.75 * pitch]
+            gl = [g for g in kc.group_glyphs(lc, body_h) if _letterlike(g, body_h) and
+                  abs((g["y0"] + g["y1"]) / 2 - kc.line_y_at(ln, (g["x0"] + g["x1"]) / 2)) < 0.6 * pitch]
+            out.append(gl)
+        return out
+
+    first = glyphs_of(lines)
+    body = [g["y1"] - g["y0"] for gl in first for g in gl]
+    if body:
+        body_h = float(np.median(body))
+    typical = lambda gl: [g for g in gl if 0.6 * body_h <= g["y1"] - g["y0"] <= 2.2 * body_h]
+    # поля столбца — по полным строкам (текст выровнен по обоим краям); что за полями — не текст
+    full = [gl for gl in first if len(typical(gl)) >= 0.6 * float(np.median([len(typical(x)) for x in first]))]
+    H, W = bw.shape
+    edge_l = edge_r = None
+
+    def fit_edge(pts):
+        """
+        Прямая x(y) по краям строк (кадр бывает с наклоном, поле — не вертикаль): та, на которую ложится больше
+        всего строк. Короткие строки и отступы (внутрь), край листа и пятна за полем (наружу) в расчёт не идут.
+        """
+        ys_, xs_ = np.array([p[0] for p in pts], float), np.array([p[1] for p in pts], float)
+        best, best_in = None, None
+        for i in range(len(pts)):
+            for j in range(i + 1, len(pts)):
+                if abs(ys_[j] - ys_[i]) < 3 * pitch:
+                    continue
+                k = (xs_[j] - xs_[i]) / (ys_[j] - ys_[i])
+                near = np.abs(xs_ - (xs_[i] + k * (ys_ - ys_[i]))) < 0.4 * body_h
+                if best_in is None or near.sum() > best_in.sum():
+                    best, best_in = (k, xs_[i] - k * ys_[i]), near
+        if best_in is None or best_in.sum() < 3:
+            return (0.0, float(np.median(xs_)))
+        return tuple(np.polyfit(ys_[best_in], xs_[best_in], 1))
+
+    if len(full) >= 4:
+        cy = lambda gl: float(np.median([(g["y0"] + g["y1"]) / 2 for g in gl]))
+        edge_l = fit_edge([(cy(gl), min(g["x0"] for g in gl)) for gl in full])
+        edge_r = fit_edge([(cy(gl), max(g["x1"] for g in gl)) for gl in full])
+        # за полями — край листа и его тень: стираем, чтобы они не срастались с крайними буквами строк
+        rows = np.arange(H, dtype=np.float32)[:, None]
+        cols = np.arange(W, dtype=np.float32)[None, :]
+        bw[(cols < np.polyval(edge_l, rows) - 0.7 * body_h) | (cols > np.polyval(edge_r, rows) + 0.7 * body_h)] = 0
+        lab, comps = kc.components(bw)
+        first = glyphs_of(lines)
+    xa = 0.0 if edge_l is None else float(np.polyval(edge_l, H / 2))
+    xb = float(W) if edge_r is None else float(np.polyval(edge_r, H / 2))
+    inside = lambda gl: gl
+    good = []
+    for ln, lc, gl in zip(lines, kc.assign_to_lines(comps, lines, pitch), first):
+        raw = inside(kc.group_glyphs(lc, body_h))
+        ok = typical(inside(gl))
+        # строка пишется от правого поля: кучка пятен у левого края — не строка
+        from_right = max((g["x1"] for g in ok), default=0) >= xa + 0.5 * (xb - xa)
+        # буквы в строке стоят плотно; редкие пятна по всей ширине — фактура фона
+        span = max((g["x1"] for g in ok), default=0) - min((g["x0"] for g in ok), default=0)
+        dense = sum(g["x1"] - g["x0"] for g in ok) >= 0.3 * max(span, 1)
+        if len(ok) >= 4 and len(ok) >= 0.6 * len(raw) and from_right and dense:
+            good.append(ln)
+    if good:
+        lines = good
+    glyph_lines = [inside(gl) for gl in glyphs_of(lines)]
+    return {"gray": gray, "bw": bw, "lab": lab, "box": box, "scale": scale, "lines": lines, "pitch": pitch,
+            "body_h": body_h, "glyph_lines": glyph_lines}
+
+
 def crop_text_block(bgr: np.ndarray) -> np.ndarray:
     """
     Обрезает фото до блока текста с полями. Мезузу часто снимают с большим запасом стола вокруг; поиск столбца
@@ -145,6 +243,13 @@ def check(seg: dict, item: dict, db: kc.KtavDB) -> list:
             else:
                 v, la = bk.feat_of(seg, g)
                 ck = db.check(v, la, s["letter"])
+                # растянутая буква (ими выравнивают строку; большая ד в «אחד»): пропорции не как в базе,
+                # сравниваем только форму — так, будто буква обычной ширины
+                wide = la - db.la_median(s["letter"])
+                if ck["verdict"] != "ok" and wide > 0.35:
+                    ck2 = db.check(v, la, s["letter"], la_bias=wide)
+                    if ck2["verdict"] == "ok":
+                        ck = ck2
                 r.update(ck)
                 r["few"] = counts.get(s["letter"], 0) < MIN_SAMPLES
                 r["accepted"] = ck["verdict"] == "ok"
@@ -171,7 +276,7 @@ def _lines(nums) -> str:
 def findings(recs: list):
     """Места для проверки на пергаменте. -> (ошибки, сомнения, пробелы)."""
     hard, soft, gaps = [], [], []
-    cut, spaced, few = {}, {}, {}
+    cut, spaced, few, stuck = {}, {}, {}, set()
     # Слово (блок выравнивания), где знаков на фото не столько, сколько букв в эталоне, и при этом буквы не
     # узнаются: по отдельным буквам тут судить нельзя — пропущена или лишняя буква либо слово, буквы слились.
     broken = {}
@@ -196,6 +301,12 @@ def findings(recs: list):
         if r["block"] in broken:
             r["accepted"] = r["accepted"] and v in ("ok", "speck")
             continue
+        if s is not None and r["kind"] == "cut":
+            key = (r["hw_line"], s["word_text"], (s["amud"], s["line"], s["word"]))
+            cut.setdefault(key, []).append(s["letter"])
+            if v != "ok":
+                stuck.add(key)          # куски не узнаются: по ним нельзя сказать «не та буква»
+            continue
         if v == "missing":
             hard.append(f"{line}, слово «{s['word_text']}»: НЕ НАЙДЕНА буква «{s['letter']}» — возможно, пропущена")
         elif v == "extra":
@@ -203,22 +314,29 @@ def findings(recs: list):
         elif v == "wrong":
             hard.append(f"{line}, слово «{s['word_text']}»: на месте «{s['letter']}» написано похожее на "
                         f"«{r['best_other']}» — ВОЗМОЖНАЯ ОШИБКА")
+        elif v == "unsure" and s["large"]:
+            soft.append(f"{line}, слово «{s['word_text']}»: большая буква «{s['letter']}» — с образцами почерка "
+                        f"не сравнивается, проверьте глазами")
         elif v == "unsure" and r["few"]:
             few.setdefault(s["letter"], []).append(r["hw_line"])
         elif v == "unsure":
             why = f"похожа и на «{r['best_other']}»" if r["best_other"] and r["d_other"] < r["d_expected"] else \
                 "не похожа на образцы"
             soft.append(f"{line}, слово «{s['word_text']}»: буква «{s['letter']}» — проверьте глазами ({why})")
-        if s is not None and r["kind"] == "cut":
-            cut.setdefault((r["hw_line"], s["word_text"], (s["amud"], s["line"], s["word"])), []).append(s["letter"])
         if s is not None and r["spacing"] and s["word_start"]:
             spaced.setdefault((r["hw_line"], r["spacing"]), []).append(s["word_text"])
     for letter, where in few.items():
         soft.append(f"буква «{letter}», {len(where)} шт. ({_lines(where)}): в базе почерка мало её образцов — "
                     f"проверьте глазами")
-    for (li, word, _), letters in cut.items():
-        soft.append(f"строка {li + 1}, слово «{word}»: буквы {' и '.join('«' + l + '»' for l in letters)} на фото "
-                    f"слились — проверьте, не касаются ли они")
+    for key, letters in cut.items():
+        li, word, _ = key
+        names = " и ".join("«" + l + "»" for l in letters)
+        if key in stuck:
+            hard.append(f"строка {li + 1}, слово «{word}»: буквы {names} на фото СЛИЛИСЬ и не разделяются — "
+                        f"проверьте, не касаются ли они и те ли это буквы")
+        else:
+            soft.append(f"строка {li + 1}, слово «{word}»: буквы {names} на фото слились — проверьте, не касаются "
+                        f"ли они")
     for (li, kind), words in sorted(spaced.items()):
         words = list(dict.fromkeys(words))
         if kind == "joined":
@@ -261,7 +379,7 @@ def run_check(bgr: np.ndarray, torah: Reference, db: kc.KtavDB, what=None, log=p
     """Вся проверка одного фото. -> {"name", "item", "recs", "hard", "soft", "summary", "warnings"}."""
     if not len(db):
         raise RuntimeError("база почерка пуста — сначала разберите почерк: python build_ktav_db.py reference.json фото.jpg")
-    seg = kc.segment_column(crop_text_block(bgr))
+    seg = segment(crop_text_block(bgr))
     item, ref, name = locate(seg, torah, what)
     item.update(seg=seg)
     n_ref = sum(len(w) for w in item["words"])
