@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Навигатор по буквам סת"ם — по материалам форума р. Моше Вайнера</title>
+<meta name="description" content="Поиск разборов сомнительных букв סת&quot;ם: буква, часть буквы, вид дефекта, «похожа на другую букву». По материалам hebrewstam.blogspot.com.">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f4efe6; --card: #fffdf9; --ink: #26211a; --muted: #6f6659; --line: #ddd3c2;
+    --accent: #8a4b12; --accent-ink: #fff; --accent-soft: #f1e2cd; --mark: #ffe9a8; --shadow: 0 1px 2px rgba(60,40,10,.08);
+    --heb: "Frank Ruhl Libre", "SBL Hebrew", "Ezra SIL", "David", "Times New Roman", serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #17140f; --card: #211d16; --ink: #efe7d8; --muted: #a59a88; --line: #3a3327;
+      --accent: #e0a35c; --accent-ink: #1b1408; --accent-soft: #3a2c19; --mark: #6b5514; --shadow: none; }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+  a { color: var(--accent); }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 0 14px; }
+  header.top { border-bottom: 1px solid var(--line); background: var(--card); }
+  header.top .wrap { display: flex; align-items: center; gap: 12px; padding-top: 10px; padding-bottom: 10px; flex-wrap: wrap; }
+  .logo { width: 40px; height: 40px; border-radius: 10px; background: var(--accent); color: var(--accent-ink); display: grid; place-items: center; font: 700 26px/1 var(--heb); flex: none; }
+  h1 { font-size: 18px; margin: 0; line-height: 1.2; }
+  .sub { font-size: 13px; color: var(--muted); margin: 2px 0 0; }
+  .grow { flex: 1 1 260px; min-width: 0; }
+  .lang { display: flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .lang button { border: 0; background: transparent; padding: 6px 12px; font-size: 14px; }
+  .lang button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+
+  section.panel { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; margin: 14px 0; box-shadow: var(--shadow); }
+  h2 { font-size: 15px; margin: 0 0 10px; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+  h2 .n { width: 22px; height: 22px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); display: inline-grid; place-items: center; font-size: 13px; flex: none; }
+  h2 small { font-weight: 400; color: var(--muted); font-size: 13px; }
+  .group + .group { margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--line); }
+
+  .letters { display: grid; grid-template-columns: repeat(auto-fill, minmax(74px, 1fr)); gap: 8px; direction: rtl; }
+  .letter { border: 1px solid var(--line); background: var(--bg); border-radius: 12px; padding: 6px 4px 5px; text-align: center; min-height: 84px; }
+  .letter b { display: block; font: 500 34px/1.1 var(--heb); }
+  .letter span { display: block; font-size: 11.5px; color: var(--muted); line-height: 1.2; direction: ltr; }
+  [dir="rtl"] .letter span { direction: rtl; }
+  .letter i { font-style: normal; font-size: 11px; color: var(--muted); opacity: .8; }
+  .letter:hover { border-color: var(--accent); }
+  .letter[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+  .letter[aria-pressed="true"] span, .letter[aria-pressed="true"] i { color: inherit; opacity: .9; }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 7px; }
+  .chip { border: 1px solid var(--line); background: var(--bg); border-radius: 999px; padding: 6px 12px; font-size: 14px; line-height: 1.25; text-align: start; display: inline-flex; gap: 7px; align-items: baseline; }
+  .chip .he { font-family: var(--heb); font-size: 15px; color: var(--muted); }
+  .chip .c { font-size: 12px; color: var(--muted); }
+  .chip:hover { border-color: var(--accent); }
+  .chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+  .chip[aria-pressed="true"] .he, .chip[aria-pressed="true"] .c { color: inherit; opacity: .85; }
+  .chip[disabled] { opacity: .38; cursor: default; border-color: var(--line); }
+  .chip.big .g { font: 500 22px/1 var(--heb); }
+  .hint { font-size: 13px; color: var(--muted); margin: 0; }
+
+  .tools { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  input[type="search"], input[type="text"] { font: inherit; color: inherit; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; min-width: 0; flex: 1 1 240px; }
+  input:focus-visible, button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  label.check { display: inline-flex; gap: 6px; align-items: center; font-size: 14px; white-space: nowrap; }
+  .btn { border: 1px solid var(--line); background: var(--bg); border-radius: 10px; padding: 8px 13px; font-size: 14px; text-decoration: none; display: inline-block; color: var(--ink); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+  .btn:hover { border-color: var(--accent); }
+
+  .status { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 16px 0 8px; }
+  .status strong { font-size: 17px; }
+  .sel { display: flex; gap: 6px; flex-wrap: wrap; flex: 1 1 200px; }
+  .sel .tagx { background: var(--accent-soft); color: var(--ink); border: 0; border-radius: 999px; padding: 4px 10px; font-size: 13px; }
+  .sel .tagx::after { content: " ×"; opacity: .7; }
+  .tier { font-size: 13px; color: var(--muted); margin: 18px 0 8px; padding-top: 10px; border-top: 1px solid var(--line); }
+
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 12px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; box-shadow: var(--shadow); display: flex; flex-direction: column; text-align: start; padding: 0; width: 100%; }
+  .card:hover { border-color: var(--accent); }
+  .card .ph { height: 170px; background: #e9e2d3; display: grid; place-items: center; overflow: hidden; position: relative; }
+  @media (prefers-color-scheme: dark) { .card .ph { background: #2b251b; } }
+  .card .ph img { width: 100%; height: 100%; object-fit: contain; display: block; }
+  .card .ph .none { font: 500 54px/1 var(--heb); color: var(--line); }
+  .card .ph .more { position: absolute; inset-inline-end: 6px; bottom: 6px; background: rgba(0,0,0,.6); color: #fff; font-size: 12px; border-radius: 6px; padding: 1px 6px; }
+  .card .body { padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+  .card h3 { margin: 0; font: 700 18px/1.3 var(--heb); direction: rtl; text-align: right; unicode-bidi: plaintext; }
+  .card p { margin: 0; font: 400 16px/1.45 var(--heb); direction: rtl; text-align: right; color: var(--ink); display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+  .card .meta { margin-top: auto; display: flex; gap: 8px; align-items: center; font-size: 12px; color: var(--muted); flex-wrap: wrap; }
+  .card .meta .ls { font: 500 16px/1 var(--heb); color: var(--accent); letter-spacing: 2px; direction: rtl; }
+  mark { background: var(--mark); color: inherit; border-radius: 3px; padding: 0 1px; }
+  .empty { padding: 28px 10px; text-align: center; color: var(--muted); }
+  .morebtn { display: block; margin: 16px auto; }
+
+  dialog { border: 1px solid var(--line); border-radius: 16px; background: var(--card); color: var(--ink); padding: 0; width: min(860px, calc(100vw - 16px)); max-height: calc(100dvh - 16px); }
+  dialog::backdrop { background: rgba(20,14,5,.55); }
+  .dhead { position: sticky; top: 0; background: var(--card); border-bottom: 1px solid var(--line); padding: 10px 14px; display: flex; gap: 10px; align-items: center; z-index: 1; }
+  .dhead h3 { margin: 0; flex: 1; font: 700 20px/1.3 var(--heb); direction: rtl; text-align: right; unicode-bidi: plaintext; }
+  .dbody { padding: 14px; }
+  .dbody .imgs { display: grid; gap: 10px; margin-bottom: 14px; }
+  .dbody .imgs img { max-width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--line); display: block; margin: 0 auto; background: #e9e2d3; min-height: 60px; }
+  .dbody .text { font: 400 19px/1.6 var(--heb); direction: rtl; text-align: right; white-space: pre-line; overflow-wrap: anywhere; }
+  .dbody .labs { margin-top: 14px; direction: rtl; }
+  .dfoot { padding: 12px 14px; border-top: 1px solid var(--line); display: flex; gap: 10px; flex-wrap: wrap; align-items: center; font-size: 13px; color: var(--muted); }
+  .topics { max-height: 320px; overflow: auto; margin-top: 10px; }
+  details > summary { cursor: pointer; font-weight: 600; font-size: 15px; }
+  footer { color: var(--muted); font-size: 13px; padding: 18px 0 40px; }
+  footer p { margin: 6px 0; }
+  .loading { padding: 60px 0; text-align: center; color: var(--muted); }
+  @media (max-width: 520px) {
+    .letters { grid-template-columns: repeat(auto-fill, minmax(58px, 1fr)); gap: 6px; }
+    .letter { min-height: 70px; } .letter b { font-size: 28px; } .letter span { font-size: 10px; }
+    .cards { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <div class="logo" aria-hidden="true">א</div>
+    <div class="grow">
+      <h1 data-t="title"></h1>
+      <p class="sub"><span data-t="subtitle"></span> <a href="https://hebrewstam.blogspot.com/" target="_blank" rel="noopener">hebrewstam.blogspot.com</a></p>
+    </div>
+    <div class="lang" role="group" aria-label="Язык / שפה">
+      <button type="button" data-lang="ru">Русский</button>
+      <button type="button" data-lang="he">עברית</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div id="loading" class="loading" data-t="loading"></div>
+  <div id="app" hidden>
+    <section class="panel">
+      <h2><span class="n">1</span><span data-t="step1"></span> <small data-t="step1hint"></small></h2>
+      <div id="letters" class="letters"></div>
+    </section>
+
+    <section class="panel">
+      <h2><span class="n">2</span><span data-t="step2"></span> <small data-t="step2hint"></small></h2>
+      <div class="group">
+        <p class="hint" style="margin-bottom:8px" data-t="gProblem"></p>
+        <div id="problems" class="chips"></div>
+      </div>
+      <div class="group" id="likeGroup">
+        <p class="hint" style="margin-bottom:8px" id="likeTitle"></p>
+        <div id="likes" class="chips"></div>
+      </div>
+      <div class="group">
+        <p class="hint" style="margin-bottom:8px" data-t="gPart"></p>
+        <div id="parts" class="chips"></div>
+        <div id="sides" class="chips" style="margin-top:8px"></div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="tools">
+        <input id="q" type="search" autocomplete="off" dir="auto">
+        <label class="check"><input id="photo" type="checkbox"> <span data-t="photoOnly"></span></label>
+        <button id="reset" class="btn" type="button" data-t="reset"></button>
+      </div>
+      <details id="topicsBox" style="margin-top:12px">
+        <summary><span data-t="topics"></span> <small class="hint" style="font-weight:400" data-t="topicsHint"></small></summary>
+        <div class="tools" style="margin-top:10px"><input id="tq" type="text" autocomplete="off" dir="auto"></div>
+        <div id="topics" class="chips topics"></div>
+      </details>
+    </section>
+
+    <div class="status" aria-live="polite">
+      <strong id="count"></strong>
+      <div id="sel" class="sel"></div>
+    </div>
+    <div id="results"></div>
+    <button id="more" class="btn morebtn" type="button" hidden></button>
+  </div>
+</main>
+
+<footer class="wrap">
+  <p data-t="foot1"></p>
+  <p data-t="foot2"></p>
+  <p id="built"></p>
+</footer>
+
+<dialog id="dlg" aria-labelledby="dTitle">
+  <div class="dhead">
+    <button class="btn" type="button" id="dClose"></button>
+    <h3 id="dTitle"></h3>
+  </div>
+  <div class="dbody">
+    <div class="imgs" id="dImgs"></div>
+    <div class="text" id="dText"></div>
+    <div class="labs chips" id="dLabs"></div>
+  </div>
+  <div class="dfoot">
+    <a class="btn primary" id="dLink" target="_blank" rel="noopener"></a>
+    <span id="dMeta"></span>
+  </div>
+</dialog>
+
+<script>
+"use strict";
+/* Навигатор по записям форума «פורום לנושאי סת"ם». Данные — data.json (собирает build_index.py). */
+
+const T = {
+  ru: {
+    title: 'Навигатор по буквам סת"ם',
+    subtitle: 'Разборы сомнительных букв с форума р. Моше Вайнера (с разрешения автора):',
+    loading: 'Загружаю записи форума…', loadError: 'Не удалось загрузить data.json. Обновите страницу.',
+    step1: 'Какая буква?', step1hint: 'нажмите букву; ещё раз — снять выбор',
+    step2: 'Что с ней не так?', step2hint: 'можно отметить несколько признаков — останутся записи, где они названы в одной фразе',
+    gProblem: 'Вид дефекта', gPart: 'Часть буквы', gLike: 'Похожа на букву', gLikeOf: g => `На какую букву похожа ${g}`, likeSel: g => `похожа на ${g}`, gPairs: 'Частые пары «одна буква похожа на другую»',
+    search: 'Слово на иврите в заголовке или тексте, например: עוקץ', photoOnly: 'только с фото', reset: 'Сбросить всё',
+    topics: 'Все темы автора', topicsHint: '— мезуза, тфилин, свиток и остальные метки форума', topicFilter: 'Найти тему…',
+    found: n => `${n} ${plural(n, 'запись', 'записи', 'записей')}`,
+    exact: 'Точные совпадения: всё названо в одной фразе',
+    same: 'Все признаки сказаны об этой букве, но в разных фразах записи',
+    loose: 'В записи есть и буква, и признаки — возможно, о разных буквах',
+    none: 'Ничего не найдено. Снимите один из признаков или выберите другую букву.',
+    more: n => `Показать ещё ${n}`, close: '← Назад', open: 'Открыть запись на сайте автора ↗',
+    comments: n => `комментариев на сайте: ${n}`, photos: n => `фото: ${n}`, author: 'автор записи',
+    side: 'сторона', topicSel: 'тема', textSel: 'текст',
+    foot1: 'Все тексты и фотографии принадлежат автору форума «פורום לנושאי סת"ם» р. Моше Вайнеру и размещены с его разрешения. Полная запись и комментарии — на сайте автора.',
+    foot2: 'Разметка по букве, части буквы и виду дефекта сделана программой по словам текста и может ошибаться. Навигатор помогает найти похожий случай; о кашерности конкретной буквы спрашивают рава.',
+    built: d => `Индекс собран ${d}.`,
+  },
+  he: {
+    title: 'מורה דרך לאותיות סת"ם',
+    subtitle: 'שאלות בצורת האותיות מתוך הפורום של הרב משה וינר (ברשות המחבר):',
+    loading: 'טוען את רשומות הפורום…', loadError: 'טעינת data.json נכשלה. רעננו את הדף.',
+    step1: 'איזו אות?', step1hint: 'לחצו על אות; לחיצה נוספת מבטלת',
+    step2: 'מה הבעיה?', step2hint: 'אפשר לסמן כמה סימנים — יישארו רשומות שבהן הם נזכרים באותו משפט',
+    gProblem: 'סוג הבעיה', gPart: 'חלק האות', gLike: 'דומה לאות', gLikeOf: g => `לאיזו אות דומה ${g}`, likeSel: g => `דומה ל־${g}`, gPairs: 'זוגות שכיחים של אות הדומה לאות אחרת',
+    search: 'מילה בכותרת או בגוף הרשומה, למשל: עוקץ', photoOnly: 'רק עם תמונה', reset: 'נקה הכל',
+    topics: 'כל נושאי הפורום', topicsHint: '— מזוזה, תפילין, ס"ת ושאר התוויות', topicFilter: 'חיפוש נושא…',
+    found: n => `${n} רשומות`,
+    exact: 'התאמה מדויקת: הכל נזכר באותו משפט',
+    same: 'כל הסימנים נאמרו על אות זו, אך במשפטים שונים',
+    loose: 'ברשומה נזכרים גם האות וגם הסימנים — אולי על אותיות שונות',
+    none: 'לא נמצאו רשומות. בטלו אחד הסימנים או בחרו אות אחרת.',
+    more: n => `הצג עוד ${n}`, close: 'חזרה →', open: 'לרשומה המלאה באתר המחבר ↗',
+    comments: n => `תגובות באתר: ${n}`, photos: n => `תמונות: ${n}`, author: 'כותב הרשומה',
+    side: 'צד', topicSel: 'נושא', textSel: 'טקסט',
+    foot1: 'כל הטקסטים והתמונות שייכים למחבר הפורום "פורום לנושאי סת"ם", הרב משה וינר, ומובאים ברשותו. הרשומה המלאה והתגובות — באתר המחבר.',
+    foot2: 'המיון לפי אות, חלק האות וסוג הבעיה נעשה בתוכנה על פי מילות הטקסט ועלול לטעות. הכלי עוזר למצוא מקרה דומה; בשאלת כשרות של אות מסוימת יש לשאול רב.',
+    built: d => `האינדקס נבנה ב־${d}.`,
+  },
+};
+function plural(n, one, few, many) {
+  const a = n % 10, b = n % 100;
+  return a === 1 && b !== 11 ? one : a >= 2 && a <= 4 && (b < 12 || b > 14) ? few : many;
+}
+
+const $ = id => document.getElementById(id);
+const PAGE = 30;
+let D = null, posts = [], lang = 'ru', shown = PAGE, results = [];
+// выбор: буква, части и дефекты (номера), сторона, «похожа на», метка автора, текст, только с фото
+const sel = { letter: '', parts: [], probs: [], side: -1, like: '', label: -1, q: '', photo: false };
+
+function tr(k, ...a) { const v = T[lang][k]; return typeof v === 'function' ? v(...a) : v; }
+function nm(row) { return lang === 'he' ? row[1] : row[2]; }       // название из таблиц letters/parts/problems
+function bits(arr) { let m = 0; for (const i of arr) m |= 1 << i; return m; }
+function esc(s) { return s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+
+function imgUrl(key, size) {
+  if (/^https?:/.test(key)) return key;
+  const k = /=[^=\/]*$/.test(key) ? key.replace(/=[^=\/]*$/, '=s' + size) : key.replace(/\/[^\/]+\/([^\/]+)$/, '/s' + size + '/$1');
+  return D.img + k;
+}
+
+/* ---------- подготовка данных ---------- */
+function prepare(data) {
+  D = data;
+  D.likeIdx = D.problems.findIndex(p => p[0] === 'like');
+  posts = D.posts.map(p => {
+    const facts = p.f.map(f => ({ L: f[0], p: bits(f[1]), s: bits(f[2]), d: bits(f[3]), k: f[4], seg: f[5] }));
+    let P = 0, S = 0, Dm = 0; const K = new Set();
+    for (const f of facts) { P |= f.p; S |= f.s; Dm |= f.d; for (const k of f.k) K.add(k); }
+    const byL = {};                                   // всё, что в записи сказано об одной букве
+    for (const f of facts) for (const g of f.L) {
+      const u = byL[g] || (byL[g] = { p: 0, s: 0, d: 0, k: [] });
+      u.p |= f.p; u.s |= f.s; u.d |= f.d; u.k.push(...f.k);
+    }
+    return { ...p, facts, byL, P, S, Dm, K, low: (p.t + '\n' + p.x) };
+  });
+}
+
+/* ---------- отбор ---------- */
+// 3 — буква и все признаки в одной фразе; 2 — все признаки сказаны об этой букве, но в разных фразах;
+// 1 — и буква, и признаки в записи есть, но, возможно, о разных буквах; 0 — не подходит
+function matchPost(p, s) {
+  if (s.photo && !p.i.length) return 0;
+  if (s.label >= 0 && !p.l.includes(s.label)) return 0;
+  if (s.q && !p.low.includes(s.q)) return 0;
+  const pm = bits(s.parts), dm = bits(s.probs), sm = s.side >= 0 ? 1 << s.side : 0;
+  if (!s.letter && !pm && !dm && !sm && !s.like) return 3;
+  const likeOk = k => !s.like || k.some(x => (x[0] === s.letter && x[1] === s.like) || (x[1] === s.letter && x[0] === s.like));
+  for (const f of p.facts) {
+    if (s.letter && !f.L.includes(s.letter)) continue;
+    if ((f.p & pm) !== pm || (f.d & dm) !== dm || (f.s & sm) !== sm) continue;
+    if (!likeOk(f.k)) continue;
+    return 3;
+  }
+  const u = s.letter && p.byL[s.letter];
+  if (u && (u.p & pm) === pm && (u.d & dm) === dm && (u.s & sm) === sm && likeOk(u.k)) return 2;
+  if (s.letter && !p.L.includes(s.letter)) return 0;
+  if ((p.P & pm) !== pm || (p.Dm & dm) !== dm || (p.S & sm) !== sm) return 0;
+  if (!likeOk([...p.K])) return 0;
+  return 1;
+}
+function countExact(s) { let n = 0; for (const p of posts) if (matchPost(p, s) >= 2) n++; return n; }
+function firstFact(p, s) {
+  const pm = bits(s.parts), dm = bits(s.probs), sm = s.side >= 0 ? 1 << s.side : 0;
+  if (!s.letter && !pm && !dm && !sm) return null;
+  const mine = p.facts.filter(f => f.seg > 0 && (!s.letter || f.L.includes(s.letter)));
+  return mine.find(f => (f.p & pm) === pm && (f.d & dm) === dm && (f.s & sm) === sm)
+    || mine.find(f => (f.p & pm) || (f.d & dm)) || (s.letter && mine[0]) || null;
+}
+function segments(p) { return p.x.split(/[\n.;?!]+/).filter(x => x.trim()); }
+
+/* ---------- отрисовка выбора ---------- */
+function chip({ label, he, count, pressed, disabled, cls, title }) {
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'chip' + (cls ? ' ' + cls : '');
+  b.setAttribute('aria-pressed', pressed ? 'true' : 'false');
+  if (disabled && !pressed) b.disabled = true;
+  if (title) b.title = title;
+  b.innerHTML = label + (he ? ` <span class="he" dir="rtl">${esc(he)}</span>` : '') + (count != null ? ` <span class="c">${count}</span>` : '');
+  return b;
+}
+function renderLetters() {
+  const box = $('letters'); box.textContent = '';
+  for (const row of D.letters) {
+    const g = row[0], n = countExact({ ...sel, letter: g, like: '' });
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'letter';
+    b.setAttribute('aria-pressed', sel.letter === g ? 'true' : 'false');
+    b.innerHTML = `<b>${g}</b><span>${esc(nm(row))}</span><i>${n}</i>`;
+    b.onclick = () => { sel.letter = sel.letter === g ? '' : g; sel.like = ''; update(); };
+    box.append(b);
+  }
+}
+function renderFacets() {
+  const he = lang === 'he';
+  // дефекты
+  const pb = $('problems'); pb.textContent = '';
+  D.problems.map((row, i) => ({ row, i, on: sel.probs.includes(i), n: countExact({ ...sel, probs: sel.probs.includes(i) ? sel.probs : [...sel.probs, i], like: i === D.likeIdx ? '' : sel.like }) }))
+    .forEach(({ row, i, on, n }) => {
+      const b = chip({ label: esc(nm(row)), he: he ? '' : row[1], count: n, pressed: on, disabled: !n });
+      b.onclick = () => { sel.probs = on ? sel.probs.filter(x => x !== i) : [...sel.probs, i]; if (on && i === D.likeIdx) sel.like = ''; update(); };
+      pb.append(b);
+    });
+  // «похожа на»
+  const lk = $('likes'); lk.textContent = '';
+  const base = { ...sel, like: '' };
+  if (sel.letter) {
+    $('likeTitle').textContent = tr('gLikeOf', sel.letter);
+    const cnt = {};
+    for (const p of posts) {
+      if (!p.K.size || matchPost(p, base) < 2) continue;
+      const seen = new Set();
+      for (const k of p.K) { const o = k[0] === sel.letter ? k[1] : k[1] === sel.letter ? k[0] : ''; if (o) seen.add(o); }
+      for (const o of seen) cnt[o] = (cnt[o] || 0) + 1;
+    }
+    const list = D.letters.filter(r => cnt[r[0]]).sort((a, b) => cnt[b[0]] - cnt[a[0]]);
+    for (const r of list) {
+      const n = countExact({ ...base, like: r[0] });
+      if (!n && sel.like !== r[0]) continue;
+      const b = chip({ label: `<span class="g">${r[0]}</span> ${esc(nm(r))}`, count: n, pressed: sel.like === r[0], cls: 'big' });
+      b.onclick = () => { sel.like = sel.like === r[0] ? '' : r[0]; update(); };
+      lk.append(b);
+    }
+    $('likeGroup').hidden = !lk.children.length;
+  } else {
+    $('likeTitle').textContent = tr('gPairs');
+    const cnt = {};
+    for (const p of posts) {
+      if (!p.K.size || matchPost(p, base) === 0) continue;
+      const seen = new Set();
+      for (const k of p.K) seen.add(k);
+      for (const k of seen) cnt[k] = (cnt[k] || 0) + 1;
+    }
+    Object.entries(cnt).sort((a, b) => b[1] - a[1]).slice(0, 18).forEach(([k, n]) => {
+      const b = chip({ label: `<span class="g" dir="rtl">${k[0]} ← ${k[1]}</span>`, count: n, cls: 'big', title: `${name(k[0])} → ${name(k[1])}` });
+      b.onclick = () => { sel.letter = k[0]; sel.like = k[1]; update(); };
+      lk.append(b);
+    });
+    $('likeGroup').hidden = !lk.children.length;
+  }
+  // части буквы
+  const pt = $('parts'); pt.textContent = '';
+  D.parts.map((row, i) => ({ row, i, on: sel.parts.includes(i), n: countExact({ ...sel, parts: sel.parts.includes(i) ? sel.parts : [...sel.parts, i] }) }))
+    .filter(x => x.n || x.on)
+    .forEach(({ row, i, on, n }) => {
+      const b = chip({ label: esc(nm(row)), he: he ? '' : row[1], count: n, pressed: on });
+      b.onclick = () => { sel.parts = on ? sel.parts.filter(x => x !== i) : [...sel.parts, i]; if (!sel.parts.length) sel.side = -1; update(); };
+      pt.append(b);
+    });
+  const sd = $('sides'); sd.textContent = '';
+  if (sel.parts.length) D.sides.forEach((row, i) => {
+    const n = countExact({ ...sel, side: i });
+    const b = chip({ label: `${tr('side')}: ${esc(nm(row))}`, he: he ? '' : row[1], count: n, pressed: sel.side === i, disabled: !n });
+    b.onclick = () => { sel.side = sel.side === i ? -1 : i; update(); };
+    sd.append(b);
+  });
+}
+function name(g) { const r = D.letters.find(x => x[0] === g); return r ? nm(r) : g; }
+function renderTopics() {
+  const box = $('topics'); box.textContent = '';
+  const q = $('tq').value.trim().toLowerCase();
+  D.labels.forEach((row, i) => {
+    const ru = lang === 'ru' ? row[3] : '';
+    if (q && !(row[0].includes(q) || (row[3] || '').toLowerCase().includes(q))) return;
+    const b = chip({ label: ru ? esc(ru) : `<span class="he" dir="rtl" style="color:inherit">${esc(row[0])}</span>`, he: ru ? row[0] : '', count: row[1], pressed: sel.label === i });
+    b.onclick = () => { sel.label = sel.label === i ? -1 : i; update(); };
+    box.append(b);
+  });
+}
+function renderSelected() {
+  const box = $('sel'); box.textContent = '';
+  const add = (text, off) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'tagx'; b.textContent = text; b.onclick = () => { off(); update(); }; box.append(b); };
+  if (sel.letter) add(`${sel.letter} ${name(sel.letter)}`, () => { sel.letter = ''; sel.like = ''; });
+  if (sel.like) add(tr('likeSel', sel.like), () => { sel.like = ''; sel.probs = sel.probs.filter(x => x !== D.likeIdx); });
+  sel.probs.filter(i => !(sel.like && i === D.likeIdx)).forEach(i => add(nm(D.problems[i]), () => { sel.probs = sel.probs.filter(x => x !== i); if (i === D.likeIdx) sel.like = ''; }));
+  sel.parts.forEach(i => add(nm(D.parts[i]), () => { sel.parts = sel.parts.filter(x => x !== i); if (!sel.parts.length) sel.side = -1; }));
+  if (sel.side >= 0) add(`${tr('side')}: ${nm(D.sides[sel.side])}`, () => { sel.side = -1; });
+  if (sel.label >= 0) add(`${tr('topicSel')}: ${(lang === 'ru' && D.labels[sel.label][3]) || D.labels[sel.label][0]}`, () => { sel.label = -1; });
+  if (sel.q) add(`${tr('textSel')}: ${sel.q}`, () => { sel.q = ''; $('q').value = ''; });
+  if (sel.photo) add(tr('photoOnly'), () => { sel.photo = false; $('photo').checked = false; });
+}
+
+/* ---------- результаты ---------- */
+function mark(text, q) {
+  const e = esc(text);
+  return q ? e.split(esc(q)).join(`<mark>${esc(q)}</mark>`) : e;
+}
+function snippet(p) {
+  const f = firstFact(p, sel);
+  if (f) { const s = segments(p)[f.seg - 1]; if (s) return s.trim(); }
+  if (sel.q) { const s = segments(p).find(x => x.includes(sel.q)); if (s) return s.trim(); }
+  return p.x.slice(0, 260);
+}
+function card(p) {
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'card';
+  const ph = p.i.length
+    ? `<img loading="lazy" decoding="async" alt="" src="${esc(imgUrl(p.i[0], 400))}">` + (p.i.length > 1 ? `<span class="more">+${p.i.length - 1}</span>` : '')
+    : `<span class="none">${p.L[0] || 'ס'}</span>`;
+  b.innerHTML = `<div class="ph">${ph}</div><div class="body"><h3>${mark(p.t, sel.q)}</h3><p>${mark(snippet(p), sel.q)}</p>
+    <div class="meta"><span class="ls">${esc(p.L.slice(0, 8))}</span><span>${p.d.slice(0, 4)}</span>${p.c ? `<span>💬 ${p.c}</span>` : ''}</div></div>`;
+  const im = b.querySelector('img');
+  if (im) im.onerror = () => {                       // сначала исходный размер, потом — буква вместо картинки
+    im.onerror = () => { im.outerHTML = `<span class="none">${p.L[0] || 'ס'}</span>`; };
+    im.src = D.img + p.i[0];
+  };
+  b.onclick = () => openPost(p);
+  return b;
+}
+function renderResults() {
+  const box = $('results'); box.textContent = '';
+  const exact = results.filter(r => r.tier === 3), same = results.filter(r => r.tier === 2), loose = results.filter(r => r.tier === 1);
+  $('count').textContent = tr('found', results.length);
+  if (!results.length) { box.innerHTML = `<div class="empty">${esc(tr('none'))}</div>`; $('more').hidden = true; return; }
+  let left = shown;
+  const section = (list, title) => {
+    if (!list.length || left <= 0) return;
+    if (title) { const h = document.createElement('div'); h.className = 'tier'; h.textContent = `${title} · ${list.length}`; box.append(h); }
+    const g = document.createElement('div'); g.className = 'cards';
+    for (const r of list.slice(0, left)) g.append(card(r.p));
+    left -= Math.min(left, list.length);
+    box.append(g);
+  };
+  section(exact, same.length || loose.length ? tr('exact') : '');
+  section(same, tr('same'));
+  section(loose, tr('loose'));
+  const rest = results.length - shown;
+  $('more').hidden = rest <= 0;
+  if (rest > 0) $('more').textContent = tr('more', Math.min(PAGE, rest));
+}
+function compute() {
+  results = [];
+  for (const p of posts) { const t = matchPost(p, sel); if (t) results.push({ p, tier: t }); }
+  results.sort((a, b) => b.tier - a.tier || (b.p.i.length > 0) - (a.p.i.length > 0) || (a.p.d < b.p.d ? 1 : -1));
+}
+
+/* ---------- запись целиком ---------- */
+function openPost(p) {
+  $('dTitle').textContent = p.t;
+  const im = $('dImgs'); im.textContent = '';
+  p.i.forEach(k => {
+    const a = document.createElement('a'); a.href = imgUrl(k, 1600); a.target = '_blank'; a.rel = 'noopener';
+    const img = document.createElement('img'); img.alt = ''; img.loading = 'lazy'; img.src = imgUrl(k, 800);
+    img.onerror = () => { img.onerror = () => a.remove(); img.src = D.img + k; };
+    a.append(img); im.append(a);
+  });
+  $('dText').innerHTML = mark(p.x, sel.q);
+  const labs = $('dLabs'); labs.textContent = '';
+  p.l.forEach(i => {
+    const b = chip({ label: `<span class="he" style="color:inherit">${esc(D.labels[i][0])}</span>`, count: D.labels[i][1] });
+    b.onclick = () => { Object.assign(sel, { letter: '', parts: [], probs: [], side: -1, like: '', label: i }); $('dlg').close(); update(); window.scrollTo({ top: 0 }); };
+    labs.append(b);
+  });
+  const link = $('dLink'); link.href = D.blog + '/' + p.u; link.textContent = tr('open');
+  $('dMeta').textContent = [p.d, p.a ? `${tr('author')}: ${p.a}` : '', p.c ? tr('comments', p.c) : ''].filter(Boolean).join(' · ');
+  $('dClose').textContent = tr('close');
+  $('dlg').showModal(); $('dlg').scrollTop = 0;
+}
+$('dClose').onclick = () => $('dlg').close();
+$('dlg').addEventListener('click', e => { if (e.target === $('dlg')) $('dlg').close(); });
+
+/* ---------- состояние в адресе: ссылкой можно поделиться ---------- */
+function saveHash() {
+  const u = new URLSearchParams();
+  if (sel.letter) u.set('l', sel.letter);
+  if (sel.like) u.set('k', sel.like);
+  if (sel.probs.length) u.set('d', sel.probs.map(i => D.problems[i][0]).join(','));
+  if (sel.parts.length) u.set('p', sel.parts.map(i => D.parts[i][0]).join(','));
+  if (sel.side >= 0) u.set('s', D.sides[sel.side][0]);
+  if (sel.label >= 0) u.set('t', D.labels[sel.label][0]);
+  if (sel.q) u.set('q', sel.q);
+  if (sel.photo) u.set('f', '1');
+  const h = u.toString();
+  history.replaceState(null, '', h ? '#' + h : location.pathname + location.search);
+}
+function loadHash() {
+  const u = new URLSearchParams(location.hash.slice(1));
+  const ids = (key, table) => (u.get(key) || '').split(',').map(x => table.findIndex(r => r[0] === x)).filter(i => i >= 0);
+  sel.letter = D.letters.some(r => r[0] === u.get('l')) ? u.get('l') : '';
+  sel.like = sel.letter && D.letters.some(r => r[0] === u.get('k')) ? u.get('k') : '';
+  sel.probs = ids('d', D.problems); sel.parts = ids('p', D.parts);
+  sel.side = D.sides.findIndex(r => r[0] === u.get('s'));
+  sel.label = u.get('t') ? D.labels.findIndex(r => r[0] === u.get('t')) : -1;
+  sel.q = u.get('q') || ''; sel.photo = u.get('f') === '1';
+  $('q').value = sel.q; $('photo').checked = sel.photo;
+}
+
+function update(keepPage) {
+  if (sel.like && !sel.probs.includes(D.likeIdx)) sel.probs = [...sel.probs, D.likeIdx];
+  if (!keepPage) shown = PAGE;
+  compute(); renderLetters(); renderFacets(); renderTopics(); renderSelected(); renderResults(); saveHash();
+}
+function setLang(l) {
+  lang = l;
+  try { localStorage.setItem('stamnav-lang', l); } catch (e) { /* без хранилища тоже работает */ }
+  document.documentElement.lang = l; document.documentElement.dir = l === 'he' ? 'rtl' : 'ltr';
+  document.title = tr('title');
+  document.querySelectorAll('[data-t]').forEach(el => { el.textContent = tr(el.dataset.t); });
+  document.querySelectorAll('[data-lang]').forEach(b => b.setAttribute('aria-pressed', b.dataset.lang === l ? 'true' : 'false'));
+  $('q').placeholder = tr('search'); $('tq').placeholder = tr('topicFilter');
+  if (D) { $('built').textContent = tr('built', D.built); update(true); }
+}
+
+document.querySelectorAll('[data-lang]').forEach(b => { b.onclick = () => setLang(b.dataset.lang); });
+let qTimer = 0;
+$('q').addEventListener('input', () => { clearTimeout(qTimer); qTimer = setTimeout(() => { sel.q = $('q').value.trim(); update(); }, 250); });
+$('photo').onchange = () => { sel.photo = $('photo').checked; update(); };
+$('tq').addEventListener('input', renderTopics);
+$('reset').onclick = () => { Object.assign(sel, { letter: '', parts: [], probs: [], side: -1, like: '', label: -1, q: '', photo: false }); $('q').value = ''; $('photo').checked = false; update(); };
+$('more').onclick = () => { shown += PAGE; renderResults(); };
+window.addEventListener('hashchange', () => { if (D) { loadHash(); update(); } });
+
+let saved = '';
+try { saved = localStorage.getItem('stamnav-lang') || ''; } catch (e) { /* нет хранилища */ }
+setLang(saved || ((navigator.language || '').startsWith('he') ? 'he' : 'ru'));
+fetch('data.json').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(data => {
+  prepare(data); loadHash();
+  $('loading').hidden = true; $('app').hidden = false;
+  if (sel.label >= 0) $('topicsBox').open = true;
+  $('built').textContent = tr('built', D.built);
+  update();
+}).catch(() => { $('loading').textContent = tr('loadError'); });
+</script>
+</body>
+</html>
