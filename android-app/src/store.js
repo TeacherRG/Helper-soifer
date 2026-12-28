@@ -121,7 +121,7 @@ export function stageOf(w) {
 }
 export const nextStage = (w) => STAGES.find((st) => !w.stages?.[st.id]) ?? null;
 
-// Паспорт работы (2.2): заказчик, покупатель, магиах, цена, оплата, клаф, дьо, срок, история.
+// Паспорт работы (2.2): заказчик, покупатель, магиа, цена, оплата, клаф, дьо, срок, история.
 // Старые поля (client, info.checked/given/sold) остаются: из них берутся значения по умолчанию.
 export const WORK_FIELDS = ['client', 'buyer', 'magiah', 'price', 'klaf', 'ink', 'due'];
 export function logEvent(w, type, extra = {}) {

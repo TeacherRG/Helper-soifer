@@ -9,7 +9,7 @@ const s = importText(JSON.stringify(old));
 const [a, b] = s.works;
 assert.equal(s.works.length, 2);
 assert.deepEqual([a.id, a.num, a.size, a.client, a.note], ['a', 7, '12 см', 'Давид', 'алеф'], 'старые поля на месте');
-assert.equal(a.magiah, 'р. Леви', 'магиах из отметки «проверено»');
+assert.equal(a.magiah, 'р. Леви', 'магиа из отметки «проверено»');
 assert.deepEqual(a.history.map((h) => [h.type, h.at]), [['started', 1000], ['checked', 2000]]);
 assert.equal(a.updated, 2000);
 assert.deepEqual([b.size, b.title, b.price, b.paid, b.due], ['', '', '', 0, '']);
