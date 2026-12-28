@@ -206,8 +206,6 @@
         <li><i>1</i>Выберите изделие</li><li><i>2</i>Откройте его паспорт</li><li><i>3</i>Оставьте заявку соферу</li>
       </ol>
       <p id="heroBack" class="hidden" style="margin-top:14px"><button class="small" data-sofer="">← Все соферы</button></p>
-      <p id="heroOffer" class="small" style="margin-top:14px"><span>Соферам: первые 50 соферов, зарегистрировавшихся на портале, получают приложение «День софера» и портал бесплатно.</span> <b class="places"></b> <a href="#" data-terms>Возможности и условия</a></p>
-      <p class="applyRow" style="margin-top:10px"><button class="small" data-apply>Стать софером портала</button></p>
     </section>
 
     <!-- кабинет софера -->
@@ -312,7 +310,7 @@
   </main>
 
   <footer>
-    <a href="?">Портал изделий</a> · <a href="app/" id="footApp">День софера</a> · <a href="stam/" id="footStam">Навигатор по буквам</a> · <a href="#" data-terms>Возможности и условия</a><span class="adminLink hidden" data-notr> · <a href="#" data-admin>Администратор</a></span>
+    <a href="?">Портал изделий</a> · <a href="app/" id="footApp">День софера</a> · <a href="stam/" id="footStam">Навигатор по буквам</a> · <a href="#" data-terms>Политика использования</a>
   </footer>
 
   <!-- Заявка покупателя -->
@@ -333,7 +331,6 @@
     <div class="h"><div><p class="kicker">Для софера</p><h3 style="font-size:20px">Быстрый старт</h3></div>
       <button id="closeOnboardingModal" class="x" aria-label="Закрыть">&times;</button></div>
     <p class="muted small">На портал уходят только карточки, которые вы сами опубликовали. Рабочий архив, заметки и черновики остаются у вас.</p>
-    <p class="small">🎁 Первые 50 соферов, зарегистрировавшихся на портале, получают приложение «День софера» и портал изделий бесплатно. <a href="#" data-terms>Возможности и условия</a></p>
     <div id="onboardingSteps" class="steps-list" style="display:grid;gap:8px">
       <label><input type="checkbox" data-step="step1" class="onboarding-check" /><span><b>1. Добавьте первое изделие</b> — с фото, пергаментом, чернилами и статусом проверки.</span></label>
       <label><input type="checkbox" data-step="step2" class="onboarding-check" /><span><b>2. Посмотрите паспорт глазами покупателя</b> — откройте карточку и проверьте кнопку заявки.</span></label>
@@ -346,9 +343,9 @@
     </div>
   </div></div>
 
-  <!-- Возможности и условия использования -->
+  <!-- Политика использования: условия, бесплатные места, заявка софера, вход администратора -->
   <div id="termsModal" class="modal hidden"><div style="max-width:560px">
-    <div class="h"><h3 style="font-size:20px">Возможности и условия использования</h3>
+    <div class="h"><h3 style="font-size:20px">Политика использования</h3>
       <button class="x" data-close="termsModal" aria-label="Закрыть">&times;</button></div>
     <p class="note">🎁 <b>Первые 50 соферов, зарегистрировавшихся на портале, получают приложение «День софера» и портал изделий бесплатно.</b> <b class="places"></b></p>
     <p class="applyRow"><button class="primary" data-apply>Стать софером портала</button></p>
@@ -368,6 +365,7 @@
       <li>Имя и контакт из заявки видит только софер, которому она адресована.</li>
       <li>Сведения об изделии и его проверке даёт софер. Кашрут изделия определяет магиа или рав.</li>
     </ul>
+    <p class="small muted adminLink hidden" data-notr style="text-align:end"><a href="#" data-admin>Администратор</a></p>
   </div></div>
 
   <!-- Заявка софера на регистрацию -->
@@ -418,7 +416,6 @@
       "Откройте его паспорт": ["פתחו את הדרכון שלו", "Open its passport"],
       "Оставьте заявку соферу": ["השאירו פנייה לסופר", "Leave a request for the sofer"],
       "← Все соферы": ["→ כל הסופרים", "← All sofrim"],
-      "Соферам: первые 50 соферов, зарегистрировавшихся на портале, получают приложение «День софера» и портал бесплатно.": ["לסופרים: 50 הסופרים הראשונים שיירשמו בפורטל מקבלים את האפליקציה ״יום הסופר״ ואת הפורטל בחינם.", "For sofrim: the first 50 sofrim who register on the portal get the “Sofer’s Day” app and the portal free of charge."],
       "Осталось мест: {left} из {total}.": ["נותרו מקומות: {left} מתוך {total}.", "Places left: {left} of {total}."],
       "Все {total} бесплатных мест заняты.": ["כל {total} המקומות בחינם נתפסו.", "All {total} free places are taken."],
       "Стать софером портала": ["להצטרף כסופר", "Become a portal sofer"],
@@ -431,7 +428,7 @@
       "Отправить заявку на регистрацию": ["לשלוח בקשת הצטרפות", "Send the application"],
       "Заявка отправлена. Администратор свяжется с вами и пришлёт ссылку для входа.": ["הבקשה נשלחה. מנהל הפורטל יחזור אליך וישלח קישור לכניסה.", "Application sent. The administrator will contact you and send a login link."],
       "Чтобы зарегистрироваться, софер оставляет заявку («Стать софером портала»). Администратор одобряет её и присылает личную ссылку для входа. Ссылку и ключ никому не передают: по ним публикуют от имени софера.": ["כדי להירשם, הסופר משאיר בקשה (״להצטרף כסופר״). מנהל הפורטל מאשר אותה ושולח קישור אישי לכניסה. אין למסור את הקישור והמפתח לאיש: בעזרתם מפרסמים בשם הסופר.", "To register, a sofer leaves an application (“Become a portal sofer”). The administrator approves it and sends a personal login link. The link and the key must not be shared: they let others publish in the sofer’s name."],
-      "Возможности и условия": ["אפשרויות ותנאים", "Features and terms"],
+      "Политика использования": ["מדיניות שימוש", "Terms of use"],
       "Кабинет софера": ["האזור האישי של הסופר", "Sofer’s dashboard"],
       "изделий": ["מוצרים", "items"],
       "готово к продаже": ["מוכנים למכירה", "ready for sale"],
@@ -497,7 +494,6 @@
       "Выполнено: {n} из 4": ["בוצעו: {n} מתוך 4", "Done: {n} of 4"],
       "Выполнено: 0 из 4": ["בוצעו: 0 מתוך 4", "Done: 0 of 4"],
       "Добавить изделие": ["להוסיף מוצר", "Add an item"],
-      "Возможности и условия использования": ["אפשרויות ותנאי שימוש", "Features and terms of use"],
       "Возможности": ["אפשרויות", "Features"],
       "Покупателю:": ["לקונה:", "For buyers:"],
       "каталог изделий, паспорт каждого (софер, пергамент, чернила, проверка), заявка соферу.": ["קטלוג מוצרים, דרכון לכל מוצר (סופר, קלף, דיו, הגהה), פנייה לסופר.", "a catalogue of items, a passport for each (sofer, parchment, ink, check), a request to the sofer."],
@@ -1083,7 +1079,7 @@
         $("applyForm").classList.remove("hidden"); $("applyDone").classList.add("hidden");
         $("applyModal").classList.remove("hidden"); $("applyName").focus();
       }
-      if (e.target.closest("[data-admin]")) { e.preventDefault(); openAdmin(); }
+      if (e.target.closest("[data-admin]")) { e.preventDefault(); $("termsModal").classList.add("hidden"); openAdmin(); }
     });
     // заявка софера на регистрацию: уходит администратору портала, он одобряет и присылает ссылку
     document.querySelectorAll(".applyRow").forEach(el => el.classList.toggle("hidden", !CENTRAL));
