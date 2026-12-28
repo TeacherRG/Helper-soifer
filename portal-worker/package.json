@@ -1,9 +1,11 @@
 {
   "name": "sofer-portal",
   "private": true,
+  "type": "module",
   "scripts": {
     "dev": "wrangler dev",
-    "deploy": "wrangler deploy"
+    "deploy": "wrangler deploy",
+    "test": "node test/worker.test.mjs"
   },
   "devDependencies": {
     "wrangler": "^4"

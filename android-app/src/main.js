@@ -14,12 +14,12 @@ import qrcode from 'qrcode-generator';
 import { HELP } from './help.js';
 import { Share } from '@capacitor/share';
 import * as photoCheck from './check.js';
-import { itemFromWork, keyFrom, markRequestsSeen, newRequests, photoDataUrl, portalDelete, loadPlaces, portalKey, portalLoad, portalPlaces, portalSave, setPortalKey, SITE_URL, statusOf } from './portal.js';
+import { itemFromWork, keyFrom, markRequestsSeen, newRequests, photoDataUrl, portalDelete, loadPlaces, portalApply, portalKey, portalLoad, portalPlaces, portalSave, setPortalKey, SITE_URL, statusOf } from './portal.js';
 import { attention, clockMs, dropWorkSessions, durText, endSession, isRunning, isWriting, pauseSession, resumeSession, sessionMs, settleSession, startSession, workMs, writtenMs } from './session.js';
 import { byLevel, findingText } from './checktext.js';
 import { checkHelp, dir, LANGS, lang, localItem, localTheme, safety, setLang, soferTip, stopText, t } from './i18n.js';
 
-const VERSION = '2.14.0';
+const VERSION = '2.15.0';
 // номер релиза на GitHub (общий с программой для компьютера) — подставляется при сборке из файла VERSION
 const RELEASE = typeof __RELEASE__ !== 'undefined' ? __RELEASE__ : '';
 const REPO = 'TeacherRG/Helper-soifer';
@@ -496,7 +496,8 @@ function portalSettingsCard() {
       <p class="muted">${esc(t('pt.about'))}</p>
       <label>${esc(t('pt.keyLabel'))}<input id="pkey" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${esc(t('pt.keyPh'))}"></label>
       <div class="row"><button class="primary" data-act="portal-connect">${esc(t('pt.connect'))}</button></div>
-      <p class="muted small">${esc(t('pt.noKeyHelp'))}</p><p class="small">🎁 ${esc(t('terms.offer'))} ${placesText()}</p>${links}
+      <p class="muted small">${esc(t('pt.noKeyHelp'))}</p>
+      <div class="row"><span class="muted">${esc(t('pt.noKeyYet'))}</span><button data-act="portal-apply">${esc(t('pt.apply'))}</button></div><p class="small">🎁 ${esc(t('terms.offer'))} ${placesText()}</p>${links}
     </section>`;
   const state = d?.sofer ? `<p class="big">✅ ${esc(t('pt.connected', { name: d.sofer.name }))}</p><p class="muted">${esc(t('pt.items', { n: d.items.length }))}</p>`
     : portal.err ? `<p class="big warn-t">${esc(t(portal.err === 'key' ? 'pt.errKey' : 'pt.errNet'))}</p>` : `<p class="muted">${esc(t('pt.checking'))}</p>`;
@@ -509,6 +510,24 @@ function portalSettingsCard() {
       <button class="ghost" data-act="portal-disconnect">${esc(t('pt.disconnect'))}</button>
     </div>${links}
   </section>`;
+}
+async function portalApplyDialog() {
+  const r = await dialog(`<h3>🏷 ${esc(t('pt.applyTitle'))}</h3>
+    <p class="muted small">${esc(t('pt.applyHelp'))}</p>
+    <p class="small">🎁 ${esc(t('terms.offer'))} ${placesText()}</p>
+    <label>${esc(t('pt.applyName'))}<input name="name" required maxlength="80" autocomplete="name"></label>
+    <label>${esc(t('pt.applyContact'))}<input name="contact" required maxlength="120"></label>
+    <label>${esc(t('pt.applyAbout'))}<textarea name="about" rows="3" maxlength="1000"></textarea></label>
+    ${btns(t('pt.applySend'))}`);
+  if (r.v !== 'ok') return;
+  const f = r.form;
+  try {
+    await portalApply({ name: f.name.value.trim(), contact: f.contact.value.trim(), about: f.about.value.trim(), lang: document.documentElement.lang });
+    await dialog(`<h3>✅ ${esc(t('pt.applyDone'))}</h3><div class="row end"><button value="ok" class="primary">${esc(t('close'))}</button></div>`);
+    render();
+  } catch (e) {
+    toast(t('pt.fail', { why: portalWhy(e) }));
+  }
 }
 async function portalConnect() {
   const key = keyFrom($('#pkey')?.value);
@@ -2342,6 +2361,7 @@ document.addEventListener('click', async (e) => {
   switch (d.act) {
     case 'portal-req': return portalRequests();
     case 'portal-connect': return portalConnect();
+    case 'portal-apply': return portalApplyDialog();
     case 'portal-disconnect': return portalDisconnect();
     case 'portal-publish': return portalPublish();
     case 'portal-remove': return portalRemove();

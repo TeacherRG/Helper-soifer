@@ -7,6 +7,10 @@
     python portal_admin.py rekey ivan-petrov           # новый ключ (старый перестаёт работать)
     python portal_admin.py disable ivan-petrov         # отключить (его изделия скрыты, ключ не действует)
     python portal_admin.py enable ivan-petrov
+    python portal_admin.py applications                # заявки соферов на регистрацию
+    python portal_admin.py approve 3 ivan-petrov       # одобрить заявку № 3 → ключ и ссылка-приглашение
+    python portal_admin.py approve 3 ivan-petrov "Иван Петров"   # то же, с другим именем для покупателей
+    python portal_admin.py reject 3                    # отклонить заявку
 
 Ключ администратора берётся из переменной PORTAL_ADMIN_KEY, иначе спрашивается при запуске.
 Это тот же ключ, что в секрете репозитория PORTAL_ADMIN_KEY (см. README, «Общий портал»).
@@ -59,6 +63,12 @@ def main():
     a.add_argument("name", help="имя, которое видят покупатели")
     for c in ("rekey", "disable", "enable"):
         sub.add_parser(c).add_argument("slug")
+    sub.add_parser("applications")
+    a = sub.add_parser("approve")
+    a.add_argument("id", type=int, help="номер заявки из команды applications")
+    a.add_argument("slug", help="латиница, цифры и дефис: часть адреса страницы софера")
+    a.add_argument("name", nargs="?", default="", help="имя для покупателей; по умолчанию — из заявки")
+    sub.add_parser("reject").add_argument("id", type=int)
     args = ap.parse_args()
 
     admin_key = os.environ.get("PORTAL_ADMIN_KEY") or getpass.getpass("ключ администратора портала: ")
@@ -71,6 +81,21 @@ def main():
                   f"изделий {r['items']:>3}  заявок {r['requests']:>4}  с {r['created_at'][:10]}")
     elif args.cmd == "add":
         show_invite(call(args.api, admin_key, "POST", "/api/admin/sofers", {"slug": args.slug, "name": args.name}))
+    elif args.cmd == "applications":
+        d = call(args.api, admin_key, "GET", "/api/admin/applications")
+        p = d.get("places") or {}
+        print(f"бесплатных мест осталось: {p.get('left', '?')} из {p.get('total', '?')}")
+        names = {"new": "НОВАЯ", "approved": "одобрена", "rejected": "отклонена"}
+        for r in d["applications"] or []:
+            print(f"№ {r['id']:<4} {names.get(r['status'], r['status']):<10} {r['created_at'][:10]}  {r['name']} · {r['contact']}"
+                  + (f" → {r['slug']}" if r["slug"] else "") + (f"\n       {r['about']}" if r["about"] else ""))
+        if not d["applications"]:
+            print("заявок пока нет")
+    elif args.cmd == "approve":
+        show_invite(call(args.api, admin_key, "POST", f"/api/admin/applications/{args.id}/approve", {"slug": args.slug, "name": args.name}))
+    elif args.cmd == "reject":
+        call(args.api, admin_key, "POST", f"/api/admin/applications/{args.id}/reject", {})
+        print(f"заявка № {args.id} отклонена")
     elif args.cmd == "rekey":
         show_invite(call(args.api, admin_key, "POST", f"/api/admin/sofers/{args.slug}/key"))
     else:
