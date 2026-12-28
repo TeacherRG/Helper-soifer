@@ -16,11 +16,11 @@ import { Share } from '@capacitor/share';
 import * as photoCheck from './check.js';
 import * as ktavShare from './ktavshare.js';
 import { itemFromWork, keyFrom, markRequestsSeen, newRequests, photoDataUrl, portalDelete, loadPlaces, portalApply, portalKey, portalLoad, portalPlaces, portalSave, setPortalKey, SITE_URL, statusOf } from './portal.js';
-import { attention, clockMs, dropWorkSessions, durText, endSession, isRunning, isWriting, pauseSession, resumeSession, sessionMs, settleSession, startSession, workMs, writtenMs } from './session.js';
+import { attention, clockMs, dropWorkSessions, durText, endSession, isRunning, isWriting, partsMs, pauseSession, resumeSession, sessionMs, settleSession, startSession, workMs, writtenMs } from './session.js';
 import { byLevel, findingText } from './checktext.js';
 import { checkHelp, dir, LANGS, lang, localItem, localTheme, safety, setLang, soferTip, stopText, t } from './i18n.js';
 
-const VERSION = '2.17.0';
+const VERSION = '2.18.0';
 // номер релиза на GitHub (общий с программой для компьютера) — подставляется при сборке из файла VERSION
 const RELEASE = typeof __RELEASE__ !== 'undefined' ? __RELEASE__ : '';
 const REPO = 'TeacherRG/Helper-soifer';
@@ -397,6 +397,7 @@ function dayWorkCard(iso, rest, day) {
     return `<section class="card mywork ${run ? 'run' : 'paused'}">
       <h3>✍️ ${esc(t('ses.current'))}</h3>
       ${workHead(cur, t('ses.startedOn', { date: shortDate(cur.stages.started) }))}
+      ${hasParts(cur) && S.session.part ? `<p class="part-now">${esc(t('part.now', { part: partLabel(S.session.part) }))} <button class="link" data-act="sess-part">${esc(t('part.change'))}</button></p>` : ''}
       <div class="sess-clock"><small>${esc(t(run ? 'ses.writing' : 'ses.paused'))}</small><b id="sess-time">${clockMs(sessionMs(S))}</b>${workMs(S, cur.id) - sessionMs(S) >= 60000 ? `<span>${esc(t('ses.total', { time: dur(workMs(S, cur.id)) }))}</span>` : ''}</div>
       <button class="primary big wide" data-act="${run ? 'sess-pause' : 'sess-resume'}">${esc(t(run ? 'ses.pause' : 'ses.resume'))}</button>
       <div class="row acts">
@@ -639,12 +640,80 @@ function unwritten() {
   render();
   toast(t('saved'));
 }
+// --- что именно пишется: амуд Сефер Торы, часть тфилина ---------------------------------------
+const TEF_PARTS = ['yad', 'r1', 'r2', 'r3', 'r4']; // шель яд; шель рош — 4 паршиот по порядку
+const TORAH_AMUDIM = 245;
+const hasParts = (w) => w?.kind === 'sefer' || w?.kind === 'tefillin';
+const tefParts = (w) => (w.size === 'yad' ? ['yad'] : w.size === 'rosh' ? TEF_PARTS.slice(1) : TEF_PARTS);
+const amudOf = (part) => Number(/^a(\d+)$/.exec(part || '')?.[1] || 0);
+const partLabel = (part) => (!part ? '' : amudOf(part) ? t('part.amud', { n: amudOf(part) }) : t(`part.${part}`));
+/** 1,2,3,5,7,8 -> «1–3, 5, 7–8» */
+function ranges(nums) {
+  const out = [];
+  for (const n of [...new Set(nums)].sort((a, b) => a - b)) {
+    const last = out[out.length - 1];
+    if (last && n === last[1] + 1) last[1] = n;
+    else out.push([n, n]);
+  }
+  return out.map(([a, b]) => (a === b ? `${a}` : `${a}–${b}`)).join(', ');
+}
+/** спросить, что сейчас пишется; -> часть ('a37', 'yad', 'r1'…), '' — у работы нет частей, null — отказ */
+async function askPart(w) {
+  if (!hasParts(w)) return '';
+  if (w.kind === 'tefillin') {
+    const opts = tefParts(w);
+    if (opts.length === 1) return opts[0];
+    const ms = partsMs(S, w.id);
+    const pre = opts.includes(w.part) ? w.part : opts.find((o) => !ms[o]) ?? opts[0];
+    const r = await dialog(`<h3>${esc(t('part.askTef'))}</h3><p class="muted small">${esc(workLabel(w))}</p>
+      <div class="opts col">${opts.map((o) => `<label class="opt"><input type="radio" name="part" value="${o}" ${o === pre ? 'checked' : ''}> <span>${esc(t(`part.${o}`))}${ms[o] ? ` <small class="muted">· ${esc(dur(ms[o]))}</small>` : ''}</span></label>`).join('')}</div>
+      ${btns(t('ses.write'))}`);
+    return r.v === 'ok' ? r.form.part.value : null;
+  }
+  // по умолчанию — амуд, над которым работали последним
+  const recent = [...(S.sessions ?? [])].reverse().find((x) => x.workId === w.id && amudOf(x.part));
+  const last = amudOf(w.part) || amudOf(recent?.part);
+  const r = await dialog(`<h3>${esc(t('part.askAmud'))}</h3><p class="muted small">${esc(workLabel(w))}</p>
+    <label>${esc(t('part.amudN'))}<input type="number" name="amud" inputmode="numeric" min="1" max="${TORAH_AMUDIM}" required value="${last || 1}"></label>
+    ${last && last < TORAH_AMUDIM ? `<p><button type="button" class="link" data-amud-next="${last + 1}">${esc(t('part.next', { n: last + 1 }))}</button></p>` : ''}
+    ${btns(t('ses.write'))}`, (f) => {
+    const b = f.querySelector('[data-amud-next]');
+    if (b) b.onclick = () => { f.amud.value = b.dataset.amudNext; };
+  });
+  if (r.v !== 'ok') return null;
+  const n = Math.round(Number(r.form.amud.value));
+  return n >= 1 && n <= TORAH_AMUDIM ? `a${n}` : null;
+}
+/** что написано по частям — строка для паспорта работы */
+function partsSummary(w) {
+  const ms = partsMs(S, w.id);
+  const keys = Object.keys(ms);
+  if (!keys.length) return '';
+  if (w.kind === 'sefer') {
+    const nums = keys.map(amudOf).filter(Boolean);
+    return t('part.sumTorah', { n: nums.length, of: TORAH_AMUDIM, list: ranges(nums) });
+  }
+  return TEF_PARTS.filter((p) => ms[p]).map((p) => `${t(`part.${p}`)} — ${dur(ms[p])}`).join(' · ');
+}
+async function sessChangePart() {
+  const w = sessWork();
+  const p = await askPart(w);
+  if (!p || p === S.session?.part) return;
+  const run = isRunning(S);
+  closeSession('');
+  startSession(S, w.id, Date.now(), p);
+  if (!run) pauseSession(S);
+  w.part = p;
+  commit(true);
+  render();
+}
+
 /** закончить идущую сессию и записать её в историю работы; -> запись или null */
 function closeSession(note) {
   const w = sessWork();
   const rec = endSession(S, Date.now(), note);
   if (rec && w) {
-    logEvent(w, 'session', { ms: rec.ms, ...(note ? { info: note } : {}) });
+    logEvent(w, 'session', { ms: rec.ms, ...(rec.part ? { part: rec.part } : {}), ...(note ? { info: note } : {}) });
     w.updated = Date.now();
   }
   return rec;
@@ -658,11 +727,18 @@ async function startWriting(id) {
     const c = await dialog(`<h3>${esc(t('ses.switchQ', { a: workLabel(cur), b: workLabel(w) }))}</h3><p class="muted">${esc(t('ses.switchNote', { time: dur(sessionMs(S)) }))}</p>${btns(t('ses.switchOk'))}`);
     if (c.v !== 'ok') return;
   }
+  // Сефер Тора, тфилин: какой амуд, какая часть (продолжение идущей сессии той же работы — без вопроса)
+  let part = S.session?.workId === id ? S.session.part ?? '' : '';
+  if (hasParts(w) && S.session?.workId !== id) {
+    part = await askPart(w);
+    if (part === null) return;
+    w.part = part;
+  }
   const day = (S.days[today()] ??= {});
   const fresh = S.settings.checkEach && !S.sessions.some((r) => r.workId === id) && S.session?.workId !== id;
   if (S.settings.checkOn !== false && ((!day.check && !S.session) || fresh)) await openChecklist();
   if (cur && cur.id !== id) closeSession('');
-  startSession(S, id);
+  startSession(S, id, Date.now(), part);
   Object.assign(day, { startedAt: Date.now(), off: false });
   delete day.endedAt;
   delete day.pausedAt;
@@ -1361,7 +1437,7 @@ function viewWorkPage(id) {
   const row = (k, v) => (v ? `<tr><td>${esc(t(k))}</td><td>${esc(v)}</td></tr>` : '');
   const hist = [...(w.history ?? [])].sort((a, b) => b.at - a.at);
   const histText = (h) =>
-    STAGES.some((x) => x.id === h.type) ? `${t(`stage.${h.type}`)}${h.info ? ` — ${h.info}` : ''}` : h.type === 'photo' ? t('h.photo', { n: h.n ?? 1 }) : h.type === 'session' ? `${t('h.session', { time: dur(h.ms ?? 0) })}${h.info ? ` — ${h.info}` : ''}` : t(`h.${h.type}`);
+    STAGES.some((x) => x.id === h.type) ? `${t(`stage.${h.type}`)}${h.info ? ` — ${h.info}` : ''}` : h.type === 'photo' ? t('h.photo', { n: h.n ?? 1 }) : h.type === 'session' ? `${t('h.session', { time: dur(h.ms ?? 0) })}${h.part ? ` — ${partLabel(h.part)}` : ''}${h.info ? ` — ${h.info}` : ''}` : t(`h.${h.type}`);
   return `
     <button class="ghost back" data-act="wp-back">${esc(t('w.back'))}</button>
     <section class="card work">
@@ -1397,6 +1473,7 @@ function viewWorkPage(id) {
         ${w.due ? `<tr><td>${esc(t('w.due'))}</td><td>${esc(civilDate(w.due))}${overdue(w) ? ` · <b class="warn-t">${esc(t('w.overdue'))}</b>` : ''}</td></tr>` : ''}
         ${row('w.phone', w.phone)}
         ${nextCheck(w) ? `<tr><td>${esc(t('rc.next'))}</td><td>${esc(yearDate(nextCheck(w)))}${nextCheck(w) < today() ? ` · <b class="warn-t">${esc(t('rc.overdue'))}</b>` : ''}${w.lastCheck ? `<br><small class="muted">${esc(t('rc.last', { d: shortDate(w.lastCheck) }))}</small>` : ''}</td></tr>` : ''}
+        ${hasParts(w) && partsSummary(w) ? `<tr><td>${esc(t(w.kind === 'sefer' ? 'part.amudim' : 'part.parts'))}</td><td>${esc(partsSummary(w))}</td></tr>` : ''}
         ${row('w.note', w.note)}
       </table>
       <div class="row"><button data-qr="${w.id}">${esc(t('qr.btn'))}</button>${w.price ? `<button data-act="toggle-paid">${esc(t(w.paid ? 'w.markUnpaid' : 'w.markPaid'))}</button>` : ''}<button class="ghost" data-edit="${w.id}">${esc(t('w.edit'))}</button></div>
@@ -2420,6 +2497,7 @@ document.addEventListener('click', async (e) => {
     case 'sess-pause': return sessPause();
     case 'sess-resume': return sessResume();
     case 'sess-note': return sessNote();
+    case 'sess-part': return sessChangePart();
     case 'sess-end': return sessEnd();
     case 'day-end':
       closeSession('');

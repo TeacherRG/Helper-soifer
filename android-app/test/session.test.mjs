@@ -1,6 +1,6 @@
 // Рабочие сессии: время по меткам, паузы, один таймер, восстановление, «что требует внимания».
 import assert from 'node:assert/strict';
-import { attention, clockMs, dropWorkSessions, durText, endSession, isPaused, isRunning, isWriting, pauseSession, resumeSession, sessionMs, settleSession, startSession, workMs, writtenMs } from '../src/session.js';
+import { attention, clockMs, dropWorkSessions, durText, endSession, isPaused, isRunning, isWriting, partsMs, pauseSession, resumeSession, sessionMs, settleSession, startSession, workMs, writtenMs } from '../src/session.js';
 import { workWindow } from '../src/schedule.js';
 
 const MIN = 60000;
@@ -113,4 +113,23 @@ assert.equal(sessionMs(back, T + 60 * MIN), 12 * MIN);
 endSession(back, T + 60 * MIN);
 assert.equal(importText(exportText(back)).sessions[0].ms, 12 * MIN);
 assert.equal(importText(JSON.stringify({ v: 1, works: [], session: 'мусор', sessions: 7 })).session, null);
+// части работы: амуд Сефер Торы, часть тфилина — другая часть той же работы начинает новую сессию
+{
+  const st = { session: null, sessions: [] };
+  startSession(st, 'torah', T, 'a37');
+  pauseSession(st, T + 20 * MIN);
+  assert.equal(startSession(st, 'torah', T + 30 * MIN, 'a37').id, st.session.id, 'тот же амуд — та же сессия');
+  startSession(st, 'torah', T + 50 * MIN, 'a38');
+  assert.equal(st.sessions.length, 1);
+  assert.equal(st.sessions[0].part, 'a37');
+  assert.equal(st.sessions[0].ms, 40 * MIN);
+  assert.deepEqual(partsMs(st, 'torah', T + 60 * MIN), { a37: 40 * MIN, a38: 10 * MIN });
+  endSession(st, T + 60 * MIN);
+  startSession(st, 'tef', T + 70 * MIN);
+  endSession(st, T + 80 * MIN);
+  assert.equal(st.sessions[2].part, undefined, 'без части — как раньше');
+  assert.equal(workMs(st, 'torah'), 50 * MIN);
+  const { importText: imp, exportText: exp } = await import('../src/store.js');
+  assert.equal(imp(exp({ ...imp('{"v":1,"works":[]}'), ...st })).sessions[1].part, 'a38', 'часть переживает архив');
+}
 console.log('session: рабочие сессии и дела дня — OK');

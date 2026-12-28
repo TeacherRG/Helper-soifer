@@ -446,6 +446,9 @@ ul.tour span { font-size: 28px; } ul.tour div { display: flex; flex-direction: c
 :root[data-font] .cal-grid, :root[data-font] .tiles { min-width: 0; }
 .fs-normal { font-size: 14px; } .fs-large { font-size: 16px; } .fs-xl { font-size: 18px; font-weight: 600; }
 .opts.row3 { flex-direction: row; } .opts.row3 .opt { flex: 1; justify-content: center; padding: 10px 6px; }
+.dlg .opts .opt { border-color: color-mix(in srgb, currentColor 22%, transparent); font-size: 16px; }
+.dlg .opts .opt:has(input:checked) { border-color: var(--accent, #B4530A); }
+.part-now { margin: 6px 0 0; font-weight: 600; }
 .opts.row3 .opt input { display: none; }
 ul.secs { list-style: none; padding: 0; overflow: hidden; }
 ul.secs li + li { border-top: 1px solid var(--line); }

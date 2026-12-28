@@ -18,11 +18,14 @@ export function sessionMs(state, now = Date.now()) {
   return s.ms + (s.seg != null ? Math.max(0, now - s.seg) : 0);
 }
 
-/** начать писать работу workId; идущая сессия над другой работой заканчивается. -> сессия */
-export function startSession(state, workId, now = Date.now()) {
-  if (state.session?.workId === workId) return resumeSession(state, now);
+/**
+ * начать писать работу workId; идущая сессия над другой работой заканчивается. part — что именно пишется
+ * (амуд Сефер Торы 'a37', часть тфилина 'yad' / 'r1'…'r4'); другая часть той же работы — новая сессия. -> сессия
+ */
+export function startSession(state, workId, now = Date.now(), part = '') {
+  if (state.session?.workId === workId && (state.session.part ?? '') === part) return resumeSession(state, now);
   if (state.session) endSession(state, now);
-  state.session = { id: uid(now), workId, start: now, ms: 0, seg: now };
+  state.session = { id: uid(now), workId, start: now, ms: 0, seg: now, ...(part ? { part } : {}) };
   return state.session;
 }
 export function pauseSession(state, now = Date.now()) {
@@ -49,7 +52,7 @@ export function endSession(state, now = Date.now(), note = '') {
   pauseSession(state, now);
   state.session = null;
   if (s.ms < 5000) return null;
-  const rec = { id: s.id, workId: s.workId, start: s.start, end: s.pausedAt ?? now, ms: s.ms };
+  const rec = { id: s.id, workId: s.workId, start: s.start, end: s.pausedAt ?? now, ms: s.ms, ...(s.part ? { part: s.part } : {}) };
   if (note) rec.note = note;
   (state.sessions ??= []).push(rec);
   return rec;
@@ -118,4 +121,13 @@ export function attention(works, todayIso, dayDiff, soonDays = 7, limit = 3) {
     else if (w.writtenAt) out.push({ work: w, why: 'check', rank: 2 });
   }
   return out.sort((a, b) => a.rank - b.rank || (b.work.updated ?? 0) - (a.work.updated ?? 0)).slice(0, limit).map(({ rank, ...x }) => x);
+}
+
+/** сколько написано по частям работы: { part: мс } (идущая сессия тоже считается) */
+export function partsMs(state, workId, now = Date.now()) {
+  const out = {};
+  for (const r of state.sessions ?? []) if (r.workId === workId && r.part) out[r.part] = (out[r.part] ?? 0) + r.ms;
+  const s = state.session;
+  if (s?.workId === workId && s.part) out[s.part] = (out[s.part] ?? 0) + sessionMs(state, now);
+  return out;
 }
