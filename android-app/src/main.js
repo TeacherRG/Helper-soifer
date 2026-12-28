@@ -12,7 +12,7 @@ import { letterDayOn, letterIndex, loadLetters } from './letters.js';
 import qrcode from 'qrcode-generator';
 import { dir, LANGS, lang, localItem, localTheme, safety, setLang, soferTip, stopText, t } from './i18n.js';
 
-const VERSION = '2.5.2';
+const VERSION = '2.5.3';
 let S = load();
 const $ = (sel, el = document) => el.querySelector(sel);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -1164,6 +1164,12 @@ function programToggle(spec, on) {
   const set = new Set(S.program[key] ?? []);
   on ? set.delete(id) : set.add(id);
   S.program[key] = [...set];
+  if (kind === 'i') {
+    // упражнения со снаряжением включаются явно
+    const yes = new Set(S.program.itemOn ?? []);
+    on ? yes.add(id) : yes.delete(id);
+    S.program.itemOn = [...yes];
+  }
   if (programThemes(S.program) === THEMES && (S.program.off?.length || S.program.itemOff?.length)) toast(t('prog.allOff'));
   else toast(t('saved'));
   commit(true);
@@ -1241,9 +1247,10 @@ function viewSettings() {
           <div class="prog-h"><label class="sw"><input type="checkbox" data-pon="t:${v.theme.id}" ${v.on ? 'checked' : ''}> ${v.theme.icon} <b>${esc(L.name)}</b></label>
           <span class="mv"><button class="ghost" data-pmove="t:${v.theme.id}:-1" ${ti ? '' : 'disabled'} aria-label="${esc(t('prog.up'))}">▲</button><button class="ghost" data-pmove="t:${v.theme.id}:1" ${ti < all.length - 1 ? '' : 'disabled'} aria-label="${esc(t('prog.down'))}">▼</button></span></div>
           <details><summary>${esc(t('prog.items', { n: nOn, m: v.items.length }))}</summary><p class="muted small">${esc(L.why)}</p>
+          ${v.items.some((x) => x.item.optional) ? `<div class="gear"><img src="img/ex/hands_gear.webp" alt="" onerror="this.remove()"><p class="muted small">${esc(t('prog.gear'))}</p></div>` : ''}
           <ol class="prog-i">${v.items.map((x, ii) => {
             const X = localItem(x.item, v.theme.id);
-            return `<li class="${x.on ? '' : 'off'}"><label class="sw"><input type="checkbox" data-pon="i:${v.theme.id}:${x.item.id}" ${x.on ? 'checked' : ''}> <span><b>${esc(X.title)}</b><small>${esc(X.purpose)} · ${fmtSec(x.item.sec)}</small></span></label>
+            return `<li class="${x.on ? '' : 'off'}"><label class="sw"><input type="checkbox" data-pon="i:${v.theme.id}:${x.item.id}" ${x.on ? 'checked' : ''}> <span><b>${esc(X.title)}${x.item.optional ? ` <i class="need">${esc(t(`prog.need.${x.item.need}`))}</i>` : ''}</b><small>${esc(X.purpose)} · ${fmtSec(x.item.sec)}</small></span></label>
               <span class="mv"><button class="ghost" data-pmove="i:${v.theme.id}:${x.item.id}:-1" ${ii ? '' : 'disabled'} aria-label="${esc(t('prog.up'))}">▲</button><button class="ghost" data-pmove="i:${v.theme.id}:${x.item.id}:1" ${ii < v.items.length - 1 ? '' : 'disabled'} aria-label="${esc(t('prog.down'))}">▼</button></span></li>`;
           }).join('')}</ol></details></li>`;
       }).join('')}</ol>

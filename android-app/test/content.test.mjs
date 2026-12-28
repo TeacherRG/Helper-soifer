@@ -71,3 +71,14 @@ console.log('OK');
   assert.equal(programView(P).find((v) => v.theme.id === 'work').on, false);
   console.log('OK: своя программа упражнений');
 }
+
+// упражнения со снаряжением выключены по умолчанию
+{
+  const { programThemes } = await import('../src/exercises.js');
+  const hands = (p) => programThemes(p).find((t) => t.id === 'hands').items.map((i) => i.id);
+  assert.ok(!hands({}).includes('hands_wext') && !hands({}).includes('hands_squeeze'), 'со снаряжением — выключены');
+  assert.ok(hands({ itemOn: ['hands_wext'] }).includes('hands_wext'), 'включены вручную');
+  assert.ok(!hands({ itemOn: ['hands_wext'], itemOff: ['hands_wext'] }).includes('hands_wext'));
+  for (let k = 0; k < 40; k++) assert.ok(!sessionFor({ done: k, ptr: {} }).items.some((i) => i.optional), 'без настроек снаряжение не попадает');
+  console.log('OK: упражнения со снаряжением');
+}
