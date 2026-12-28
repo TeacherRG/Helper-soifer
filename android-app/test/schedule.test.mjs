@@ -84,3 +84,39 @@ console.log(`OK: ${n} проверок`);
   if (bs(st, txt, () => false, now).length) throw new Error('выключено — без напоминаний');
   console.log('OK: напоминания о сроках');
 }
+
+// --- Израиль / заграница, Холь а-Моэд, канун по свечам (2.6)
+{
+  const { setCalendar, hebrewParts, isErev, isCholHamoed, addDays: add } = await import('../src/dates.js');
+  const { dayEnd } = await import('../src/schedule.js');
+  const find = (month, day, from = '2027-01-01') => { for (let d = from, k = 0; k < 800; k++, d = add(d, 1)) { const h = hebrewParts(d); if (h.month === month && h.day === day) return d; } };
+  const weekdayOf = (iso) => new Date(`${iso}T12:00:00Z`).getUTCDay();
+  const notSat = (m, d) => { let x = find(m, d); while (weekdayOf(x) === 6) x = find(m, d, add(x, 30)); return x; };
+  const tishri16 = notSat('Tishri', 16), tishri23 = notSat('Tishri', 23), nisan22 = notSat('Nisan', 22), sivan7 = notSat('Sivan', 7);
+  setCalendar({ israel: false });
+  for (const d of [tishri16, tishri23, nisan22, sivan7]) assert.equal(restReason(d), 'holiday', `заграница: ${d} — праздник`);
+  setCalendar({ israel: true });
+  for (const d of [tishri23, nisan22, sivan7]) assert.equal(restReason(d), null, `Израиль: ${d} — рабочий день`);
+  assert.equal(restReason(tishri16), null, 'Израиль: 16 Тишрея — Холь а-Моэд, рабочий по умолчанию');
+  assert.ok(isCholHamoed(tishri16));
+  setCalendar({ israel: true, cholOff: true });
+  assert.equal(restReason(tishri16), 'cholHamoed', 'не работаю в Холь а-Моэд');
+  assert.equal(breakTimes(base(), tishri16).length, 0);
+  setCalendar({ israel: false, cholOff: false });
+  assert.equal(isCholHamoed(tishri16), false, 'за границей 16 Тишрея — Йом Тов, не Холь а-Моэд');
+  // канун: пятница и канун праздника
+  setCalendar({ israel: true });
+  assert.ok(isErev('2027-01-01'), 'пятница — канун');
+  const erevPesach = add(find('Nisan', 15), -1);
+  if (weekdayOf(erevPesach) !== 6) assert.ok(isErev(erevPesach), 'канун Песаха');
+  assert.ok(!isErev('2026-12-28'), 'понедельник — не канун');
+  // свечи в Иерусалиме 1.1.2027 ≈ 16:06 (UTC+2) → конец работы за 60 мин ≈ 15:06 = 13:06 UTC
+  const st = base({ erevMode: 'candles', city: 'jerusalem', erevBefore: 60 });
+  const end = new Date(dayEnd(st, '2027-01-01'));
+  const utcMin = end.getUTCHours() * 60 + end.getUTCMinutes();
+  assert.ok(Math.abs(utcMin - (13 * 60 + 6)) <= 3, `конец работы в пятницу ${end.toISOString()}`);
+  assert.equal(new Date(dayEnd(base(), '2027-01-01')).getHours(), 13, 'без города — фиксированное время');
+  assert.equal(new Date(dayEnd(st, '2026-12-28')).getHours(), 18, 'будний день — обычный конец');
+  setCalendar({});
+  console.log('OK: Израиль/заграница, Холь а-Моэд, канун по свечам');
+}

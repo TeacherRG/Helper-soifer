@@ -17,6 +17,12 @@ export const DEFAULTS = {
   lang: '',            // '' — язык телефона; 'ru' | 'he' | 'en'
   dueOn: true,         // напоминать о сроках заказов
   theme: 'auto',       // 'auto' — как в телефоне; 'light' | 'dark'
+  land: 'auto',        // праздники: 'il' — Израиль, 'abroad' — за границей, 'auto' — по часовому поясу
+  city: '',            // город для времени зажигания свечей ('' — не выбран)
+  erevMode: 'fixed',   // конец работы в канун Шабата и Йом Това: 'fixed' — «Пятница до», 'candles' — от свечей
+  erevBefore: 60,      // за сколько минут до зажигания свечей закончить работу
+  cholOff: false,      // не работаю в Холь а-Моэд
+  checkOn: true,       // показывать чек-лист по кнопке «Начинаю писать»
 };
 
 function blank() {
@@ -32,6 +38,7 @@ function blank() {
     micro: {},          // { 'YYYY-MM-DD': число микропауз }
     lettersDone: {},    // «Буква дня»: { <день>: время }
     program: {},        // своя программа упражнений: порядок тем и пунктов, выключенные, длина занятия
+    checklist: {},      // чек-лист перед письмом: { off: [id…], custom: [{ id, text }] }
   };
 }
 
@@ -42,7 +49,7 @@ function upgrade(s) {
   out.health.ptr = { ...(out.health.ptr ?? {}) };
   for (const k of ['works']) if (!Array.isArray(out[k])) out[k] = [];
   out.works = out.works.filter((w) => w && typeof w === 'object').map(upgradeWork);
-  for (const k of ['breaks', 'days', 'studyDone', 'micro', 'lettersDone', 'program']) if (!out[k] || typeof out[k] !== 'object') out[k] = {};
+  for (const k of ['breaks', 'days', 'studyDone', 'micro', 'lettersDone', 'program', 'checklist']) if (!out[k] || typeof out[k] !== 'object') out[k] = {};
   return out;
 }
 

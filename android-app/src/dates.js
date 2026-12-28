@@ -11,16 +11,46 @@ export function hebrewParts(iso) {
 export const weekday = (iso) => new Date(`${iso}T12:00:00Z`).getUTCDay();
 export const addDays = (iso, n) => new Date(Date.parse(`${iso}T12:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
 
-const HOLIDAYS = { Tishri: [1, 2, 10, 15, 16, 22, 23], Nisan: [15, 16, 21, 22], Sivan: [6, 7] };
+// Праздники: в Израиле один день (Симхат Тора — в Шмини Ацерет), за границей — два.
+const HOLIDAYS_ABROAD = { Tishri: [1, 2, 10, 15, 16, 22, 23], Nisan: [15, 16, 21, 22], Sivan: [6, 7] };
+const HOLIDAYS_IL = { Tishri: [1, 2, 10, 15, 22], Nisan: [15, 21], Sivan: [6] };
+// Холь а-Моэд: в Израиле Суккот 16–21 Тишрея, Песах 16–20 Нисана; за границей — с 17-го.
+const CHOL = (il) => ({ Tishri: [il ? 16 : 17, 21], Nisan: [il ? 16 : 17, 20] });
+const cal = { israel: false, cholOff: false };
+/** настройки календаря: israel — праздники Израиля, cholOff — не работаю в Холь а-Моэд */
+export function setCalendar(opts = {}) {
+  cal.israel = !!opts.israel;
+  cal.cholOff = !!opts.cholOff;
+}
+export const calendarIsIsrael = () => cal.israel;
+/** Холь а-Моэд (без учёта настройки «не работаю») */
+export function isCholHamoed(iso) {
+  const h = hebrewParts(iso);
+  const r = CHOL(cal.israel)[h.month];
+  return !!r && h.day >= r[0] && h.day <= r[1] && weekday(iso) !== 6;
+}
+/** праздник с запретом работы (Йом Тов) */
+export function isYomTov(iso) {
+  const h = hebrewParts(iso);
+  return !!(cal.israel ? HOLIDAYS_IL : HOLIDAYS_ABROAD)[h.month]?.includes(h.day);
+}
+/** канун Шабата или Йом Това — работа кончается до зажигания свечей */
+export function isErev(iso) {
+  if (weekday(iso) === 6 || isYomTov(iso)) return false;
+  const next = addDays(iso, 1);
+  return weekday(next) === 6 || isYomTov(next);
+}
 
-/** 'shabbat' | 'holiday' | 'tishaBeAv' | null (обычный день) */
+/** 'shabbat' | 'holiday' | 'tishaBeAv' | 'cholHamoed' | null (обычный день) */
 export function restReason(iso) {
   if (weekday(iso) === 6) return 'shabbat';
+  if (isYomTov(iso)) return 'holiday';
   const h = hebrewParts(iso);
-  if (HOLIDAYS[h.month]?.includes(h.day)) return 'holiday';
   if (h.month === 'Av' && (h.day === 9 || (h.day === 10 && weekday(iso) === 0))) return 'tishaBeAv';
+  if (cal.cholOff && isCholHamoed(iso)) return 'cholHamoed';
   return null;
 }
+
 
 
 const pad = (n) => String(n).padStart(2, '0');

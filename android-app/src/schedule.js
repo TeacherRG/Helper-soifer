@@ -2,7 +2,8 @@
 // id уведомлений постоянные: 10000 + день*100 + номер — перерыв, 20000 + день — учёба, 30000 — «через 10 минут»,
 // 40000 + день*100 + номер — микропауза для глаз, 50000 + k — срок заказа (накануне и в день срока). Перед каждой расстановкой все наши (кроме отложенного) снимаются,
 // поэтому повторов не бывает.
-import { addDays, at, restReason, todayISO, toMin, weekday } from './dates.js';
+import { addDays, at, isErev, restReason, todayISO, toMin } from './dates.js';
+import { candles } from './zmanim.js';
 
 export const IDS = { BREAK: 10000, STUDY: 20000, SNOOZE: 30000, MICRO: 40000, DUE: 50000, END: 51000 };
 export const DUE_DAYS = 30;
@@ -17,9 +18,20 @@ export function workWindow(state, iso) {
   const day = state.days?.[iso] ?? {};
   if (day.off) return null;
   const from = day.startedAt ?? at(iso, toMin(s.start)).getTime();
-  let to = at(iso, toMin(weekday(iso) === 5 ? s.fridayEnd : s.end)).getTime();
+  let to = dayEnd(state, iso);
   if (day.endedAt) to = Math.min(to, day.endedAt);
   return to > from ? { from, to } : null;
+}
+
+/** конец рабочего дня: в канун Шабата и Йом Това — за N минут до зажигания свечей в выбранном городе
+ *  или в фиксированное время «в пятницу до» */
+export function dayEnd(state, iso) {
+  const s = state.settings;
+  const end = at(iso, toMin(s.end)).getTime();
+  if (!isErev(iso)) return end;
+  const c = s.erevMode === 'candles' && s.city ? candles(iso, s.city) : null;
+  const erevEnd = c !== null ? c - (Number(s.erevBefore) || 60) * 60000 : at(iso, toMin(s.fridayEnd)).getTime();
+  return Math.min(end, erevEnd);
 }
 
 export function breakTimes(state, iso) {

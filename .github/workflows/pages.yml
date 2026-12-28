@@ -1,5 +1,6 @@
 # Выкладывает на GitHub Pages портал изделий (portal.html — главная страница) и веб-версию приложения
-# «День софера» (android-app/www — по адресу …/app/, там же раздел «Скачать на телефон» с APK).
+# «День софера» (android-app/www — по адресу …/app/, там же раздел «Скачать на телефон» с APK),
+# а также «Навигатор по буквам» (stam-navigator/ — по адресу …/stam/).
 # Один раз: Settings -> Pages -> Build and deployment -> Source: «GitHub Actions» (включено).
 # Дальше страница обновляется сама при каждом изменении portal.html в main.
 # Страница берёт данные с общего портала (сервер — portal-worker/, адрес — PORTAL_API ниже).
@@ -9,7 +10,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: [portal.html, android-app/**, .github/workflows/pages.yml, check_photo.py, ktav_core.py, build_ktav_db.py, reference.py, reference.json, my_ktav/**]
+    paths: [portal.html, android-app/**, stam-navigator/**, .github/workflows/pages.yml, check_photo.py, ktav_core.py, build_ktav_db.py, reference.py, reference.json, my_ktav/**]
 
 env:
   PORTAL_API: https://sofer-portal.niflaot.workers.dev
@@ -53,6 +54,10 @@ jobs:
           npm run build:check
           mkdir -p ../site/app
           cp -r www/. ../site/app/
+      - name: Навигатор по буквам (…/stam/)
+        run: |
+          mkdir -p site/stam
+          cp stam-navigator/index.html stam-navigator/data.json site/stam/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

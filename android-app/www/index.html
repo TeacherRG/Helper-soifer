@@ -78,6 +78,9 @@ nav.dnav > div { flex: 1; text-align: center; display: flex; flex-direction: col
 nav.dnav small { color: var(--muted); }
 nav.dnav > button { font-size: 24px; width: 48px; }
 .credit { color: var(--muted); font-size: 12px; margin: 16px 4px; }
+.navlink { display: block; margin: 12px 0; padding: 12px 14px; border: 1px solid var(--accent); border-radius: 12px; color: var(--accent); text-decoration: none; text-align: center; }
+.navlink b { display: block; font-size: 15px; }
+.navlink small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
 label { display: block; font-size: 14px; color: var(--muted); margin: 10px 0 4px; }
 label.sw { display: flex; gap: 10px; align-items: center; color: var(--ink); font-size: 16px; }
 label.sw input { width: 22px; height: 22px; }
@@ -359,6 +362,17 @@ details.br-acc[data-user] > div { animation: none; }
 @keyframes acc-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
 .gear { margin: 6px 0; } .gear img { width: 100%; border-radius: 10px; background: #FBF6EC; display: block; }
 i.need { font-style: normal; font-weight: 500; font-size: 11px; padding: 1px 7px; border-radius: 999px; background: var(--line); vertical-align: middle; }
+.dl-strip.erev { border-color: #8A6D2B; }
+.erev-info { font-size: 15px; margin: 8px 0; padding: 8px 10px; border-radius: 10px; background: var(--bg); }
+.chk-line { margin: 6px 0; }
+ul.chk { list-style: none; padding: 0; margin: 8px 0; }
+ul.chk li { border-top: 1px solid var(--line); padding: 8px 0; display: flex; align-items: center; gap: 8px; }
+ul.chk label { display: flex; gap: 10px; align-items: flex-start; flex: 1; }
+ul.chk input[type=checkbox] { width: 22px; height: 22px; flex: none; margin-top: 2px; }
+ul.chk span { display: flex; flex-direction: column; }
+ul.chk small { color: var(--muted); font-size: 13px; }
+q.heq { quotes: none; display: block; font-family: var(--he); font-size: 20px; margin: 6px 0 0; padding: 6px 10px; border-radius: 8px; background: var(--bg); text-align: right; }
+ul.chk.set .sw { margin: 0; flex: 1; }
 </style>
 </head>
 <body>

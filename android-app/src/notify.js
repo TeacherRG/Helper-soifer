@@ -4,7 +4,7 @@ import { Capacitor } from '@capacitor/core';
 import { LocalNotifications } from '@capacitor/local-notifications';
 import { buildSchedule, IDS, isOurs } from './schedule.js';
 
-export { breakTimes, microTimes, nextBreak } from './schedule.js';
+export { breakTimes, dayEnd, microTimes, nextBreak } from './schedule.js';
 export const native = Capacitor.isNativePlatform();
 
 /** каналы и кнопки уведомлений; названия — на языке приложения (Android обновляет их при повторном вызове) */

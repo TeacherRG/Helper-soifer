@@ -1,12 +1,13 @@
 // «День софера» — приложение для телефона: программа здоровья (пять тематических занятий по кругу),
 // учёт работ (начал → проверено → отдано → продано), учёба «Кесет а-Софер» и статистика. Языки: ru / he / en.
-import { addDays, at, civilDate, clock, hm, jewishDate, restReason, setDateLang, shortDate, todayISO, toMin, weekdayShort } from './dates.js';
+import { addDays, at, civilDate, clock, hm, isCholHamoed, isErev, jewishDate, restReason, setCalendar, setDateLang, shortDate, todayISO, toMin, weekdayShort } from './dates.js';
+import { candles, CITIES, cityById } from './zmanim.js';
 import { MICRO, programThemes, programView, sessionFor, SIZES, THEMES, themeAhead, themeById } from './exercises.js';
 import { DEFAULTS, exportText, importText, KINDS, load, logEvent, newWork, nextStage, save, STAGES, stageOf } from './store.js';
 import { applyArchivePhotos, archiveName, buildArchive, readArchive, shareArchive, shareFile } from './archive.js';
 import { decodeFile, labelPng, qrSvgFor, qrText, sheetPngs, startCamera, workIdFrom } from './qr.js';
 import { addPhoto, deletePhoto, deleteWorkPhotos, getPhoto, hydrate, listPhotos, PHOTO_CATS, photoCount, photoSummary, photoUrl, updatePhoto } from './photos.js';
-import { breakTimes, exactAlarms, listen, microTimes, native, nextBreak, permission, reschedule, setupChannels } from './notify.js';
+import { breakTimes, dayEnd, exactAlarms, listen, microTimes, native, nextBreak, permission, reschedule, setupChannels } from './notify.js';
 import { clean, dateOfDay, dayOn, daySlides, isStudyDay, loadPlan, loadSlides, loadUnit, prefetch, slice, slideSrc } from './study.js';
 import { letterDayOn, letterIndex, loadLetters } from './letters.js';
 import qrcode from 'qrcode-generator';
@@ -14,7 +15,7 @@ import { aboutText, dir, helpSections, LANGS, lang, localItem, localTheme, safet
 import * as photoCheck from './check.js';
 import { byLevel, findingText } from './checktext.js';
 
-const VERSION = '2.6.0';
+const VERSION = '2.7.0';
 let S = load();
 const $ = (sel, el = document) => el.querySelector(sel);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -35,6 +36,7 @@ let statFrom = null, statTo = null; // свой период статистик�
 let studyMode = localStorage.getItem('sofer_day_mode') === 'letter' ? 'letter' : 'keset';
 let letterDay = null;
 const APK_URL = 'https://github.com/TeacherRG/Helper-soifer/releases/latest/download/sofer-day.apk';
+const NAVIGATOR_URL = 'https://teacherrg.github.io/Helper-soifer/stam/'; // поиск разборов по букве и виду дефекта
 const RELEASES_URL = 'https://github.com/TeacherRG/Helper-soifer/releases/latest';
 const TABS = [['day', '☀️'], ['works', '✍️'], ['study', '📖'], ['stats', '📊'], ['settings', '⚙️']];
 
@@ -48,8 +50,25 @@ function applyTheme() {
   document.querySelector('meta[name=theme-color]')?.setAttribute('content', dark ? '#120D09' : '#3B2A1A');
 }
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => applyTheme());
+/** Израиль или заграница: выбрано вручную, иначе по городу и часовому поясу телефона */
+function inIsrael() {
+  const v = S.settings.land;
+  if (v === 'il') return true;
+  if (v === 'abroad') return false;
+  const c = cityById(S.settings.city);
+  if (c) return !!c.il;
+  try {
+    return ['Asia/Jerusalem', 'Asia/Tel_Aviv'].includes(Intl.DateTimeFormat().resolvedOptions().timeZone);
+  } catch {
+    return false;
+  }
+}
+function applyCalendar() {
+  setCalendar({ israel: inIsrael(), cholOff: !!S.settings.cholOff });
+}
 function applyLang() {
   applyTheme();
+  applyCalendar();
   setLang(S.settings.lang);
   setDateLang(LANGS[lang()].locale);
   document.documentElement.lang = lang();
@@ -209,6 +228,59 @@ async function loadArchive(file) {
   toast(t('set.archiveRestored', { w: S.works.length, p: a.photos.length }));
   render();
 }
+// --- календарь: канун Шабата и Йом Това -------------------------------------------------------
+const cityName = (c) => c?.[lang()] ?? c?.ru ?? '';
+function erevStrip(iso) {
+  if (restReason(iso)) return '';
+  const chol = isCholHamoed(iso) ? `<section class="dl-strip"><span>🌿 ${esc(t('cal.chol'))}</span></section>` : '';
+  if (!isErev(iso)) return chol;
+  const c = cityById(S.settings.city);
+  const cl = c ? candles(iso, c) : null;
+  const what = t(new Date(at(iso, 12)).getDay() === 5 ? 'cal.erevShabbat' : 'cal.erevYt');
+  const line = cl !== null && cl !== undefined
+    ? t('cal.candlesLine', { what, city: cityName(c), time: clock(cl), end: clock(dayEnd(S, iso)) })
+    : t('cal.erevFixed', { what, end: clock(dayEnd(S, iso)) });
+  return chol + `<section class="dl-strip erev"><span>🕯 ${esc(line)}</span>${c ? '' : `<button class="ghost small" data-go="settings">${esc(t('cal.pickCity'))}</button>`}</section>`;
+}
+
+// --- чек-лист перед письмом ------------------------------------------------------------------
+const CHECK_IDS = ['hands', 'tikkun', 'klaf', 'ink', 'lishma', 'shem', 'mikveh'];
+const LISHMA = { mezuzah: 'מזוזה', tefillin: 'תפילין', megillah: 'מגילת אסתר', sefer: 'ספר תורה' };
+function checklistItems() {
+  const off = new Set(S.checklist.off ?? []);
+  return [...CHECK_IDS.filter((id) => !off.has(id)).map((id) => ({ id, text: t(`chk.${id}`), note: t(`chk.${id}.note`) })), ...(S.checklist.custom ?? [])];
+}
+function lishmaLines() {
+  const kinds = [...new Set(S.works.filter((w) => !w.stages.checked && !w.stages.given && !w.stages.sold).map((w) => w.kind).filter((k) => LISHMA[k]))];
+  return (kinds.length ? kinds : ['tefillin', 'mezuzah']).map((k) => `הריני כותב לשם קדושת ${LISHMA[k]}`);
+}
+async function openChecklist() {
+  const items = checklistItems();
+  if (!items.length) return;
+  const iso = today();
+  const prev = new Set(S.days[iso]?.check?.ids ?? []);
+  const r = await dialog(`<h3>📋 ${esc(t('chk.title'))}</h3>
+    <ul class="chk">${items.map((it) => `<li><label><input type="checkbox" name="c" value="${esc(it.id)}" ${prev.has(it.id) ? 'checked' : ''}><span><b>${esc(it.text)}</b>${it.note ? `<small>${esc(it.note)}</small>` : ''}
+      ${it.id === 'lishma' ? lishmaLines().map((x) => `<q class="heq" dir="rtl" lang="he">${x}</q>`).join('') : ''}
+      ${it.id === 'shem' ? '<q class="heq" dir="rtl" lang="he">הריני כותב לשם קדושת השם</q>' : ''}</span></label></li>`).join('')}</ul>
+    <p class="muted small">${esc(t('chk.rabbi'))}</p>
+    <div class="row end"><button value="skip" class="ghost" formnovalidate>${esc(t('chk.skip'))}</button><button value="ok" class="primary">${esc(t('chk.ready'))}</button></div>`);
+  if (r.v !== 'ok') return;
+  const ids = [...r.form.querySelectorAll('input[name=c]:checked')].map((x) => x.value);
+  (S.days[iso] ??= {}).check = { at: Date.now(), ids, n: ids.length, of: items.length };
+  commit();
+  toast(ids.length === items.length ? t('chk.allOk') : t('chk.partial', { n: items.length - ids.length }));
+}
+async function checklistAdd() {
+  const inp = $('#chk-new');
+  const text = inp?.value.trim();
+  if (!text) return inp?.focus();
+  (S.checklist.custom ??= []).push({ id: `u${Date.now().toString(36)}`, text });
+  commit();
+  render();
+  toast(t('saved'));
+}
+
 function viewDay() {
   const iso = today();
   const rest = restReason(iso);
@@ -228,7 +300,7 @@ function viewDay() {
   else if (day.off) state = `<p class="big">${esc(t('day.off'))}</p>`;
   else if (nb)
     state = `<div class="nextbr"><small>${esc(t('day.nextBreak'))}</small><b>${clock(nb)}</b><span>${esc(t('day.inMin', { min: Math.max(1, Math.round((nb - Date.now()) / 60000)) }))}</span></div>
-      <p class="muted">${esc(t('day.every', { n: S.settings.interval, from: day.startedAt ? clock(day.startedAt) : S.settings.start, to: day.endedAt ? clock(day.endedAt) : new Date().getDay() === 5 ? S.settings.fridayEnd : S.settings.end }))}</p>`;
+      <p class="muted">${esc(t('day.every', { n: S.settings.interval, from: day.startedAt ? clock(day.startedAt) : S.settings.start, to: day.endedAt ? clock(day.endedAt) : clock(dayEnd(S, iso)) }))}</p>`;
   else state = `<p class="big">${esc(t('day.noMore'))}</p>`;
   const active = S.works.filter((w) => stageOf(w)?.id !== 'sold').sort(byUpdated);
   const mFrom = at(iso.slice(0, 8) + '01', 0).getTime();
@@ -240,6 +312,7 @@ function viewDay() {
       <b>${esc(civilDate(iso))}</b><span class="he-date">${esc(jewishDate(iso))}</span>
     </section>
     <div id="warn"></div>
+    ${erevStrip(iso)}
     ${!native && !localStorage.getItem('sofer_day_dl_hide') ? `<section class="dl-strip"><span>📲 ${esc(t('dl.short'))}</span><button class="primary small" data-act="dl-show">${esc(t('dl.get'))}</button><button class="ghost small" data-act="dl-hide" aria-label="${esc(t('dl.hide'))}">✕</button></section>` : ''}
     ${archiveDue() ? `<section class="dl-strip warn"><span>💾 ${esc(S.lastArchive ? t('day.archiveOld', { n: Math.floor((Date.now() - S.lastArchive) / 864e5) }) : t('day.archiveNone'))}</span><button class="primary small" data-act="archive">${esc(t('day.archiveBtn'))}</button></section>` : ''}
     <section class="tiles">
@@ -273,6 +346,7 @@ function viewDay() {
         const st = stageOf(w) ?? STAGES[0];
         return `<li data-open="${w.id}">${thumb(w)}<span class="wl-t"><b>${esc(workLabel(w))}</b><small>${esc(t('day.changed', { date: shortDate(w.updated || w.stages.started) }))}</small></span><em style="--c:${st.color}">${esc(t(`stage.${st.id}`))}</em></li>`;
       }).join('')}</ul>` : `<p class="muted">${esc(t('day.noWork'))}</p>`}
+      ${S.settings.checkOn !== false || day.check ? `<p class="chk-line">${day.check ? `✅ ${esc(t('chk.doneAt', { time: clock(day.check.at), n: day.check.n, m: day.check.of }))} <button class="link" data-act="checklist">${esc(t('chk.again'))}</button>` : `<button class="link" data-act="checklist">📋 ${esc(t('chk.title'))} →</button>`}</p>` : ''}
       <div class="row">
         <button class="primary" data-act="start-mezuzah">${esc(t('w.startMezuzah'))}</button>
         <button data-act="start-tefillin">${esc(t('w.startTefillin'))}</button>
@@ -492,7 +566,7 @@ function viewWorks() {
   }
   const filters = [['active', t('w.notSold')], ...STAGES.map((s) => [s.id, t(`stage.${s.id}`)]), ['all', t('w.all')]];
   const seg = `<div class="seg">${[['list', t('w.modeList')], ['cal', t('w.modeCal')]].map(([id, name]) => `<button class="${workMode === id ? 'on' : ''}" data-wmode="${id}">${esc(name)}</button>`).join('')}</div>`;
-  const tools = `<div class="row"><button data-act="scan">${esc(t('qr.scan'))}</button><button class="ghost" data-act="qr-sheet">${esc(t('qr.sheet'))}</button><button data-act="chk-open">${esc(t('chk.open'))}</button></div>`;
+  const tools = `<div class="row"><button data-act="scan">${esc(t('qr.scan'))}</button><button class="ghost" data-act="qr-sheet">${esc(t('qr.sheet'))}</button><button data-act="chk-open">${esc(t('fc.open'))}</button></div>`;
   if (workMode === 'cal') return seg + tools + viewCalendar();
   return seg + tools + `
     <input type="search" id="wsearch" class="search" placeholder="${esc(t('w.search'))}" value="${esc(workQuery)}" autocomplete="off">
@@ -505,15 +579,15 @@ function viewWorks() {
 const covChips = (cov) => `<div class="cov">${cov.map((c) => `<span class="${c.level}"><b>${c.letter}</b>${c.n}</span>`).join('')}</div>`;
 function viewCheck() {
   const r = chk.res;
-  let h = `<div class="row"><button class="ghost" data-act="chk-back">${esc(t('chk.back'))}</button><button class="ghost" data-act="help">${esc(t('help.btn'))}</button></div>
-    <section class="card head"><h2>${esc(t('chk.title'))}</h2></section>`;
-  if (chk.avail === false) return `${h}<section class="card"><p>${esc(t('chk.none'))}</p></section>`;
+  let h = `<div class="row"><button class="ghost" data-act="chk-back">${esc(t('fc.back'))}</button><button class="ghost" data-act="help">${esc(t('help.btn'))}</button></div>
+    <section class="card head"><h2>${esc(t('fc.title'))}</h2></section>`;
+  if (chk.avail === false) return `${h}<section class="card"><p>${esc(t('fc.none'))}</p></section>`;
   h += `<section class="card">
-      <p class="muted">${esc(t('chk.intro'))}</p>
-      <label>${esc(t('chk.what'))}<select data-chkwhat ${chk.busy ? 'disabled' : ''}>${[['', 'auto'], ['mezuzah', 'mezuzah'], ['amud', 'amud']].map(([v, k]) => `<option value="${v}" ${chk.what === v ? 'selected' : ''}>${esc(t(`chk.what.${k}`))}</option>`).join('')}</select></label>
+      <p class="muted">${esc(t('fc.intro'))}</p>
+      <label>${esc(t('fc.what'))}<select data-chkwhat ${chk.busy ? 'disabled' : ''}>${[['', 'auto'], ['mezuzah', 'mezuzah'], ['amud', 'amud']].map(([v, k]) => `<option value="${v}" ${chk.what === v ? 'selected' : ''}>${esc(t(`fc.what.${k}`))}</option>`).join('')}</select></label>
       ${chk.what === 'amud' ? `<input type="number" inputmode="numeric" min="1" max="245" data-chkamud value="${esc(chk.amud)}" placeholder="1–245">` : ''}
-      <div class="row"><label class="btn primary ${chk.busy ? 'off' : ''}">${esc(t(r ? 'chk.again' : 'chk.pick'))}<input type="file" accept="image/*" data-checkphoto hidden ${chk.busy ? 'disabled' : ''}></label></div>
-      ${chk.busy ? `<p class="chk-wait"><i class="spin"></i> ${esc(t(`chk.stage.${chk.stage || 'python'}`))}</p>` : ''}
+      <div class="row"><label class="btn primary ${chk.busy ? 'off' : ''}">${esc(t(r ? 'fc.again' : 'fc.pick'))}<input type="file" accept="image/*" data-checkphoto hidden ${chk.busy ? 'disabled' : ''}></label></div>
+      ${chk.busy ? `<p class="chk-wait"><i class="spin"></i> ${esc(t(`fc.stage.${chk.stage || 'python'}`))}</p>` : ''}
       ${chk.error ? `<p class="warn-t">${esc(chk.error)}</p>` : ''}
     </section>`;
   if (r) {
@@ -524,29 +598,29 @@ function viewCheck() {
     };
     const nHard = byLevel(r.found, 'hard').length;
     h += `<section class="card">
-        <h3>${esc(r.kind === 'mezuzah' ? t('chk.res.mezuzah') : t('chk.res.amud', { n: r.amud }))}</h3>
-        <p>${esc(t('chk.sum', { letters: r.letters, ok: r.ok, lines: r.lines }))}</p>
+        <h3>${esc(r.kind === 'mezuzah' ? t('fc.res.mezuzah') : t('fc.res.amud', { n: r.amud }))}</h3>
+        <p>${esc(t('fc.sum', { letters: r.letters, ok: r.ok, lines: r.lines }))}</p>
         ${byLevel(r.found, 'warning').map((f) => `<p class="warn-t">${esc(findingText(f, t))}</p>`).join('')}
-        ${!nHard && !byLevel(r.found, 'soft').length && !r.poor ? `<p class="chk-ok">${esc(t('chk.allOk'))}</p>` : ''}
-        <p class="muted small">${esc(t('chk.notKosher'))}</p>
+        ${!nHard && !byLevel(r.found, 'soft').length && !r.poor ? `<p class="chk-ok">${esc(t('fc.allOk'))}</p>` : ''}
+        <p class="muted small">${esc(t('fc.notKosher'))}</p>
       </section>
-      ${block('hard', 'chk-hard', 'chk.hard')}${block('soft', 'chk-soft', 'chk.soft')}${block('layout', 'chk-soft', 'chk.layout')}${block('gap', '', 'chk.gap')}
-      <section class="card"><h3>${esc(t('chk.marks'))}</h3><p class="muted small">${esc(t('chk.marksNote'))}</p>
+      ${block('hard', 'chk-hard', 'fc.hard')}${block('soft', 'chk-soft', 'fc.soft')}${block('layout', 'chk-soft', 'fc.layout')}${block('gap', '', 'fc.gap')}
+      <section class="card"><h3>${esc(t('fc.marks'))}</h3><p class="muted small">${esc(t('fc.marksNote'))}</p>
         <figure class="viewer" id="chk-fig"><canvas id="chk-canvas"></canvas></figure></section>
-      <section class="card"><h3>${esc(t('chk.learn'))}</h3><p class="muted">${esc(t('chk.learnNote'))}</p>
-        ${r.doubtful.length ? `<p>${esc(t('chk.doubt'))}</p><div class="doubt">${r.doubtful.map((d) => `<div><img src="${d.url}" alt=""><b class="heb">${d.letter}</b><small>${esc(t('chk.line', { n: d.line }))}, «${esc(d.word)}»${d.large ? `, ${esc(t('chk.large'))}` : ''}</small>
-          <button data-chklearn="${d.i}" ${chk.learned.has(d.i) || chk.busy ? 'disabled' : ''}>${esc(t(chk.learned.has(d.i) ? 'chk.remembered' : 'chk.right'))}</button></div>`).join('')}</div>` : ''}
-        <p>${esc(t('chk.addOk', { n: r.n_ok }))}</p>
-        <div class="row"><button data-act="chk-addok" ${chk.addedAll || chk.busy ? 'disabled' : ''}>${esc(t('chk.addOkBtn'))}</button>
-          ${chk.learned.size || chk.addedAll ? `<button class="ghost" data-act="chk-forget" ${chk.busy ? 'disabled' : ''}>${esc(t('chk.forgetBtn'))}</button>` : ''}</div>
+      <section class="card"><h3>${esc(t('fc.learn'))}</h3><p class="muted">${esc(t('fc.learnNote'))}</p>
+        ${r.doubtful.length ? `<p>${esc(t('fc.doubt'))}</p><div class="doubt">${r.doubtful.map((d) => `<div><img src="${d.url}" alt=""><b class="heb">${d.letter}</b><small>${esc(t('fc.line', { n: d.line }))}, «${esc(d.word)}»${d.large ? `, ${esc(t('fc.large'))}` : ''}</small>
+          <button data-chklearn="${d.i}" ${chk.learned.has(d.i) || chk.busy ? 'disabled' : ''}>${esc(t(chk.learned.has(d.i) ? 'fc.remembered' : 'fc.right'))}</button></div>`).join('')}</div>` : ''}
+        <p>${esc(t('fc.addOk', { n: r.n_ok }))}</p>
+        <div class="row"><button data-act="chk-addok" ${chk.addedAll || chk.busy ? 'disabled' : ''}>${esc(t('fc.addOkBtn'))}</button>
+          ${chk.learned.size || chk.addedAll ? `<button class="ghost" data-act="chk-forget" ${chk.busy ? 'disabled' : ''}>${esc(t('fc.forgetBtn'))}</button>` : ''}</div>
         ${chk.msg ? `<p class="muted">${esc(chk.msg)}</p>` : ''}
       </section>`;
   }
   const low = chk.cov?.coverage.filter((c) => c.n < chk.cov.target).map((c) => c.letter) ?? [];
-  h += `<section class="card"><h3>${esc(t('chk.base'))}</h3>
-      ${chk.cov ? `<p class="muted">${esc(t('chk.baseNote', { total: chk.cov.total, target: chk.cov.target }))} ${esc(low.length ? t('chk.baseLow', { letters: low.join(' ') }) : t('chk.baseFull'))}</p>${covChips(chk.cov.coverage)}`
-        : `<div class="row"><button data-act="chk-base" ${chk.busy ? 'disabled' : ''}>${esc(t('chk.baseLoad'))}</button></div>`}
-      ${chk.own ? `<p class="muted">${esc(t('chk.own', { n: chk.own }))}</p><div class="row"><button class="ghost danger" data-act="chk-clear" ${chk.busy ? 'disabled' : ''}>${esc(t('chk.ownClear'))}</button></div>` : ''}
+  h += `<section class="card"><h3>${esc(t('fc.base'))}</h3>
+      ${chk.cov ? `<p class="muted">${esc(t('fc.baseNote', { total: chk.cov.total, target: chk.cov.target }))} ${esc(low.length ? t('fc.baseLow', { letters: low.join(' ') }) : t('fc.baseFull'))}</p>${covChips(chk.cov.coverage)}`
+        : `<div class="row"><button data-act="chk-base" ${chk.busy ? 'disabled' : ''}>${esc(t('fc.baseLoad'))}</button></div>`}
+      ${chk.own ? `<p class="muted">${esc(t('fc.own', { n: chk.own }))}</p><div class="row"><button class="ghost danger" data-act="chk-clear" ${chk.busy ? 'disabled' : ''}>${esc(t('fc.ownClear'))}</button></div>` : ''}
     </section>`;
   return h;
 }
@@ -580,11 +654,11 @@ async function chkBusy(fn) {
     await fn((stage) => {
       chk.stage = stage;
       const p = $('.chk-wait');
-      if (p) p.lastChild.textContent = ` ${t(`chk.stage.${stage}`)}`;
+      if (p) p.lastChild.textContent = ` ${t(`fc.stage.${stage}`)}`;
     });
   } catch (e) {
     const m = String(e?.message ?? e);
-    chk.error = /not an image/.test(m) ? t('chk.error.image') : /IndexError|ValueError|ZeroDivision|empty|zero-size/.test(m) ? t('chk.error.text') : t('chk.error', { e: m });
+    chk.error = /not an image/.test(m) ? t('fc.error.image') : /IndexError|ValueError|ZeroDivision|empty|zero-size/.test(m) ? t('fc.error.text') : t('fc.error', { e: m });
   }
   chk.busy = false;
   chk.own = await photoCheck.learnedCount().catch(() => 0);
@@ -619,7 +693,7 @@ const chkLearn = (which) => chkBusy(async (stage) => {
   chk.cov = { coverage: r.coverage, target: r.target, total: r.total };
   if (which === 'ok') chk.addedAll = true;
   else which.forEach((i) => chk.learned.add(i));
-  chk.msg = t('chk.added', { n: r.added });
+  chk.msg = t('fc.added', { n: r.added });
 });
 const chkForget = (tag) => chkBusy(async (stage) => {
   stage('data');
@@ -627,7 +701,7 @@ const chkForget = (tag) => chkBusy(async (stage) => {
   if (r.coverage) chk.cov = { coverage: r.coverage, target: r.target, total: r.total };
   chk.learned = new Set();
   chk.addedAll = false;
-  chk.msg = t('chk.forgotten', { n: r.forgotten });
+  chk.msg = t('fc.forgotten', { n: r.forgotten });
 });
 
 // --- помощь и «О программе» ------------------------------------------------------------------
@@ -718,7 +792,8 @@ function viewCalendar() {
       </div>
       <div class="legend">${STAGES.map((st) => `<span style="--c:${st.color}">${esc(t(`stage.${st.id}`))}</span>`).join('')}<span class="due-l">${esc(t('w.due'))}</span></div>
     </section>
-    ${sel ? `<section class="card"><h3>${esc(civilDate(sel))}</h3><p class="muted">${esc(jewishDate(sel))}</p>
+    ${sel ? `<section class="card"><h3>${esc(civilDate(sel))}</h3><p class="muted">${esc(jewishDate(sel))}${restReason(sel) ? ` · ${esc(t(`rest.${restReason(sel)}`))}` : isCholHamoed(sel) ? ` · ${esc(t('rest.cholHamoed'))}` : ''}</p>
+      ${isErev(sel) && cityById(S.settings.city) && !restReason(sel) ? `<p>🕯 ${esc(t('set.candlesAt', { time: clock(candles(sel, S.settings.city)) }))} · ${esc(t('set.workUntil', { time: clock(dayEnd(S, sel)) }))}</p>` : ''}
       ${selEv.length ? `<ul class="wlist">${selEv.map((e) => `<li data-open="${e.w.id}">${thumb(e.w)}<span class="wl-t"><b>${esc(workLabel(e.w))}</b><small>${esc(e.due ? `${t('w.due')}${e.w.client ? ` · ${e.w.client}` : ''}` : t(`stage.${e.st.id}`) + (e.w.info?.[e.st.id] ? ` — ${e.w.info[e.st.id]}` : ''))}</small></span>${e.due ? `<em class="due">${esc(t('w.due'))}</em>` : `<em style="--c:${e.st.color}">${esc(t(`stage.${e.st.id}`))}</em>`}</li>`).join('')}</ul>` : `<p class="muted">${esc(t('cal.nothing'))}</p>`}
     </section>` : ''}`;
 }
@@ -899,11 +974,11 @@ async function viewPhoto(id) {
      <p class="muted small">${esc(t('w.taken', { date: shortDate(p.taken || p.at) }))} · ${p.w}×${p.h} · ${esc(t('w.zoom'))}</p>
      <label>${esc(t('w.photoCatOne'))}</label><select name="cat">${PHOTO_CATS.map((c) => `<option value="${c}" ${c === p.cat ? 'selected' : ''}>${esc(t(`pc.${c}`))}</option>`).join('')}</select>
      <label>${esc(t('w.caption'))}</label><input name="caption" value="${esc(p.caption)}">
-     ${btns(t('save'), null, `<button value="delete" class="ghost danger" formnovalidate>${esc(t('delete'))}</button>`)}`,
+     ${btns(t('save'), null, `<button value="delete" class="ghost danger" formnovalidate>${esc(t('chk.del'))}</button>`)}`,
     (f) => f.querySelector('[data-zoom]').addEventListener('click', (e) => e.target.closest('figure').classList.toggle('zoom')),
   );
   if (r.v === 'delete') {
-    const c = await dialog(`<h3>${esc(t('w.photoDel'))}</h3><div class="row end"><button value="cancel" class="ghost">${esc(t('no'))}</button><button value="ok" class="primary danger-bg">${esc(t('delete'))}</button></div>`);
+    const c = await dialog(`<h3>${esc(t('w.photoDel'))}</h3><div class="row end"><button value="cancel" class="ghost">${esc(t('no'))}</button><button value="ok" class="primary danger-bg">${esc(t('chk.del'))}</button></div>`);
     if (c.v === 'ok') {
       await deletePhoto(id);
       await refreshPhotos();
@@ -1016,10 +1091,10 @@ async function editWork(id) {
      <label>${esc(t('w.due'))}</label><input type="date" name="due" value="${esc(w.due)}">
      <label>${esc(t('w.note'))}</label><textarea name="note" rows="2">${esc(w.note)}</textarea>
      ${STAGES.map((st) => `<label>${esc(t(`stage.${st.id}`))}</label><div class="row tight"><input type="date" name="d_${st.id}" value="${dateInput(w.stages[st.id])}">${st.ask ? `<input name="i_${st.id}" placeholder="${esc(t(`ask.${st.id}`))}" value="${esc(w.info?.[st.id] ?? '')}">` : ''}</div>`).join('')}
-     ${btns(t('save'), null, `<button value="delete" class="ghost danger" formnovalidate>${esc(t('delete'))}</button>`)}`,
+     ${btns(t('save'), null, `<button value="delete" class="ghost danger" formnovalidate>${esc(t('chk.del'))}</button>`)}`,
   );
   if (r.v === 'delete') {
-    const c = await dialog(`<h3>${esc(t('w.delQ', { what: workLabel(w) }))}</h3><div class="row end"><button value="cancel" class="ghost">${esc(t('no'))}</button><button value="ok" class="primary danger-bg">${esc(t('delete'))}</button></div>`);
+    const c = await dialog(`<h3>${esc(t('w.delQ', { what: workLabel(w) }))}</h3><div class="row end"><button value="cancel" class="ghost">${esc(t('no'))}</button><button value="ok" class="primary danger-bg">${esc(t('chk.del'))}</button></div>`);
     if (c.v === 'ok') {
       S.works = S.works.filter((x) => x !== w);
       commit();
@@ -1087,6 +1162,7 @@ async function viewLetter() {
       <p class="kicker center">${esc(e.label)}</p>
       <h2 class="he" lang="he" dir="rtl">${esc(e.title)}</h2>
     </section>
+    <a class="navlink" href="${NAVIGATOR_URL}#l=${encodeURIComponent(e.letter)}" target="_blank" rel="noopener"><b>${esc(t('let.nav', { letter: e.letter }))}</b><small>${esc(t('let.navHint'))}</small></a>
     <div class="photos">${e.imgs.map((u) => `<a href="${esc(u)}" target="_blank" rel="noopener"><img src="${esc(u)}" loading="lazy" alt="${esc(e.title)}" onerror="this.closest('a').classList.add('broken')"></a>`).join('')}</div>
     <p class="muted center">${esc(t('let.tapPhoto'))}</p>
     <section class="card text he" lang="he" dir="rtl">${e.text.map((p) => `<p>${esc(p)}</p>`).join('')}</section>
@@ -1183,6 +1259,7 @@ function viewStats() {
   const read = Object.values(S.studyDone).filter((x) => inRange(x, from, to)).length;
   const readAll = Object.values(S.studyDone).filter((x) => x > 0).length;
   const lettersRead = Object.values(S.lettersDone).filter((x) => inRange(x, from, to)).length;
+  const checkDays = Object.entries(S.days).filter(([d, v]) => v.check && d >= fromIso && d <= toIso).length;
   // неделя по дням
   let week = '';
   if (statPeriod === 'week') {
@@ -1247,6 +1324,7 @@ function viewStats() {
         <tr><td>${esc(t('st.readPeriod'))}</td><td>${read}</td></tr>
         <tr><td>${esc(t('st.readAll'))}</td><td>${readAll}</td></tr>
         <tr><td>${esc(t('st.letters'))}</td><td>${lettersRead}</td></tr>
+        <tr><td>${esc(t('st.checkDays'))}</td><td>${checkDays}</td></tr>
       </table>
     </section>
     <p class="credit">${esc(t('st.later'))}</p>`;
@@ -1326,6 +1404,16 @@ async function programReset() {
   render();
   toast(t('saved'));
 }
+/** ближайший канун: свечи и конец работы — для проверки настройки */
+function nextErevInfo() {
+  for (let d = today(), k = 0; k < 14; k++, d = addDays(d, 1)) {
+    if (!isErev(d) || restReason(d)) continue;
+    const c = cityById(S.settings.city);
+    const cl = c ? candles(d, c) : null;
+    return `<p class="erev-info">🕯 ${esc(civilDate(d))}: ${cl ? esc(t('set.candlesAt', { time: clock(cl) })) + ' · ' : ''}${esc(t('set.workUntil', { time: clock(dayEnd(S, d)) }))}</p>`;
+  }
+  return '';
+}
 function viewSettings() {
   const s = S.settings;
   const sumBreaks = Object.values(S.breaks).flat().filter(isDone).length;
@@ -1353,10 +1441,32 @@ function viewSettings() {
       <div class="grid2">
         <label>${esc(t('set.start'))}<input type="time" name="start" value="${s.start}"></label>
         <label>${esc(t('set.end'))}<input type="time" name="end" value="${s.end}"></label>
-        <label>${esc(t('set.friday'))}<input type="time" name="fridayEnd" value="${s.fridayEnd}"></label>
         <label>${esc(t('set.interval'))}<input type="number" name="interval" min="15" max="180" step="5" value="${s.interval}"></label>
       </div>
       <p class="muted">${esc(t('set.restNote'))}</p>
+    </section>
+    <section class="card" id="calendar">
+      <h3>🕯 ${esc(t('set.cal'))}</h3>
+      <label>${esc(t('set.land'))}<select name="land">${['auto', 'il', 'abroad'].map((v) => `<option value="${v}" ${(s.land ?? 'auto') === v ? 'selected' : ''}>${esc(t(`set.land.${v}`))}</option>`).join('')}</select></label>
+      <p class="muted small">${esc(t(inIsrael() ? 'set.landIl' : 'set.landAbroad'))}</p>
+      <label>${esc(t('set.city'))}<select name="city"><option value="">${esc(t('set.cityNone'))}</option>
+        <optgroup label="${esc(t('set.cityIl'))}">${CITIES.filter((c) => c.il).map((c) => `<option value="${c.id}" ${s.city === c.id ? 'selected' : ''}>${esc(cityName(c))}</option>`).join('')}</optgroup>
+        <optgroup label="${esc(t('set.cityAbroad'))}">${CITIES.filter((c) => !c.il).map((c) => `<option value="${c.id}" ${s.city === c.id ? 'selected' : ''}>${esc(cityName(c))}</option>`).join('')}</optgroup>
+      </select></label>
+      <label>${esc(t('set.erev'))}<select name="erevMode"><option value="fixed" ${s.erevMode !== 'candles' ? 'selected' : ''}>${esc(t('set.erev.fixed'))}</option><option value="candles" ${s.erevMode === 'candles' ? 'selected' : ''} ${s.city ? '' : 'disabled'}>${esc(t('set.erev.candles'))}</option></select></label>
+      ${s.erevMode === 'candles' && s.city
+        ? `<label>${esc(t('set.erevBefore'))}<select name="erevBefore">${[30, 45, 60, 90, 120, 180].map((n) => `<option value="${n}" ${Number(s.erevBefore) === n ? 'selected' : ''}>${n}</option>`).join('')}</select></label>`
+        : `<label>${esc(t('set.friday'))}<input type="time" name="fridayEnd" value="${s.fridayEnd}"></label>`}
+      ${nextErevInfo()}
+      <label class="sw"><input type="checkbox" name="cholOff" ${s.cholOff ? 'checked' : ''}> ${esc(t('set.cholOff'))}</label>
+      <p class="muted small">${esc(t('set.cholNote'))}</p>
+    </section>
+    <section class="card" id="checklist">
+      <h3>📋 ${esc(t('chk.title'))}</h3>
+      <label class="sw"><input type="checkbox" name="checkOn" ${s.checkOn !== false ? 'checked' : ''}> ${esc(t('set.checkOn'))}</label>
+      <ul class="chk set">${CHECK_IDS.map((id) => `<li><label class="sw"><input type="checkbox" data-chk-off="${id}" ${(S.checklist.off ?? []).includes(id) ? '' : 'checked'}> <span><b>${esc(t(`chk.${id}`))}</b><small>${esc(t(`chk.${id}.note`))}</small></span></label></li>`).join('')}
+        ${(S.checklist.custom ?? []).map((x) => `<li><span class="sw"><span>✍️ <b>${esc(x.text)}</b></span></span><button class="ghost small" data-chk-del="${x.id}" aria-label="${esc(t('chk.del'))}">✕</button></li>`).join('')}</ul>
+      <div class="row"><input id="chk-new" placeholder="${esc(t('chk.addPh'))}" maxlength="120"><button data-act="chk-add">${esc(t('chk.add'))}</button></div>
     </section>
     <section class="card">
       <h3>👁 ${esc(t('set.micro'))}</h3>
@@ -1427,12 +1537,14 @@ function onSettingChange(e) {
   let v = el.type === 'checkbox' ? el.checked : el.value;
   if (el.name === 'interval') v = Math.min(180, Math.max(15, Number(v) || 60));
   if (el.name === 'microEvery') v = Number(v) || 20;
+  if (el.name === 'erevBefore') v = Number(v) || 60;
   if (el.type === 'time' && !v) return;
   S.settings[el.name] = v;
   if (el.name === 'lang') applyLang();
   if (el.name === 'theme') applyTheme();
+  if (['land', 'city', 'cholOff'].includes(el.name)) applyCalendar();
   commit(true);
-  if (el.name === 'lang' || el.name === 'theme') render();
+  if (['lang', 'theme', 'land', 'city', 'erevMode', 'erevBefore', 'fridayEnd', 'cholOff', 'checkOn'].includes(el.name)) render();
   toast(t('saved'));
 }
 
@@ -1480,6 +1592,11 @@ document.addEventListener('click', async (e) => {
     return render();
   }
   if (d.pmove) return programMove(d.pmove);
+  if (d.chkDel) {
+    S.checklist.custom = (S.checklist.custom ?? []).filter((x) => x.id !== d.chkDel);
+    commit();
+    return render();
+  }
   if (d.act === 'prog-reset') return programReset();
   if (d.advance) return advance(d.advance);
   if (d.edit) return editWork(d.edit);
@@ -1572,6 +1689,7 @@ document.addEventListener('click', async (e) => {
   const day = (S.days[iso] ??= {});
   switch (d.act) {
     case 'day-start':
+      if (S.settings.checkOn !== false && !day.check) await openChecklist();
       Object.assign(day, { startedAt: Date.now(), off: false });
       delete day.endedAt;
       commit(true);
@@ -1603,6 +1721,8 @@ document.addEventListener('click', async (e) => {
     case 'retry': return render();
     case 'micro': return openMicro();
     case 'archive': return saveArchive();
+    case 'checklist': return openChecklist().then(render);
+    case 'chk-add': return checklistAdd();
     case 'scan': return openScanner();
     case 'help': return showHelp();
     case 'about': return showAbout();
@@ -1614,7 +1734,7 @@ document.addEventListener('click', async (e) => {
     case 'chk-forget': return chkForget(chk.res.tag);
     case 'chk-base': return chkBusy(async (stage) => (chk.cov = await photoCheck.start(stage)));
     case 'chk-clear': {
-      const c = await dialog(`<h3>${esc(t('chk.ownClearQ', { n: chk.own }))}</h3><div class="row end"><button value="cancel" class="ghost">${esc(t('no'))}</button><button value="ok" class="primary danger-bg">${esc(t('delete'))}</button></div>`);
+      const c = await dialog(`<h3>${esc(t('fc.ownClearQ', { n: chk.own }))}</h3><div class="row end"><button value="cancel" class="ghost">${esc(t('no'))}</button><button value="ok" class="primary danger-bg">${esc(t('delete'))}</button></div>`);
       return c.v === 'ok' ? chkForget() : null;
     }
     case 'scan-close': return closeScan();
@@ -1675,6 +1795,13 @@ document.addEventListener('change', (e) => {
     else statTo = e.target.value;
     if (statFrom && statTo && statTo < statFrom) [statFrom, statTo] = [statTo, statFrom];
     return render();
+  }
+  if (e.target.matches('input[data-chk-off]')) {
+    const off = new Set(S.checklist.off ?? []);
+    e.target.checked ? off.delete(e.target.dataset.chkOff) : off.add(e.target.dataset.chkOff);
+    S.checklist.off = [...off];
+    commit();
+    return toast(t('saved'));
   }
   if (e.target.matches('input[data-pon]')) return programToggle(e.target.dataset.pon, e.target.checked);
   if (e.target.matches('select[data-psize]')) {
