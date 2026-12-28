@@ -37,6 +37,7 @@ let statFrom = null, statTo = null; // свой период статистик�
 let studyMode = localStorage.getItem('sofer_day_mode') === 'letter' ? 'letter' : 'keset';
 let letterDay = null;
 const APK_URL = 'https://github.com/TeacherRG/Helper-soifer/releases/latest/download/sofer-day.apk';
+const NAVIGATOR_URL = 'https://teacherrg.github.io/Helper-soifer/stam/'; // поиск разборов по букве и виду дефекта
 const RELEASES_URL = 'https://github.com/TeacherRG/Helper-soifer/releases/latest';
 const TABS = [['day', '☀️'], ['works', '✍️'], ['study', '📖'], ['stats', '📊'], ['settings', '⚙️']];
 
@@ -1030,6 +1031,7 @@ async function viewLetter() {
       <p class="kicker center">${esc(e.label)}</p>
       <h2 class="he" lang="he" dir="rtl">${esc(e.title)}</h2>
     </section>
+    <a class="navlink" href="${NAVIGATOR_URL}#l=${encodeURIComponent(e.letter)}" target="_blank" rel="noopener"><b>${esc(t('let.nav', { letter: e.letter }))}</b><small>${esc(t('let.navHint'))}</small></a>
     <div class="photos">${e.imgs.map((u) => `<a href="${esc(u)}" target="_blank" rel="noopener"><img src="${esc(u)}" loading="lazy" alt="${esc(e.title)}" onerror="this.closest('a').classList.add('broken')"></a>`).join('')}</div>
     <p class="muted center">${esc(t('let.tapPhoto'))}</p>
     <section class="card text he" lang="he" dir="rtl">${e.text.map((p) => `<p>${esc(p)}</p>`).join('')}</section>
