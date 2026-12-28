@@ -42,11 +42,20 @@ let seq = 0;
 const waiting = new Map();
 let onStage = () => {};
 
+// сколько ждать ответа: телефон без памяти может молча остановить Python — тогда ответа не будет никогда
+const LIMIT = { init: 240e3, check: 180e3 };
 function call(op, args = {}, transfer = []) {
   if (!worker) return Promise.reject(new Error('worker'));
   return new Promise((res, rej) => {
     const id = ++seq;
-    waiting.set(id, { res, rej });
+    const timer = setTimeout(() => {
+      if (!waiting.has(id)) return;
+      for (const w of waiting.values()) w.rej(new Error('timeout'));
+      waiting.clear();
+      worker?.terminate();
+      worker = ready = null;
+    }, LIMIT[op] ?? 60e3);
+    waiting.set(id, { res: (v) => (clearTimeout(timer), res(v)), rej: (e) => (clearTimeout(timer), rej(e)) });
     worker.postMessage({ id, op, ...args }, transfer);
   });
 }

@@ -20,7 +20,7 @@ import { attention, clockMs, dropWorkSessions, durText, endSession, isRunning, i
 import { byLevel, findingText } from './checktext.js';
 import { checkHelp, dir, LANGS, lang, localItem, localTheme, safety, setLang, soferTip, stopText, t } from './i18n.js';
 
-const VERSION = '2.23.5';
+const VERSION = '2.23.6';
 // номер релиза на GitHub (общий с программой для компьютера) — подставляется при сборке из файла VERSION
 const RELEASE = typeof __RELEASE__ !== 'undefined' ? __RELEASE__ : '';
 const REPO = 'TeacherRG/Helper-soifer';
@@ -1208,16 +1208,25 @@ async function chkBusy(fn) {
   chk.error = '';
   chk.stage = 'python';
   render();
+  // счётчик рядом с колёсиком: видно, что разбор идёт, а не завис
+  const t0 = Date.now();
+  const show = () => {
+    const p = $('.chk-wait');
+    if (!p) return;
+    const sec = Math.round((Date.now() - t0) / 1000);
+    p.lastChild.textContent = ` ${t(`fc.stage.${chk.stage}`)}${sec >= 5 ? ` · ${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}` : ''}`;
+  };
+  const tick = setInterval(show, 1000);
   try {
     await fn((stage) => {
       chk.stage = stage;
-      const p = $('.chk-wait');
-      if (p) p.lastChild.textContent = ` ${t(`fc.stage.${stage}`)}`;
+      show();
     });
   } catch (e) {
     const m = String(e?.message ?? e);
-    chk.error = /not an image/.test(m) ? t('fc.error.image') : /IndexError|ValueError|ZeroDivision|empty|zero-size/.test(m) ? t('fc.error.text') : t('fc.error', { e: m });
+    chk.error = m === 'timeout' ? t('fc.error.slow') : /not an image/.test(m) ? t('fc.error.image') : /IndexError|ValueError|ZeroDivision|empty|zero-size/.test(m) ? t('fc.error.text') : t('fc.error', { e: m });
   }
+  clearInterval(tick);
   chk.busy = false;
   chk.own = await photoCheck.learnedCount().catch(() => 0);
   chk.setup = await photoCheck.setupDone().catch(() => chk.setup);
