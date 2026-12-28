@@ -20,7 +20,7 @@ import { attention, clockMs, dropWorkSessions, durText, endSession, isRunning, i
 import { byLevel, findingText } from './checktext.js';
 import { checkHelp, dir, LANGS, lang, localItem, localTheme, safety, setLang, soferTip, stopText, t } from './i18n.js';
 
-const VERSION = '2.23.7';
+const VERSION = '2.24.0';
 // номер релиза на GitHub (общий с программой для компьютера) — подставляется при сборке из файла VERSION
 const RELEASE = typeof __RELEASE__ !== 'undefined' ? __RELEASE__ : '';
 const REPO = 'TeacherRG/Helper-soifer';
@@ -377,6 +377,7 @@ function viewDay() {
       </div>
     </section>
     ${dayAttentionCard(iso)}
+    ${dayPortalCard()}
     <section class="card" data-go="study">
       <h3>📖 ${esc(t('day.study'))}</h3>
       <div id="study-sum"><p class="muted">…</p></div>
@@ -464,7 +465,6 @@ function dayAttentionCard(iso) {
   return `<section class="card">
     <div class="card-h"><h3>📌 ${esc(t('att.title'))}</h3>${all ? `<button class="link" data-filter="active">${esc(t('day.allWorks', { n: all }))} →</button>` : ''}</div>
     ${items.length ? `<ul class="wlist">${items.map((x) => `<li data-open="${x.work.id}">${thumb(x.work)}<span class="wl-t"><b>${esc(workLabel(x.work))}</b><small class="${x.why === 'overdue' ? 'warn-t' : ''}">${esc(why(x))}</small></span></li>`).join('')}</ul>` : `<p class="muted">${esc(t('att.none'))}</p>`}
-    ${portalAttention()}
   </section>`;
 }
 // --- портал изделий: ключ софера, публикация работы, заявки покупателей --------------------
@@ -492,6 +492,36 @@ async function loadPortal(force = false) {
   portal.busy = false;
   const typing = document.activeElement?.matches?.('input, textarea, select');
   if (!document.querySelector('dialog[open]') && !typing && !br && (tab === 'day' || tab === 'settings' || (tab === 'works' && workPage))) render();
+}
+/** ссылка на свою витрину (как у покупателя) — на языке приложения */
+const storeLink = () => {
+  const page = portal.data?.sofer?.page;
+  if (!page) return '';
+  const u = new URL(page);
+  u.searchParams.set('lang', document.documentElement.lang || 'ru');
+  return u.toString();
+};
+/** главный экран: витрина и кабинет в одно касание; без ключа — короткое приглашение подключиться */
+function dayPortalCard() {
+  if (!portalKey()) {
+    if (localStorage.getItem('sofer_day_pt_hide')) return '';
+    return `<section class="card portal-card">
+      <div class="card-h"><h3>🏪 ${esc(t('pt.title'))}</h3><button class="ghost small" data-act="pt-hide" aria-label="${esc(t('dl.hide'))}">✕</button></div>
+      <p class="muted">${esc(t('pt.dayOff'))}</p>
+      <div class="row"><button class="primary" data-act="portal-setup">${esc(t('pt.setup'))}</button><a class="btn" href="${esc(portalLink())}" ${ext()}>${esc(t('pt.look'))}</a></div>
+    </section>`;
+  }
+  const d = portal.data;
+  const n = d?.items?.length ?? 0;
+  return `<section class="card portal-card">
+    <div class="card-h"><h3>🏪 ${esc(t('pt.title'))}</h3>${d ? `<span class="muted small">${esc(t('pt.dayOn', { n }))}</span>` : ''}</div>
+    ${portal.err ? `<p class="warn-t">${esc(t(portal.err === 'key' ? 'pt.errKey' : 'pt.errNet'))}</p>` : `<p class="muted small">${esc(t('pt.dayHelp'))}</p>`}
+    <div class="row">
+      ${storeLink() ? `<a class="btn primary" href="${esc(storeLink())}" ${ext()}>${esc(t('pt.store'))}</a>` : ''}
+      <a class="btn" href="${esc(portalLink())}" ${ext()}>${esc(t('pt.cab'))}</a>
+    </div>
+    ${portalAttention()}
+  </section>`;
 }
 function portalAttention() {
   const reqs = portal.data?.requests ?? [];
@@ -533,7 +563,7 @@ function portalSettingsCard() {
     ${state}
     ${d?.sofer?.page ? `<p class="muted small">${esc(t('pt.myPage'))}</p><p class="plink"><a href="${esc(d.sofer.page)}" ${ext()}>${esc(d.sofer.page)}</a> <button class="small" data-copy="${esc(d.sofer.page)}">${esc(t('pt.copy'))}</button></p>` : ''}
     <div class="row">
-      ${d?.sofer ? `<a class="btn primary" href="${esc(portalLink())}" ${ext()}>${esc(t('pt.cabinet'))}</a><button data-act="portal-req">${esc(t('pt.requests'))}${d.requests.length ? ` (${d.requests.length})` : ''}</button>` : ''}
+      ${d?.sofer ? `<a class="btn primary" href="${esc(storeLink())}" ${ext()}>${esc(t('pt.store'))}</a><a class="btn" href="${esc(portalLink())}" ${ext()}>${esc(t('pt.cab'))}</a><button data-act="portal-req">${esc(t('pt.requests'))}${d.requests.length ? ` (${d.requests.length})` : ''}</button>` : ''}
       <button class="ghost" data-act="portal-disconnect">${esc(t('pt.disconnect'))}</button>
     </div>${links}
   </section>`;
@@ -1106,7 +1136,7 @@ function viewWorks() {
   }
   const filters = [['active', t('w.notSold')], ...STAGES.map((s) => [s.id, t(`stage.${s.id}`)]), ['all', t('w.all')]];
   const seg = `<div class="seg">${[['list', t('w.modeList')], ['cal', t('w.modeCal')]].map(([id, name]) => `<button class="${workMode === id ? 'on' : ''}" data-wmode="${id}">${esc(name)}</button>`).join('')}</div>`;
-  const tools = `<div class="row"><button data-act="scan">${esc(t('qr.scan'))}</button><button class="ghost" data-act="qr-sheet">${esc(t('qr.sheet'))}</button><button data-act="chk-open">${esc(t('fc.open'))}</button><a class="btn" href="${esc(portalLink())}" ${ext()}>🏷 ${esc(t('pt.open'))}</a></div>`;
+  const tools = `<div class="row"><button data-act="scan">${esc(t('qr.scan'))}</button><button class="ghost" data-act="qr-sheet">${esc(t('qr.sheet'))}</button><button data-act="chk-open">${esc(t('fc.open'))}</button>${portalKey() ? `<a class="btn" href="${esc(portalLink())}" ${ext()}>${esc(t('pt.cab'))}</a>${storeLink() ? `<a class="btn" href="${esc(storeLink())}" ${ext()}>${esc(t('pt.store'))}</a>` : ''}` : `<a class="btn" href="${esc(portalLink())}" ${ext()}>🏪 ${esc(t('pt.title'))}</a>`}</div>`;
   if (workMode === 'cal') return seg + tools + viewCalendar();
   return seg + tools + `
     <input type="search" id="wsearch" class="search" placeholder="${esc(t('w.search'))}" value="${esc(workQuery)}" autocomplete="off">
@@ -2610,6 +2640,8 @@ document.addEventListener('click', async (e) => {
   const day = (S.days[iso] ??= {});
   switch (d.act) {
     case 'portal-req': return portalRequests();
+    case 'portal-setup': return openPage('sec:portal');
+    case 'pt-hide': localStorage.setItem('sofer_day_pt_hide', '1'); return render();
     case 'portal-connect': return portalConnect();
     case 'portal-apply': return portalApplyDialog();
     case 'portal-disconnect': return portalDisconnect();

@@ -228,7 +228,7 @@
 
   <main class="wrap">
     <p id="modeNote" class="note hidden"></p>
-    <p id="previewNote" class="note hidden">👁 <span>Так вашу страницу видят покупатели: без кабинета и без ссылок на программы софера.</span> <a href="?" data-sofer="">Вернуться в кабинет</a></p>
+    <p id="previewNote" class="note hidden">🏪 <span>Это ваша витрина — так её видят покупатели.</span> <a class="btn small" href="?" data-sofer="">🗂 Мой кабинет</a></p>
 
     <!-- витрина: что это за место и как купить -->
     <section id="hero" class="card hero hidden">
@@ -255,10 +255,10 @@
         <code id="myPageUrl"></code>
         <button class="small" id="copyPage">Скопировать</button>
         <button class="small" id="sharePage">Поделиться</button>
-        <a class="btn small" id="viewPage" href="#">👁 Как видят покупатели</a>
       </div>
       <div class="mypage">
-        <a class="btn primary" id="workLink" href="app/">✍️ Открыть «День софера»</a>
+        <a class="btn primary" id="viewPage" href="#">🏪 Моя витрина</a>
+        <a class="btn" id="workLink" href="app/">✍️ Открыть «День софера»</a>
         <button id="onboardingBtn">Быстрый старт</button>
       </div>
     </section>
@@ -474,9 +474,13 @@
       "Ваша страница для покупателей — этой ссылкой можно делиться:": ["הדף שלך לקונים — אפשר לשתף את הקישור הזה:", "Your page for buyers — you can share this link:"],
       "Скопировать": ["להעתיק", "Copy"],
       "Поделиться": ["לשתף", "Share"],
-      "👁 Как видят покупатели": ["👁 כפי שהקונים רואים", "👁 As buyers see it"],
-      "Так вашу страницу видят покупатели: без кабинета и без ссылок на программы софера.": ["כך הקונים רואים את הדף שלכם: בלי האזור האישי ובלי קישורים לתוכנות הסופר.", "This is how buyers see your page: no dashboard and no links to the sofer’s tools."],
-      "Вернуться в кабинет": ["חזרה לאזור האישי", "Back to the dashboard"],
+      "🏪 Моя витрина": ["🏪 חלון הראווה שלי", "🏪 My storefront"],
+      "Это ваша витрина — так её видят покупатели.": ["זה חלון הראווה שלכם — כך הקונים רואים אותו.", "This is your storefront — buyers see it like this."],
+      "🗂 Мой кабинет": ["🗂 האזור האישי", "🗂 My dashboard"],
+      "софер": ["הסופר", "sofer"],
+      "мезузы, тфилин и свитки": ["מזוזות, תפילין וספרים", "mezuzot, tefillin and scrolls"],
+      "{title}: паспорт изделия — пергамент, чернила, проверка магиа. Заявка соферу напрямую.": ["{title}: תעודת המוצר — קלף, דיו, הגהה. פנייה ישירה לסופר.", "{title}: item certificate — parchment, ink, magiah check. Contact the sofer directly."],
+      "Изделия софера {name}: у каждого паспорт — пергамент, чернила и проверка магиа. Заявка соферу напрямую.": ["המוצרים של הסופר {name}: לכל אחד תעודה — קלף, דיו והגהה. פנייה ישירה לסופר.", "Items by sofer {name}: each with a certificate — parchment, ink and magiah check. Contact the sofer directly."],
       "✍️ Открыть «День софера»": ["✍️ לפתוח את ״יום הסופר״", "✍️ Open “Sofer’s Day”"],
       "Быстрый старт": ["התחלה מהירה", "Quick start"],
       "Изделия": ["מוצרים", "Items"],
@@ -933,6 +937,40 @@
         : !online ? T("Страница открыта без приложения софера: данные хранятся только в этом браузере, изделия ниже — примеры.")
         : owner && !me ? T("Режим владельца: видны заявки покупателей, можно публиковать изделия.") : "";
       note.classList.toggle("hidden", !note.textContent);
+      seo();
+    }
+
+    // заголовок и описание страницы — по тому, что открыто: кабинет (закрыт от поиска), витрина софера, изделие
+    function seo() {
+      const meta = (sel, attr, make) => {
+        let m = document.head.querySelector(sel);
+        if (!m && make) { m = document.createElement("meta"); for (const [k, v] of Object.entries(make)) m.setAttribute(k, v); document.head.append(m); }
+        return m;
+      };
+      const it = currentTab === "passport" ? items.find(i => i.id === selectedId) : null;
+      const name = soferSlug ? soferName(soferSlug) : "";
+      const site = T("Портал изделий СТаМ");
+      let title = T(TITLE_RU), desc = "";
+      if (CENTRAL && owner && online) title = `${T("Кабинет софера")} · ${site}`;
+      else if (it) {
+        title = `${it.title}${it.sofer_name || name ? ` — ${T("софер")} ${it.sofer_name || name}` : ""} · ${site}`;
+        desc = T("{title}: паспорт изделия — пергамент, чернила, проверка магиа. Заявка соферу напрямую.", { title: it.title });
+      } else if (name) {
+        title = `${T("Софер {name}", { name })} — ${T("мезузы, тфилин и свитки")} · ${site}`;
+        desc = T("Изделия софера {name}: у каждого паспорт — пергамент, чернила и проверка магиа. Заявка соферу напрямую.", { name });
+      }
+      document.title = title;
+      const canon = $("canonical");
+      if (canon) {
+        const u = new URL(canon.href.split("?")[0]);
+        const q = { item: it?.id, sofer: it ? "" : soferSlug, lang: langParam() };
+        for (const [k, v] of Object.entries(q)) if (v) u.searchParams.set(k, v);
+        canon.href = u.toString();
+      }
+      meta('meta[property="og:title"]')?.setAttribute("content", title);
+      if (desc) { meta('meta[name="description"]')?.setAttribute("content", desc); meta('meta[property="og:description"]')?.setAttribute("content", desc); }
+      // кабинет — личная страница: в поиск не попадает
+      meta('meta[name="robots"]', "content", { name: "robots", content: "index,follow" }).setAttribute("content", CENTRAL && owner && online ? "noindex,nofollow" : "index,follow");
     }
 
     function switchTab(tabName) {
@@ -945,6 +983,7 @@
       if (tabName === "api") renderApi();
       if (tabName === "requests") { renderRequests(); markSeen(); setTimeout(applyMode, 1500); }
       if (tabName !== "add" && editId) resetForm();
+      seo();
     }
     document.querySelectorAll(".nav-btn").forEach(btn => btn.addEventListener("click", () => { setUrl({}); switchTab(btn.dataset.tab); }));
     document.querySelectorAll("[data-go]").forEach(btn => btn.addEventListener("click", () => {
