@@ -28,6 +28,7 @@ function blank() {
     breakCount: 0,      // всего перерывов (с версии 1.0)
     health: { done: 0, ptr: {} }, // программа здоровья: завершённые занятия и позиция в каждой теме
     micro: {},          // { 'YYYY-MM-DD': число микропауз }
+    lettersDone: {},    // «Буква дня»: { <день>: время }
   };
 }
 
@@ -37,7 +38,7 @@ function upgrade(s) {
   out.health = { done: 0, ptr: {}, ...(s.health ?? {}) };
   out.health.ptr = { ...(out.health.ptr ?? {}) };
   for (const k of ['works']) if (!Array.isArray(out[k])) out[k] = [];
-  for (const k of ['breaks', 'days', 'studyDone', 'micro']) if (!out[k] || typeof out[k] !== 'object') out[k] = {};
+  for (const k of ['breaks', 'days', 'studyDone', 'micro', 'lettersDone']) if (!out[k] || typeof out[k] !== 'object') out[k] = {};
   return out;
 }
 

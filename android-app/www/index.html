@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#3B2A1A">
 <title>День софера</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
 <style>
 :root {
   --bg: #F6F1E7; --card: #FFFDF8; --ink: #2A2118; --muted: #7A6C5D; --line: #E4DACB;
@@ -174,6 +177,30 @@ table.kv td:last-child { text-align: end; font-weight: 600; padding-inline-start
 .ex-img { margin: 10px 0; background: #F6F1E7; border-radius: 12px; overflow: hidden; }
 .ex-img img { display: block; width: 100%; height: auto; }
 [dir=rtl] .br-top, [dir=rtl] nav.dnav { direction: rtl; }
+
+.seg { display: grid; grid-template-columns: 1fr 1fr; background: var(--line); border-radius: 12px; padding: 3px; gap: 3px; margin-bottom: 12px; }
+.seg button { border: 0; background: transparent; min-height: 38px; border-radius: 10px; font-size: 15px; }
+.seg button.on { background: var(--card); font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+.abc { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; margin-bottom: 12px; }
+.abc button { font-family: var(--he); font-size: 20px; min-height: 36px; min-width: 36px; padding: 0; }
+.abc button.on { background: var(--accent); color: #fff; border-color: transparent; }
+.card.letter { text-align: center; }
+.big-letter { font-family: var(--he); font-size: 96px; line-height: 1.1; color: var(--accent); }
+.card.letter h2 { font-size: 22px; margin: 4px 0 0; text-align: center; }
+.photos { display: grid; gap: 10px; margin-bottom: 6px; }
+.photos a { display: block; background: #fff; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.photos img { display: block; width: 100%; height: auto; min-height: 80px; }
+.photos a.broken { display: none; }
+.letter-line { display: flex; gap: 10px; align-items: center; margin: 10px 0 0; padding-top: 10px; border-top: 1px solid var(--line); cursor: pointer; }
+.mini-letter { font-family: var(--he); font-size: 30px; color: var(--accent); min-width: 36px; text-align: center; }
+.card.download, .card.dl-banner { border-color: var(--accent); }
+.dl-row { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+.qr { width: 132px; height: 132px; background: #fff; border-radius: 8px; padding: 4px; flex: none; }
+.qr svg { width: 100%; height: 100%; display: block; }
+a.btn { display: inline-block; text-decoration: none; border-radius: 10px; padding: 11px 16px; font-weight: 600; }
+a.btn.primary { background: var(--accent); color: #fff; }
+a.link { color: var(--accent); }
+.credit a { color: var(--accent); }
 </style>
 </head>
 <body>

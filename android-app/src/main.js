@@ -5,9 +5,11 @@ import { MICRO, sessionFor, THEMES, themeAhead, themeById } from './exercises.js
 import { DEFAULTS, exportText, importText, KINDS, load, newWork, nextStage, save, STAGES, stageOf } from './store.js';
 import { breakTimes, exactAlarms, listen, microTimes, native, nextBreak, permission, reschedule, setupChannels } from './notify.js';
 import { clean, dateOfDay, dayOn, daySlides, isStudyDay, loadPlan, loadSlides, loadUnit, prefetch, slice, slideSrc } from './study.js';
+import { letterDayOn, letterIndex, loadLetters } from './letters.js';
+import qrcode from 'qrcode-generator';
 import { dir, LANGS, lang, localItem, localTheme, safety, setLang, soferTip, stopText, t } from './i18n.js';
 
-const VERSION = '2.0.0';
+const VERSION = '2.1.0';
 let S = load();
 const $ = (sel, el = document) => el.querySelector(sel);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -15,6 +17,10 @@ let tab = 'day';
 let studyDay = null;
 let workFilter = 'active';
 let statPeriod = 'week';
+let studyMode = localStorage.getItem('sofer_day_mode') === 'letter' ? 'letter' : 'keset';
+let letterDay = null;
+const APK_URL = 'https://github.com/TeacherRG/Helper-soifer/releases/latest/download/sofer-day.apk';
+const RELEASES_URL = 'https://github.com/TeacherRG/Helper-soifer/releases/latest';
 const TABS = [['day', '☀️'], ['works', '✍️'], ['study', '📖'], ['stats', '📊'], ['settings', '⚙️']];
 
 // --- язык ------------------------------------------------------------------------------------
@@ -134,6 +140,7 @@ function viewDay() {
       <p class="he-date">${esc(jewishDate(iso))}</p>
     </section>
     <div id="warn"></div>
+    ${!native && !localStorage.getItem('sofer_day_dl_hide') ? `<section class="card dl-banner"><p>📲 ${esc(t('dl.banner'))}</p><div class="row"><button class="primary" data-act="dl-show">${esc(t('dl.apk'))}</button><button class="ghost" data-act="dl-hide">${esc(t('dl.hide'))}</button></div></section>` : ''}
     <section class="tiles">
       <div class="tile" style="--c:${STAGES[0].color}"><b>${ev.started}</b><span>${esc(t('day.t.started'))}</span></div>
       <div class="tile" style="--c:${STAGES[1].color}"><b>${ev.checked}</b><span>${esc(t('day.t.checked'))}</span></div>
@@ -199,6 +206,12 @@ async function fillDayAsync() {
     <div class="bar"><i style="width:${Math.round((100 * read) / plan.days.length)}%"></i></div>
     <p class="muted">${esc(t(ok ? 'study.readToday' : 'study.tap', { n: read }))}</p>`;
   prefetch(plan, n).catch(() => {});
+  const L = await loadLetters();
+  if (L && $('#study-sum')) {
+    const ln = letterDayOn(L);
+    const e = L.days[ln - 1];
+    $('#study-sum').insertAdjacentHTML('beforeend', `<p class="letter-line" data-letter="1"><span class="mini-letter" lang="he">${e.letter}</span><span>${(S.lettersDone[ln] ?? 0) > 0 ? '✅ ' : ''}${esc(t('let.ofDay'))}: <span class="he" lang="he">${esc(e.title)}</span></span></p>`);
+  }
 }
 
 // --- перерыв ---------------------------------------------------------------------------------
@@ -489,6 +502,39 @@ async function editWork(id) {
 
 // --- «Учёба» ---------------------------------------------------------------------------------
 async function viewStudy() {
+  const sw = `<div class="seg">${[['keset', t('study.tabKeset')], ['letter', t('study.tabLetter')]].map(([id, name]) => `<button class="${studyMode === id ? 'on' : ''}" data-mode="${id}">${esc(name)}</button>`).join('')}</div>`;
+  return sw + (studyMode === 'letter' ? await viewLetter() : await viewKeset());
+}
+async function viewLetter() {
+  const d = await loadLetters();
+  if (!d) return `<section class="card warn"><p>${esc(t('let.none'))}</p></section>`;
+  const todayN = letterDayOn(d);
+  const n = Math.min(Math.max(1, letterDay ?? todayN), d.count);
+  const e = d.days[n - 1];
+  const ok = (S.lettersDone[n] ?? 0) > 0;
+  const idx = letterIndex(d);
+  const [pg, ng] = dir() === 'rtl' ? ['›', '‹'] : ['‹', '›'];
+  const read = Object.values(S.lettersDone).filter((x) => x > 0).length;
+  return `
+    <nav class="dnav">
+      <button ${n <= 1 ? 'disabled' : ''} data-lday="${n - 1}" aria-label="${esc(t('study.prev'))}">${pg}</button>
+      <div><b>${esc(t('study.dayOf', { n, m: d.count }))}</b>${n === todayN ? `<small>${esc(t('let.today'))}</small>` : `<button class="link" data-lday="${todayN}">${esc(t('let.toToday'))}</button>`}</div>
+      <button ${n >= d.count ? 'disabled' : ''} data-lday="${n + 1}" aria-label="${esc(t('study.next'))}">${ng}</button>
+    </nav>
+    <div class="abc" dir="rtl">${idx.map((x) => `<button class="${x.letter === e.letter ? 'on' : ''}" data-lday="${x.day}" title="${esc(x.label)}">${x.letter}</button>`).join('')}</div>
+    <section class="card letter">
+      <div class="big-letter" lang="he">${e.letter}</div>
+      <p class="kicker center">${esc(e.label)}</p>
+      <h2 class="he" lang="he" dir="rtl">${esc(e.title)}</h2>
+    </section>
+    <div class="photos">${e.imgs.map((u) => `<a href="${esc(u)}" target="_blank" rel="noopener"><img src="${esc(u)}" loading="lazy" alt="${esc(e.title)}" onerror="this.closest('a').classList.add('broken')"></a>`).join('')}</div>
+    <p class="muted center">${esc(t('let.tapPhoto'))}</p>
+    <section class="card text he" lang="he" dir="rtl">${e.text.map((p) => `<p>${esc(p)}</p>`).join('')}</section>
+    <div class="row center"><button class="${ok ? '' : 'primary'} wide" data-lread="${n}">${esc(t(ok ? 'study.unmark' : 'study.mark'))}</button></div>
+    <p class="muted center">${esc(t('let.read', { n: read }))}</p>
+    <p class="credit">${esc(t('let.credit', { date: e.date }))} <a href="${esc(e.link)}" target="_blank" rel="noopener">${esc(t('let.open'))}</a> · <a href="${esc(d.source.url)}" target="_blank" rel="noopener">hebrewstam.blogspot.com</a></p>`;
+}
+async function viewKeset() {
   const plan = await loadPlan();
   if (!plan) return `<section class="card warn"><p>${esc(t('study.offlineLong'))}</p><button data-act="retry">${esc(t('retry'))}</button></section>`;
   const total = plan.days.length;
@@ -565,6 +611,7 @@ function viewStats() {
   for (let d = fromIso < S.firstDay ? S.firstDay : fromIso; d <= today(); d = addDays(d, 1)) planned += breakTimes(S, d).filter((x) => x <= Date.now()).length;
   const read = Object.values(S.studyDone).filter((x) => inRange(x, from, to)).length;
   const readAll = Object.values(S.studyDone).filter((x) => x > 0).length;
+  const lettersRead = Object.values(S.lettersDone).filter((x) => inRange(x, from, to)).length;
   // неделя по дням
   let week = '';
   if (statPeriod === 'week') {
@@ -623,17 +670,41 @@ function viewStats() {
       <table class="kv">
         <tr><td>${esc(t('st.readPeriod'))}</td><td>${read}</td></tr>
         <tr><td>${esc(t('st.readAll'))}</td><td>${readAll}</td></tr>
+        <tr><td>${esc(t('st.letters'))}</td><td>${lettersRead}</td></tr>
       </table>
     </section>
     <p class="credit">${esc(t('st.later'))}</p>`;
 }
 
 // --- «Настройки» -----------------------------------------------------------------------------
+function qrSvg(text) {
+  const q = qrcode(0, 'M');
+  q.addData(text);
+  q.make();
+  return q.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
+}
+function downloadCard() {
+  return `<section class="card download" id="download">
+    <h3>📲 ${esc(t('dl.title'))}</h3>
+    <p>${esc(t('dl.text'))}</p>
+    <div class="dl-row">
+      <div class="qr" aria-label="QR">${qrSvg(APK_URL)}</div>
+      <div>
+        <a class="btn primary" href="${APK_URL}">${esc(t('dl.apk'))}</a>
+        <p class="muted">${esc(t('dl.qr'))}</p>
+        <a class="link" href="${RELEASES_URL}" target="_blank" rel="noopener">${esc(t('dl.releases'))}</a>
+      </div>
+    </div>
+    <ol class="muted">${['dl.s1', 'dl.s2', 'dl.s3'].map((k) => `<li>${esc(t(k))}</li>`).join('')}</ol>
+    <p class="muted">${esc(t('dl.web'))}</p>
+  </section>`;
+}
 function viewSettings() {
   const s = S.settings;
   const sumBreaks = Object.values(S.breaks).flat().filter(isDone).length;
   const work = localTheme(THEMES[0]);
   return `
+    ${native ? '' : downloadCard()}
     <section class="card">
       <h3>${esc(t('set.lang'))}</h3>
       <select name="lang">
@@ -706,7 +777,7 @@ function onSettingChange(e) {
 
 // --- события ---------------------------------------------------------------------------------
 document.addEventListener('click', async (e) => {
-  const b = e.target.closest('button, [data-go], [data-edit]');
+  const b = e.target.closest('button, [data-letter], [data-go], [data-edit]');
   if (!b) return;
   const d = b.dataset;
   if (d.tab) return go(d.tab);
@@ -720,6 +791,31 @@ document.addEventListener('click', async (e) => {
   }
   if (d.advance) return advance(d.advance);
   if (d.edit) return editWork(d.edit);
+  if (d.mode) {
+    studyMode = d.mode;
+    localStorage.setItem('sofer_day_mode', studyMode);
+    return render();
+  }
+  if (d.lday) {
+    letterDay = Number(d.lday);
+    render();
+    return window.scrollTo(0, 0);
+  }
+  if (d.lread) {
+    const n = Number(d.lread);
+    const on = !((S.lettersDone[n] ?? 0) > 0);
+    S.lettersDone[n] = on ? Date.now() : -Date.now();
+    commit();
+    if (on) toast(t('study.readToast'));
+    return render();
+  }
+  if (d.letter) {
+    studyMode = 'letter';
+    localStorage.setItem('sofer_day_mode', studyMode);
+    letterDay = null;
+    e.stopPropagation();
+    return go('study');
+  }
   if (d.day) {
     studyDay = Number(d.day);
     return render();
@@ -813,6 +909,12 @@ document.addEventListener('click', async (e) => {
       await exactAlarms(true);
       return render();
     case 'retry': return render();
+    case 'dl-hide':
+      localStorage.setItem('sofer_day_dl_hide', '1');
+      return render();
+    case 'dl-show':
+      go('settings');
+      return $('#download')?.scrollIntoView();
     case 'export': {
       const text = exportText(S);
       try {
@@ -860,6 +962,7 @@ setInterval(() => {
 }, 30000);
 
 async function start() {
+  if (!native && 'serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
   if (!S.firstDay) {
     const dates = [today(), ...Object.keys(S.breaks), ...S.works.map((w) => w.stages?.started && todayISO(new Date(w.stages.started))).filter(Boolean)];
     S.firstDay = dates.sort()[0];
