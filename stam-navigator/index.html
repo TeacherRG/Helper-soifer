@@ -45,9 +45,17 @@
   .brand b { display: block; font-size: 17px; line-height: 1.2; }
   .brand small { color: #D9C9B2; font-size: 12px; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   h1 { font-size: inherit; margin: 0; font-weight: 700; }
-  .lang { margin-inline-start: auto; display: flex; gap: 2px; flex: none; }
-  .lang a { display: inline-grid; place-items: center; min-height: 36px; min-width: 36px; padding: 2px 8px; border-radius: 999px; font-size: 13px; text-decoration: none; color: #D9C9B2; }
-  .lang a[aria-pressed="true"] { background: #B4530F; color: #fff; }
+  /* язык — одна кнопка с меню (ссылки внутри видят и поисковики) */
+  .lang { margin-inline-start: auto; position: relative; flex: none; }
+  .lang > summary { list-style: none; cursor: pointer; min-height: 36px; display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 999px; border: 1px solid rgba(217,201,178,.45); color: #FBF3E4; font-size: 14px; font-weight: 600; user-select: none; }
+  .lang > summary::-webkit-details-marker { display: none; }
+  .lang > summary::after { content: "▾"; font-size: 11px; opacity: .8; }
+  .lang[open] > summary { background: rgba(255,255,255,.12); }
+  .lang .lmenu { position: absolute; inset-inline-end: 0; top: calc(100% + 6px); background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 8px 24px rgba(0,0,0,.18); padding: 6px; min-width: 150px; z-index: 40; display: flex; flex-direction: column; }
+  .lang .lmenu a { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border-radius: 8px; text-decoration: none; color: inherit; font-size: 15px; }
+  .lang .lmenu a:hover { background: var(--accent-soft); }
+  .lang .lmenu a.on { font-weight: 700; color: var(--accent); }
+  .lang .lmenu a.on::after { content: "✓"; }
   nav.sites { background: var(--card); border-bottom: 1px solid var(--line); }
   nav.sites .wrap { display: flex; gap: 6px; padding-top: 6px; padding-bottom: 6px; overflow-x: auto; }
   nav.sites a { white-space: nowrap; text-decoration: none; color: var(--muted); font-size: 14px; font-weight: 600; padding: 7px 12px; border-radius: 999px; }
@@ -189,11 +197,13 @@
       <span class="logo" aria-hidden="true">א</span>
       <span style="min-width:0"><h1 data-t="title">Навигатор по буквам סת״ם</h1><small data-t="tagline"></small></span>
     </a>
-    <div class="lang" role="group" aria-label="Язык / שפה / Language">
-      <a href="?lang=ru" hreflang="ru" lang="ru" data-lang="ru">Рус</a>
-      <a href="?lang=he" hreflang="he" lang="he" data-lang="he">עב</a>
-      <a href="?lang=en" hreflang="en" lang="en" data-lang="en">EN</a>
-    </div>
+    <details class="lang" id="langs"><summary aria-label="Язык / שפה / Language"><span aria-hidden="true">🌐</span><span id="langCur">Рус</span></summary>
+      <div class="lmenu">
+        <a href="?lang=ru" hreflang="ru" lang="ru" data-lang="ru">Русский</a>
+        <a href="?lang=he" hreflang="he" lang="he" data-lang="he">עברית</a>
+        <a href="?lang=en" hreflang="en" lang="en" data-lang="en">English</a>
+      </div>
+    </details>
   </div>
 </header>
 <!-- три страницы софера связаны между собой -->
@@ -278,6 +288,8 @@
 
 <script>
 "use strict";
+document.addEventListener('click', e => { if (!e.target.closest('#langs')) document.getElementById('langs').open = false; });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') document.getElementById('langs').open = false; });
 /* Навигатор по записям форума «פורום לנושאי סת"ם». Данные — data.json (собирает build_index.py). */
 
 const T = {
@@ -720,13 +732,15 @@ function setLang(l) {
   document.querySelectorAll('a.navl').forEach(x => { x.href = `${x.getAttribute('href').split('?')[0]}?lang=${l}`; });
   document.title = tr('title');
   document.querySelectorAll('[data-t]').forEach(el => { el.textContent = tr(el.dataset.t); });
-  document.querySelectorAll('[data-lang]').forEach(b => b.setAttribute('aria-pressed', b.dataset.lang === l ? 'true' : 'false'));
+  document.querySelectorAll('[data-lang]').forEach(b => { b.classList.toggle('on', b.dataset.lang === l); b.setAttribute('aria-current', b.dataset.lang === l ? 'true' : 'false'); });
+  $('langCur').textContent = { ru: 'Рус', he: 'עב', en: 'EN' }[l];
   $('q').placeholder = tr('search'); $('tq').placeholder = tr('topicFilter');
   if (D) { $('built').textContent = tr('built', D.built); update(true); }
 }
 
 document.querySelectorAll('[data-lang]').forEach(b => { b.onclick = (e) => {
   e.preventDefault();
+  $('langs').open = false;
   setLang(b.dataset.lang);
   const u = new URL(location.href); u.searchParams.set('lang', b.dataset.lang); history.replaceState(history.state, '', u);
 }; });

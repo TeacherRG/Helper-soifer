@@ -63,10 +63,17 @@
     .sites a { white-space: nowrap; text-decoration: none; color: var(--muted); font-size: 14px; font-weight: 600; padding: 7px 12px; border-radius: 999px; }
     .sites a.on { background: var(--soft); color: var(--ink); }
     .sites a:hover { color: var(--accent); }
-    .langs { margin-inline-start: auto; display: flex; gap: 2px; flex: none; }
-    .langs a { display: inline-grid; place-items: center; text-decoration: none; border: 1px solid transparent; }
-    .langs button, .langs a { min-height: 36px; min-width: 36px; padding: 2px 8px; border-radius: 999px; font-size: 13px; border-color: transparent; background: none; color: #D9C9B2; }
-    .langs button.on, .langs a.on { background: var(--accent); color: #fff; }
+    /* язык — одна кнопка с меню (ссылки внутри видят и поисковики) */
+    .langs { margin-inline-start: auto; position: relative; flex: none; }
+    .langs > summary { list-style: none; cursor: pointer; min-height: 36px; display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 999px; border: 1px solid rgba(217,201,178,.45); color: #FBF3E4; font-size: 14px; font-weight: 600; user-select: none; }
+    .langs > summary::-webkit-details-marker { display: none; }
+    .langs > summary::after { content: "▾"; font-size: 11px; opacity: .8; }
+    .langs[open] > summary { background: rgba(255,255,255,.12); }
+    .langs .lmenu { position: absolute; inset-inline-end: 0; top: calc(100% + 6px); background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 8px 24px rgba(0,0,0,.18); padding: 6px; min-width: 150px; z-index: 40; display: flex; flex-direction: column; }
+    .langs .lmenu a { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border-radius: 8px; text-decoration: none; color: inherit; font-size: 15px; }
+    .langs .lmenu a:hover { background: var(--soft); }
+    .langs .lmenu a.on { font-weight: 700; color: var(--accent); }
+    .langs .lmenu a.on::after { content: "✓"; }
     @media (max-width: 480px) { .brand small { display: none; } }
     /* в иврите подсказка на иврите рядом с ивритским словом не нужна */
     html[lang=he] label small.he, html[lang=he] dt .he, html[lang=he] .magia b .he { display: none; }
@@ -205,7 +212,7 @@
         <span class="logo" aria-hidden="true">ס</span>
         <span style="min-width:0"><b>Портал изделий СТаМ</b><small>Мезузы · тфилин · свитки — с паспортом и проверкой магиа</small></span>
       </a>
-      <span id="langs" class="langs" role="group" aria-label="Язык / שפה / Language" data-notr></span>
+      <details id="langs" class="langs" data-notr><summary aria-label="Язык / שפה / Language"><span aria-hidden="true">🌐</span><span id="langCur">Рус</span></summary><div class="lmenu" id="langMenu"></div></details>
       <button id="logoutBtn" class="small hidden">Выйти</button>
     </div>
   </header>
@@ -666,6 +673,7 @@
         else s.el.setAttribute(s.a, T(s.src));
       }
       document.querySelectorAll("#langs [data-lang]").forEach(b => { b.classList.toggle("on", b.dataset.lang === lang); b.setAttribute("aria-current", b.dataset.lang === lang ? "true" : "false"); });
+      if ($("langCur")) $("langCur").textContent = LANGS[lang];
     }
     function setLang(l) {
       if (!LANGS[l]) return;
@@ -1408,11 +1416,15 @@
     $("onboardingGoAdd").addEventListener("click", () => { onboardingModal.classList.add("hidden"); switchTab("add"); });
 
     // языки — ссылками (их видят поисковики), но переключаются без перезагрузки
-    $("langs").innerHTML = Object.entries(LANGS).map(([k, v]) => `<a href="?lang=${k}" hreflang="${k}" lang="${k}" data-lang="${k}">${v}</a>`).join("");
+    const LANG_NAMES = { ru: "Русский", he: "עברית", en: "English" };
+    $("langMenu").innerHTML = Object.keys(LANGS).map(k => `<a href="?lang=${k}" hreflang="${k}" lang="${k}" data-lang="${k}">${LANG_NAMES[k]}</a>`).join("");
+    document.addEventListener("click", e => { if (!e.target.closest("#langs")) $("langs").open = false; });
+    document.addEventListener("keydown", e => { if (e.key === "Escape") $("langs").open = false; });
     $("langs").addEventListener("click", e => {
       const b = e.target.closest("[data-lang]");
       if (!b) return;
       e.preventDefault();
+      $("langs").open = false;
       setLang(b.dataset.lang);
       const u = new URL(location.href);
       u.searchParams.set("lang", b.dataset.lang);
