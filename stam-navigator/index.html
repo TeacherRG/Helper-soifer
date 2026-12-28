@@ -35,7 +35,7 @@
   a { color: var(--accent); }
   button { font: inherit; color: inherit; cursor: pointer; }
   .wrap { max-width: 1180px; margin: 0 auto; padding: 0 14px; }
-  /* шапка и переходы между страницами — как на портале и в «Дне софера» */
+  /* шапка и переходы между страницами — как на портале и в «Кабинете софера» */
   :root { --head: #3B2A1A; --head-ink: #FBF3E4; }
   @media (prefers-color-scheme: dark) { :root { --head: #120D09; } }
   header.top { background: var(--head); color: var(--head-ink); position: sticky; top: 0; z-index: 30; }
@@ -269,7 +269,7 @@
   <p data-t="foot1"></p>
   <p data-t="foot2"></p>
   <p class="contact"><span data-t="contact"></span> <a href="mailto:kosherletter@gmail.com?subject=STaM%20navigator" dir="ltr">kosherletter@gmail.com</a></p>
-  <p class="copy"><bdi lang="he" dir="rtl">© יום סופר סת״ם 5787</bdi></p>
+  <p class="copy"><bdi lang="he" dir="rtl">© חדר הסופר 5787</bdi></p>
   <p id="built"></p>
 </footer>
 
@@ -297,7 +297,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') document.get
 
 const T = {
   ru: {
-    title: 'Навигатор по буквам סת"ם', navApp: '✍️ День софера', navPortal: '🏷 Портал изделий', navHere: 'Навигатор по буквам',
+    title: 'Навигатор по буквам סת"ם', navApp: '✍️ Кабинет софера', navPortal: '🏷 Портал изделий', navHere: 'Навигатор по буквам',
     tagline: 'Разборы сомнительных букв · форум р. Моше Вайнера', home: 'На главную — портал изделий',
     subtitle: 'Разборы сомнительных букв с форума р. Моше Вайнера (с разрешения автора):',
     loading: 'Загружаю записи форума…', loadError: 'Не удалось загрузить data.json. Обновите страницу.',
@@ -320,7 +320,7 @@ const T = {
     built: d => `Индекс собран ${d}.`,
   },
   he: {
-    title: 'מורה דרך לאותיות סת"ם', navApp: '✍️ יום סופר סת״ם', navPortal: '🏷 פורטל המוצרים', navHere: 'מורה דרך לאותיות',
+    title: 'מורה דרך לאותיות סת"ם', navApp: '✍️ חדר הסופר', navPortal: '🏷 פורטל המוצרים', navHere: 'מורה דרך לאותיות',
     tagline: 'שאלות בצורת האותיות · הפורום של הרב משה וינר', home: 'לדף הראשי — פורטל המוצרים',
     subtitle: 'שאלות בצורת האותיות מתוך הפורום של הרב משה וינר (ברשות המחבר):',
     loading: 'טוען את רשומות הפורום…', loadError: 'טעינת data.json נכשלה. רעננו את הדף.',
@@ -344,7 +344,7 @@ const T = {
   },
 };
 T.en = {
-  title: 'STaM letter navigator', navApp: "✍️ Sofer's Day", navPortal: '🏷 Items portal', navHere: 'Letter navigator',
+  title: 'STaM letter navigator', navApp: "✍️ Sofer's Studio", navPortal: '🏷 Items portal', navHere: 'Letter navigator',
   tagline: "Questionable letters · Rabbi Moshe Weiner's forum", home: 'Home — items portal',
   subtitle: "Rulings on questionable letters from Rabbi Moshe Weiner's forum (with the author's permission). Posts are in Hebrew:",
   loading: 'Loading forum posts…', loadError: 'Could not load data.json. Please reload the page.',
@@ -733,7 +733,7 @@ function setLang(l) {
   try { localStorage.setItem('stamnav-lang', l); } catch (e) { /* без хранилища тоже работает */ }
   document.documentElement.lang = l; document.documentElement.dir = l === 'he' ? 'rtl' : 'ltr';
   $('home').setAttribute('aria-label', tr('home'));
-  // на портал и в «День софера» — с тем же языком
+  // на портал и в «Кабинет софера» — с тем же языком
   $('home').href = `../?lang=${l}`;
   document.querySelectorAll('a.navl').forEach(x => { x.href = `${x.getAttribute('href').split('?')[0]}?lang=${l}`; });
   document.title = tr('title');

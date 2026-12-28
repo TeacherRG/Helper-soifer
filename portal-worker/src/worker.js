@@ -34,7 +34,7 @@ const MAX_REQUESTS_PER_IP_HOUR = 10;
 const PHOTO_RE = /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/;
 const ID_RE = /^[A-Za-z0-9_\-]{1,64}$/;
 const SLUG_RE = /^[a-z0-9][a-z0-9\-]{1,39}$/;
-// Общая база почерков: снимки настроечных мезуз из приложения «День софера». Сами снимки — в R2 (KTAV),
+// Общая база почерков: снимки настроечных мезуз из приложения «Кабинет софера». Сами снимки — в R2 (KTAV),
 // в D1 — только ктав, размер и время. Имён, телефонов и ключей при снимке нет.
 export const KTAVS = ["ari", "beit-yosef", "chabad", "velish"];
 const MAX_KTAV_PHOTO = 6_000_000;     // байт JPEG

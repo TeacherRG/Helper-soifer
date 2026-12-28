@@ -1,4 +1,4 @@
-// «День софера» — приложение для телефона: программа здоровья (пять тематических занятий по кругу),
+// «Кабинет софера» — приложение для телефона: программа здоровья (пять тематических занятий по кругу),
 // учёт работ (начал → проверено → отдано → продано), учёба «Кесет а-Софер» и статистика. Языки: ru / he / en.
 import { addDays, at, hebrewParts, yearDate, civilDate, clock, hm, isCholHamoed, isErev, jewishDate, restReason, setCalendar, setDateLang, shortDate, todayISO, toMin, weekdayShort } from './dates.js';
 import { candles, CITIES, cityById } from './zmanim.js';
@@ -20,7 +20,7 @@ import { attention, clockMs, dropWorkSessions, durText, endSession, isRunning, i
 import { byLevel, findingText } from './checktext.js';
 import { checkHelp, dir, LANGS, lang, localItem, localTheme, safety, setLang, soferTip, stopText, t } from './i18n.js';
 
-const VERSION = '2.24.0';
+const VERSION = '2.25.0';
 // номер релиза на GitHub (общий с программой для компьютера) — подставляется при сборке из файла VERSION
 const RELEASE = typeof __RELEASE__ !== 'undefined' ? __RELEASE__ : '';
 const REPO = 'TeacherRG/Helper-soifer';
@@ -53,7 +53,7 @@ const URL_LANG = (() => {
     return '';
   }
 })();
-const HE_TITLE = 'יום סופר סת״ם'; // в шапке, шрифтом СТаМ (Stam Ashkenaz CLM, www/fonts/)
+const HE_TITLE = 'חדר הסופר'; // в шапке, шрифтом СТаМ (Stam Ashkenaz CLM, www/fonts/)
 const APK_URL = 'https://github.com/TeacherRG/Helper-soifer/releases/latest/download/sofer-day.apk';
 const NAVIGATOR_URL = 'https://teacherrg.github.io/Helper-soifer/stam/'; // поиск разборов по букве и виду дефекта
 const RELEASES_URL = 'https://github.com/TeacherRG/Helper-soifer/releases/latest';
@@ -518,7 +518,7 @@ function dayPortalCard() {
     ${portal.err ? `<p class="warn-t">${esc(t(portal.err === 'key' ? 'pt.errKey' : 'pt.errNet'))}</p>` : `<p class="muted small">${esc(t('pt.dayHelp'))}</p>`}
     <div class="row">
       ${storeLink() ? `<a class="btn primary" href="${esc(storeLink())}" ${ext()}>${esc(t('pt.store'))}</a>` : ''}
-      <a class="btn" href="${esc(portalLink())}" ${ext()}>${esc(t('pt.cab'))}</a>
+      ${d ? `<button data-act="portal-req">${esc(t('pt.reqBtn'))}${d.requests.length ? ` (${newRequests(d.requests).length || d.requests.length})` : ''}</button>` : ''}
     </div>
     ${portalAttention()}
   </section>`;
@@ -541,7 +541,7 @@ async function portalRequests() {
   markRequestsSeen(reqs);
   await dialog(`<h3>🏷 ${esc(t('pt.requests'))}</h3>
     ${reqs.length ? `<ul class="preq">${reqs.slice(0, 30).map((r) => `<li class="${fresh.has(r.id) ? 'new' : ''}"><b>${esc(r.buyer_name)}</b> · ${contactHtml(r.contact)}<small>${esc(shortDate(Date.parse(r.created_at) || Date.now()))} · ${esc(t('pt.reqItem', { title: r.item_title }))}</small>${r.comment ? `<q>${esc(r.comment)}</q>` : ''}</li>`).join('')}</ul>` : `<p class="muted">${esc(t('pt.reqNone'))}</p>`}
-    <div class="row end"><a class="btn" href="${esc(portalLink({ tab: 'requests' }))}" ${ext()}>${esc(t('pt.cabinet'))}</a><button value="ok" class="primary">${esc(t('close'))}</button></div>`);
+    <div class="row end"><button value="ok" class="primary">${esc(t('close'))}</button></div>`);
   render();
 }
 function portalSettingsCard() {
@@ -563,9 +563,9 @@ function portalSettingsCard() {
     ${state}
     ${d?.sofer?.page ? `<p class="muted small">${esc(t('pt.myPage'))}</p><p class="plink"><a href="${esc(d.sofer.page)}" ${ext()}>${esc(d.sofer.page)}</a> <button class="small" data-copy="${esc(d.sofer.page)}">${esc(t('pt.copy'))}</button></p>` : ''}
     <div class="row">
-      ${d?.sofer ? `<a class="btn primary" href="${esc(storeLink())}" ${ext()}>${esc(t('pt.store'))}</a><a class="btn" href="${esc(portalLink())}" ${ext()}>${esc(t('pt.cab'))}</a><button data-act="portal-req">${esc(t('pt.requests'))}${d.requests.length ? ` (${d.requests.length})` : ''}</button>` : ''}
+      ${d?.sofer ? `<a class="btn primary" href="${esc(storeLink())}" ${ext()}>${esc(t('pt.store'))}</a><button data-act="portal-req">${esc(t('pt.requests'))}${d.requests.length ? ` (${d.requests.length})` : ''}</button>` : ''}
       <button class="ghost" data-act="portal-disconnect">${esc(t('pt.disconnect'))}</button>
-    </div>${links}
+    </div>${d?.sofer ? `<p class="muted small">${esc(t('pt.webManage'))} <a href="${esc(portalLink())}" ${ext()}>${esc(t('pt.cab'))}</a></p>` : ''}${links}
   </section>`;
 }
 async function portalApplyDialog() {
@@ -1136,7 +1136,7 @@ function viewWorks() {
   }
   const filters = [['active', t('w.notSold')], ...STAGES.map((s) => [s.id, t(`stage.${s.id}`)]), ['all', t('w.all')]];
   const seg = `<div class="seg">${[['list', t('w.modeList')], ['cal', t('w.modeCal')]].map(([id, name]) => `<button class="${workMode === id ? 'on' : ''}" data-wmode="${id}">${esc(name)}</button>`).join('')}</div>`;
-  const tools = `<div class="row"><button data-act="scan">${esc(t('qr.scan'))}</button><button class="ghost" data-act="qr-sheet">${esc(t('qr.sheet'))}</button><button data-act="chk-open">${esc(t('fc.open'))}</button>${portalKey() ? `<a class="btn" href="${esc(portalLink())}" ${ext()}>${esc(t('pt.cab'))}</a>${storeLink() ? `<a class="btn" href="${esc(storeLink())}" ${ext()}>${esc(t('pt.store'))}</a>` : ''}` : `<a class="btn" href="${esc(portalLink())}" ${ext()}>🏪 ${esc(t('pt.title'))}</a>`}</div>`;
+  const tools = `<div class="row"><button data-act="scan">${esc(t('qr.scan'))}</button><button class="ghost" data-act="qr-sheet">${esc(t('qr.sheet'))}</button><button data-act="chk-open">${esc(t('fc.open'))}</button>${storeLink() ? `<a class="btn" href="${esc(storeLink())}" ${ext()}>${esc(t('pt.store'))}</a>` : portalKey() ? '' : `<a class="btn" href="${esc(portalLink())}" ${ext()}>🏪 ${esc(t('pt.title'))}</a>`}</div>`;
   if (workMode === 'cal') return seg + tools + viewCalendar();
   return seg + tools + `
     <input type="search" id="wsearch" class="search" placeholder="${esc(t('w.search'))}" value="${esc(workQuery)}" autocomplete="off">
@@ -2133,7 +2133,7 @@ function viewProject() {
       <p><a href="${site}?lang=${lang()}" target="_blank" rel="noopener">${esc(p.link)} ↗</a></p></section>
     <section class="card author"><h3>✍️ ${esc(p.authorTitle)}</h3>${p.author.map((x) => `<p>${esc(x)}</p>`).join('')}<p class="motto">${esc(p.motto)}</p></section>
     <section class="card"><h3>✉️ ${esc(p.contactTitle)}</h3><p>${esc(p.contact)}</p><p><a class="mail" href="mailto:${CONTACT}?subject=${encodeURIComponent(t('app.title') + ' ' + VERSION)}" dir="ltr">${CONTACT}</a></p></section>
-    <p class="credit"><bdi lang="he" dir="rtl">© יום סופר סת״ם 5787</bdi></p>
+    <p class="credit"><bdi lang="he" dir="rtl">© חדר הסופר 5787</bdi></p>
     <div class="row center"><button data-act="help">❓ ${esc(t('help.title'))}</button><button data-act="about">ℹ️ ${esc(t('about.title'))}</button></div>`;
 }
 function viewAbout() {
@@ -2148,7 +2148,7 @@ function viewAbout() {
     <section class="card" id="terms"><h3>📜 ${esc(t('terms.title'))}</h3><p><b>${esc(t('terms.offer'))}</b> ${placesText()}</p><ul>${t('terms.items').split('|').map((x) => `<li>${esc(x)}</li>`).join('')}</ul></section>
     <section class="card"><h3>🔒 ${esc(t('about.privacy'))}</h3><p>${esc(a.privacy)}</p></section>
     <section class="card warn"><p>${esc(a.disclaimer)}</p></section>
-    <p class="credit"><a href="https://github.com/${REPO}" target="_blank" rel="noopener">github.com/${REPO}</a> · <a href="https://teacherrg.github.io/Helper-soifer/" target="_blank" rel="noopener">teacherrg.github.io/Helper-soifer</a><br><bdi lang="he" dir="rtl">© יום סופר סת״ם 5787</bdi></p>`;
+    <p class="credit"><a href="https://github.com/${REPO}" target="_blank" rel="noopener">github.com/${REPO}</a> · <a href="https://teacherrg.github.io/Helper-soifer/" target="_blank" rel="noopener">teacherrg.github.io/Helper-soifer</a><br><bdi lang="he" dir="rtl">© חדר הסופר 5787</bdi></p>`;
 }
 const verNum = (v) => String(v).replace(/^v/, '').split('.').map((x) => parseInt(x, 10) || 0);
 const newer = (a, b) => {

@@ -1,11 +1,11 @@
 {
-  "name": "День софера · יום סופר סת״ם · Sofer's Day",
+  "name": "Кабинет софера · חדר הסופר · Sofer's Studio",
   "id": "./",
   "description": "Приложение для софера СТаМ: сессии письма, учёба, заказы, проверка мезузы по фото.",
   "lang": "ru",
   "dir": "auto",
   "categories": ["lifestyle", "education", "productivity"],
-  "short_name": "День софера",
+  "short_name": "Кабинет софера",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

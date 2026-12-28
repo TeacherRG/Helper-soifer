@@ -56,7 +56,7 @@ CREATE TABLE IF NOT EXISTS applications (
 CREATE INDEX IF NOT EXISTS applications_by_status ON applications(status, created_ts DESC);
 CREATE INDEX IF NOT EXISTS applications_by_ip ON applications(ip_hash, created_ts);
 
--- Общая база почерков: снимки настроечных мезуз из приложения «День софера» (сами файлы — в R2, привязка KTAV).
+-- Общая база почерков: снимки настроечных мезуз из приложения «Кабинет софера» (сами файлы — в R2, привязка KTAV).
 -- Без имён и контактов: ктав, метка набора (случайная, одна на установку приложения), номер мезузы в наборе.
 CREATE TABLE IF NOT EXISTS ktav_photos (
   id         INTEGER PRIMARY KEY AUTOINCREMENT,

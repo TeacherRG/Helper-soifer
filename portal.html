@@ -17,7 +17,7 @@
   <link rel="alternate" hreflang="x-default" href="https://teacherrg.github.io/Helper-soifer/" />
   <link rel="canonical" href="https://teacherrg.github.io/Helper-soifer/" id="canonical" />
   <meta property="og:type" content="website" />
-  <meta property="og:site_name" content="Соферские страницы — יום סופר סת״ם" />
+  <meta property="og:site_name" content="Соферские страницы — חדר הסופר" />
   <meta property="og:title" content="Портал изделий СТаМ — мезузы, тфилин, свитки с паспортом" />
   <meta property="og:description" content="Изделия соферов с паспортом работы и проверкой магиа. Заявка — напрямую соферу." />
   <meta property="og:url" content="https://teacherrg.github.io/Helper-soifer/" />
@@ -27,7 +27,7 @@
   <meta property="og:locale:alternate" content="en_US" />
   <meta name="twitter:card" content="summary" />
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"Портал изделий СТаМ","alternateName":"פורטל מוצרי סת״ם","url":"https://teacherrg.github.io/Helper-soifer/","inLanguage":["ru","he","en"]}</script>
-  <!-- Стили вшиты в страницу: портал работает и без интернета. Оформление — как у «Дня софера»: PORTAL_DESIGN.md -->
+  <!-- Стили вшиты в страницу: портал работает и без интернета. Оформление — как у «Кабинета софера»: PORTAL_DESIGN.md -->
   <style>
     :root {
       --bg: #F4EEE4; --card: #FFFDF8; --ink: #2B2118; --muted: #7A6A5A; --line: #E4D8C6; --head: #3B2A1A; --head-ink: #FBF3E4;
@@ -222,13 +222,13 @@
   <!-- три страницы софера связаны между собой -->
   <nav class="sites" aria-label="Страницы софера"><div class="wrap">
     <a class="on" href="?" id="navPortal">🏷 Портал изделий</a>
-    <a href="app/" id="navApp">✍️ День софера</a>
+    <a href="app/" id="navApp">✍️ Кабинет софера</a>
     <a href="stam/" id="navStam"><span class="he">א</span> Навигатор по буквам</a>
   </div></nav>
 
   <main class="wrap">
     <p id="modeNote" class="note hidden"></p>
-    <p id="previewNote" class="note hidden">🏪 <span>Это ваша витрина — так её видят покупатели.</span> <a class="btn small" href="?" data-sofer="">🗂 Мой кабинет</a></p>
+    <p id="previewNote" class="note hidden">🏪 <span>Это ваша витрина — так её видят покупатели.</span> <a class="btn small" href="?" data-sofer="">⚙️ Управление витриной</a></p>
 
     <!-- витрина: что это за место и как купить -->
     <section id="hero" class="card hero hidden">
@@ -242,7 +242,7 @@
 
     <!-- кабинет софера -->
     <section id="dash" class="card dash hidden">
-      <p class="kicker">Кабинет софера</p>
+      <p class="kicker">Управление витриной</p>
       <h2 id="dashTitle" class="dash-title"></h2>
       <div class="tiles">
         <button class="tile" data-go="catalog" data-status="all"><b id="nAll">0</b><span>изделий</span></button>
@@ -258,12 +258,12 @@
       </div>
       <div class="mypage">
         <a class="btn primary" id="viewPage" href="#">🏪 Моя витрина</a>
-        <a class="btn" id="workLink" href="app/">✍️ Открыть «День софера»</a>
+        <a class="btn" id="workLink" href="app/">✍️ Открыть «Кабинет софера»</a>
         <button id="onboardingBtn">Быстрый старт</button>
       </div>
     </section>
 
-    <nav id="tabs" class="tabs hidden" aria-label="Разделы кабинета">
+    <nav id="tabs" class="tabs hidden" aria-label="Разделы управления витриной">
       <button data-tab="catalog" class="nav-btn on">Изделия</button>
       <button data-tab="requests" class="nav-btn">Заявки <span class="badge-n hidden" id="reqBadge"></span></button>
       <button data-tab="add" class="nav-btn">＋ Добавить</button>
@@ -327,7 +327,7 @@
     <!-- 5. ПОДКЛЮЧЕНИЕ -->
     <section id="tab-api" class="tab-panel card hidden">
       <h2 style="font-size:20px">Подключение</h2>
-      <p class="muted small" style="margin-bottom:10px">Изделия попадают сюда тремя путями: с этой страницы («Добавить»), из приложения «День софера» (страница работы → «Портал») и из программы-помощника на компьютере.</p>
+      <p class="muted small" style="margin-bottom:10px">Изделия попадают сюда тремя путями: с этой страницы («Добавить»), из приложения «Кабинет софера» (страница работы → «Портал») и из программы-помощника на компьютере.</p>
       <p id="apiStatus" class="small" style="font-weight:600"></p>
       <p style="margin:12px 0"><button id="exportJsonBtn" class="small">⬇ Скачать копию (JSON)</button></p>
       <details><summary>Для программиста: формат обмена</summary>
@@ -343,9 +343,9 @@
   </main>
 
   <footer>
-    <span class="sitelinks"><a href="?">Портал изделий</a> · <a href="app/" id="footApp">День софера</a> · <a href="stam/" id="footStam">Навигатор по буквам</a> · </span><a href="#" data-terms>Политика использования</a>
+    <span class="sitelinks"><a href="?">Портал изделий</a> · <a href="app/" id="footApp">Кабинет софера</a> · <a href="stam/" id="footStam">Навигатор по буквам</a> · </span><a href="#" data-terms>Политика использования</a>
     <p class="contact">Сделано софером для соферов. Замечания и пожелания: <a href="mailto:kosherletter@gmail.com?subject=Sofer%20portal" dir="ltr">kosherletter@gmail.com</a></p>
-    <p class="copy" data-notr><bdi lang="he" dir="rtl">© יום סופר סת״ם 5787</bdi></p>
+    <p class="copy" data-notr><bdi lang="he" dir="rtl">© חדר הסופר 5787</bdi></p>
   </footer>
 
   <!-- Заявка покупателя -->
@@ -369,8 +369,8 @@
     <div id="onboardingSteps" class="steps-list" style="display:grid;gap:8px">
       <label><input type="checkbox" data-step="step1" class="onboarding-check" /><span><b>1. Добавьте первое изделие</b> — с фото, пергаментом, чернилами и статусом проверки.</span></label>
       <label><input type="checkbox" data-step="step2" class="onboarding-check" /><span><b>2. Посмотрите паспорт глазами покупателя</b> — откройте карточку и проверьте кнопку заявки.</span></label>
-      <label><input type="checkbox" data-step="step3" class="onboarding-check" /><span><b>3. Поделитесь своей страницей</b> — ссылка в кабинете, её можно отправить покупателю.</span></label>
-      <label><input type="checkbox" data-step="step4" class="onboarding-check" /><span><b>4. Следите за заявками</b> — новые видны в кабинете и в приложении «День софера».</span></label>
+      <label><input type="checkbox" data-step="step3" class="onboarding-check" /><span><b>3. Поделитесь своей страницей</b> — ссылка в управлении витриной, её можно отправить покупателю.</span></label>
+      <label><input type="checkbox" data-step="step4" class="onboarding-check" /><span><b>4. Следите за заявками</b> — новые видны в управлении витриной и в приложении «Кабинет софера».</span></label>
     </div>
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
       <span id="onboardingProgress" class="muted small">Выполнено: 0 из 4</span>
@@ -382,18 +382,18 @@
   <div id="termsModal" class="modal hidden"><div style="max-width:560px">
     <div class="h"><h3 style="font-size:20px">Политика использования</h3>
       <button class="x" data-close="termsModal" aria-label="Закрыть">&times;</button></div>
-    <p class="note">🎁 <b>Первые 50 соферов, зарегистрировавшихся на портале, получают приложение «День софера» и портал изделий бесплатно.</b> <b class="places"></b></p>
+    <p class="note">🎁 <b>Первые 50 соферов, зарегистрировавшихся на портале, получают приложение «Кабинет софера» и портал изделий бесплатно.</b> <b class="places"></b></p>
     <p class="applyRow"><button class="primary" data-apply>Стать софером портала</button></p>
     <p class="kicker">Возможности</p>
     <ul style="margin:0;padding-inline-start:20px;display:grid;gap:4px">
       <li><b>Покупателю:</b> каталог изделий, паспорт каждого (софер, пергамент, чернила, проверка), заявка соферу.</li>
       <li><b>Соферу:</b> своя страница для покупателей, публикация и правка изделий, статусы, заявки покупателей.</li>
-      <li><b>«День софера»:</b> учёт работ с фото и сроками, рабочие сессии, перерывы и упражнения, учёба, проверка по фото; работа публикуется на портал одной кнопкой.</li>
+      <li><b>«Кабинет софера»:</b> учёт работ с фото и сроками, рабочие сессии, перерывы и упражнения, учёба, проверка по фото; работа публикуется на портал одной кнопкой.</li>
       <li><b>Навигатор по буквам:</b> разборы сомнительных букв по букве и виду дефекта.</li>
     </ul>
     <p class="kicker">Условия</p>
     <ul style="margin:0;padding-inline-start:20px;display:grid;gap:4px">
-      <li>Первые 50 соферов, зарегистрировавшихся на портале, получают приложение «День софера» и портал изделий бесплатно.</li>
+      <li>Первые 50 соферов, зарегистрировавшихся на портале, получают приложение «Кабинет софера» и портал изделий бесплатно.</li>
       <li>Чтобы зарегистрироваться, софер оставляет заявку («Стать софером портала»). Администратор одобряет её и присылает личную ссылку для входа. Ссылку и ключ никому не передают: по ним публикуют от имени софера.</li>
       <li>На портале видно только то, что софер опубликовал сам; снять изделие можно в любой момент.</li>
       <li>Оплата на портале не проводится. Покупатель оставляет заявку, о цене и передаче договаривается с софером напрямую.</li>
@@ -440,10 +440,10 @@
       "Мезузы · тфилин · свитки — с паспортом и проверкой магиа": ["מזוזות · תפילין · ספרים — עם תעודה והגהה", "Mezuzot · tefillin · scrolls — with a certificate and a magiah check"],
       "Выйти": ["יציאה", "Log out"],
       "🏷 Портал изделий": ["🏷 פורטל המוצרים", "🏷 Items portal"],
-      "✍️ День софера": ["✍️ יום הסופר", "✍️ Sofer’s Day"],
+      "✍️ Кабинет софера": ["✍️ חדר הסופר", "✍️ Sofer’s Studio"],
       "Навигатор по буквам": ["מורה דרך לאותיות", "Letters navigator"],
       "Портал изделий": ["פורטל המוצרים", "Items portal"],
-      "День софера": ["יום הסופר", "Sofer’s Day"],
+      "Кабинет софера": ["חדר הסופר", "Sofer’s Studio"],
       "🖥 Открыть программу софера": ["🖥 לפתוח את תוכנת הסופר", "🖥 Open the sofer’s program"],
       "🖥 Программа софера": ["🖥 תוכנת הסופר", "🖥 Sofer’s program"],
       "Программа софера": ["תוכנת הסופר", "Sofer’s program"],
@@ -465,7 +465,7 @@
       "Чтобы зарегистрироваться, софер оставляет заявку («Стать софером портала»). Администратор одобряет её и присылает личную ссылку для входа. Ссылку и ключ никому не передают: по ним публикуют от имени софера.": ["כדי להירשם, הסופר משאיר בקשה (״להצטרף כסופר״). מנהל הפורטל מאשר אותה ושולח קישור אישי לכניסה. אין למסור את הקישור והמפתח לאיש: בעזרתם מפרסמים בשם הסופר.", "To register, a sofer leaves an application (“Become a portal sofer”). The administrator approves it and sends a personal login link. The link and the key must not be shared: they let others publish in the sofer’s name."],
       "Политика использования": ["מדיניות שימוש", "Terms of use"],
       "Сделано софером для соферов. Замечания и пожелания:": ["נעשה על ידי סופר — בשביל סופרים. הערות ובקשות:", "Made by a sofer, for sofrim. Comments and wishes:"],
-      "Кабинет софера": ["האזור האישי של הסופר", "Sofer’s dashboard"],
+      "Управление витриной": ["ניהול חלון הראווה", "Storefront manager"],
       "изделий": ["מוצרים", "items"],
       "готово к продаже": ["מוכנים למכירה", "ready for sale"],
       "на проверке": ["בהגהה", "being checked"],
@@ -476,12 +476,12 @@
       "Поделиться": ["לשתף", "Share"],
       "🏪 Моя витрина": ["🏪 חלון הראווה שלי", "🏪 My storefront"],
       "Это ваша витрина — так её видят покупатели.": ["זה חלון הראווה שלכם — כך הקונים רואים אותו.", "This is your storefront — buyers see it like this."],
-      "🗂 Мой кабинет": ["🗂 האזור האישי", "🗂 My dashboard"],
+      "⚙️ Управление витриной": ["⚙️ ניהול חלון הראווה", "⚙️ Storefront manager"],
       "софер": ["הסופר", "sofer"],
       "мезузы, тфилин и свитки": ["מזוזות, תפילין וספרים", "mezuzot, tefillin and scrolls"],
       "{title}: паспорт изделия — пергамент, чернила, проверка магиа. Заявка соферу напрямую.": ["{title}: תעודת המוצר — קלף, דיו, הגהה. פנייה ישירה לסופר.", "{title}: item certificate — parchment, ink, magiah check. Contact the sofer directly."],
       "Изделия софера {name}: у каждого паспорт — пергамент, чернила и проверка магиа. Заявка соферу напрямую.": ["המוצרים של הסופר {name}: לכל אחד תעודה — קלף, דיו והגהה. פנייה ישירה לסופר.", "Items by sofer {name}: each with a certificate — parchment, ink and magiah check. Contact the sofer directly."],
-      "✍️ Открыть «День софера»": ["✍️ לפתוח את ״יום הסופר״", "✍️ Open “Sofer’s Day”"],
+      "✍️ Открыть «Кабинет софера»": ["✍️ לפתוח את ״חדר הסופר״", "✍️ Open “Sofer’s Studio”"],
       "Быстрый старт": ["התחלה מהירה", "Quick start"],
       "Изделия": ["מוצרים", "Items"],
       "Заявки": ["פניות", "Requests"],
@@ -511,7 +511,7 @@
       "до 1 МБ, необязательно": ["עד 1MB, לא חובה", "up to 1 MB, optional"],
       "Опубликовать изделие": ["לפרסם את המוצר", "Publish the item"],
       "Сохранить изменения": ["לשמור שינויים", "Save changes"],
-      "Изделия попадают сюда тремя путями: с этой страницы («Добавить»), из приложения «День софера» (страница работы → «Портал») и из программы-помощника на компьютере.": ["מוצרים מגיעים לכאן בשלוש דרכים: מהדף הזה (״להוסיף״), מהאפליקציה ״יום הסופר״ (דף העבודה ← ״פורטל״) ומתוכנת העזר במחשב.", "Items get here in three ways: from this page (“Add”), from the “Sofer’s Day” app (work page → “Portal”) and from the helper program on a computer."],
+      "Изделия попадают сюда тремя путями: с этой страницы («Добавить»), из приложения «Кабинет софера» (страница работы → «Портал») и из программы-помощника на компьютере.": ["מוצרים מגיעים לכאן בשלוש דרכים: מהדף הזה (״להוסיף״), מהאפליקציה ״חדר הסופר״ (דף העבודה ← ״פורטל״) ומתוכנת העזר במחשב.", "Items get here in three ways: from this page (“Add”), from the “Sofer’s Studio” app (work page → “Portal”) and from the helper program on a computer."],
       "⬇ Скачать копию (JSON)": ["⬇ להוריד עותק (JSON)", "⬇ Download a copy (JSON)"],
       "Для программиста: формат обмена": ["למתכנת: פורמט הנתונים", "For developers: exchange format"],
       "— изделия (всех соферов,": ["— מוצרים (של כל הסופרים,", "— items (of all sofrim,"],
@@ -524,16 +524,16 @@
       "Отправить заявку": ["לשלוח פנייה", "Send the request"],
       "Для софера": ["לסופר", "For the sofer"],
       "На портал уходят только карточки, которые вы сами опубликовали. Рабочий архив, заметки и черновики остаются у вас.": ["לפורטל נשלחים רק הכרטיסים שפרסמת בעצמך. ארכיון העבודה, ההערות והטיוטות נשארים אצלך.", "Only the cards you publish yourself go to the portal. Your working archive, notes and drafts stay with you."],
-      "🎁 Первые 50 соферов, зарегистрировавшихся на портале, получают приложение «День софера» и портал изделий бесплатно.": ["🎁 50 הסופרים הראשונים שיירשמו בפורטל מקבלים את האפליקציה ״יום הסופר״ ואת פורטל המוצרים בחינם.", "🎁 The first 50 sofrim who register on the portal get the “Sofer’s Day” app and the items portal free of charge."],
-      "Первые 50 соферов, зарегистрировавшихся на портале, получают приложение «День софера» и портал изделий бесплатно.": ["50 הסופרים הראשונים שיירשמו בפורטל מקבלים את האפליקציה ״יום הסופר״ ואת פורטל המוצרים בחינם.", "The first 50 sofrim who register on the portal get the “Sofer’s Day” app and the items portal free of charge."],
+      "🎁 Первые 50 соферов, зарегистрировавшихся на портале, получают приложение «Кабинет софера» и портал изделий бесплатно.": ["🎁 50 הסופרים הראשונים שיירשמו בפורטל מקבלים את האפליקציה ״חדר הסופר״ ואת פורטל המוצרים בחינם.", "🎁 The first 50 sofrim who register on the portal get the “Sofer’s Studio” app and the items portal free of charge."],
+      "Первые 50 соферов, зарегистрировавшихся на портале, получают приложение «Кабинет софера» и портал изделий бесплатно.": ["50 הסופרים הראשונים שיירשמו בפורטל מקבלים את האפליקציה ״חדר הסופר״ ואת פורטל המוצרים בחינם.", "The first 50 sofrim who register on the portal get the “Sofer’s Studio” app and the items portal free of charge."],
       "1. Добавьте первое изделие": ["1. הוסיפו מוצר ראשון", "1. Add your first item"],
       "— с фото, пергаментом, чернилами и статусом проверки.": ["— עם תמונה, קלף, דיו וסטטוס ההגהה.", "— with a photo, parchment, ink and the check status."],
       "2. Посмотрите паспорт глазами покупателя": ["2. הביטו בתעודה בעיני הקונה", "2. Look at the certificate as a buyer would"],
       "— откройте карточку и проверьте кнопку заявки.": ["— פתחו את הכרטיס ובדקו את כפתור הפנייה.", "— open the card and try the request button."],
       "3. Поделитесь своей страницей": ["3. שתפו את הדף שלכם", "3. Share your page"],
-      "— ссылка в кабинете, её можно отправить покупателю.": ["— הקישור באזור האישי, אפשר לשלוח אותו לקונה.", "— the link is in the dashboard; send it to a buyer."],
+      "— ссылка в управлении витриной, её можно отправить покупателю.": ["— הקישור בניהול חלון הראווה, אפשר לשלוח אותו לקונה.", "— the link is in the storefront manager; send it to a buyer."],
       "4. Следите за заявками": ["4. עקבו אחר הפניות", "4. Keep an eye on requests"],
-      "— новые видны в кабинете и в приложении «День софера».": ["— החדשות נראות באזור האישי ובאפליקציה ״יום הסופר״.", "— new ones show in the dashboard and in the “Sofer’s Day” app."],
+      "— новые видны в управлении витриной и в приложении «Кабинет софера».": ["— החדשות נראות בניהול חלון הראווה ובאפליקציה ״חדר הסופר״.", "— new ones show in the storefront manager and in the “Sofer’s Studio” app."],
       "Выполнено: {n} из 4": ["בוצעו: {n} מתוך 4", "Done: {n} of 4"],
       "Выполнено: 0 из 4": ["בוצעו: 0 מתוך 4", "Done: 0 of 4"],
       "Добавить изделие": ["להוסיף מוצר", "Add an item"],
@@ -542,7 +542,7 @@
       "каталог изделий, паспорт каждого (софер, пергамент, чернила, проверка), заявка соферу.": ["קטלוג מוצרים, תעודה לכל מוצר (סופר, קלף, דיו, הגהה), פנייה לסופר.", "a catalogue of items, a certificate for each (sofer, parchment, ink, check), a request to the sofer."],
       "Соферу:": ["לסופר:", "For sofrim:"],
       "своя страница для покупателей, публикация и правка изделий, статусы, заявки покупателей.": ["דף אישי לקונים, פרסום ועריכת מוצרים, סטטוסים, פניות קונים.", "your own page for buyers, publishing and editing items, statuses, buyers’ requests."],
-      "«День софера»:": ["״יום הסופר״:", "“Sofer’s Day”:"],
+      "«Кабинет софера»:": ["״חדר הסופר״:", "“Sofer’s Studio”:"],
       "учёт работ с фото и сроками, рабочие сессии, перерывы и упражнения, учёба, проверка по фото; работа публикуется на портал одной кнопкой.": ["מעקב עבודות עם תמונות ומועדים, זמני כתיבה, הפסקות ותרגילים, לימוד, בדיקה לפי תמונה; עבודה מתפרסמת בפורטל בלחיצה אחת.", "tracking works with photos and due dates, writing sessions, breaks and exercises, study, photo checking; a work is published on the portal with one button."],
       "Навигатор по буквам:": ["מורה דרך לאותיות:", "Letters navigator:"],
       "разборы сомнительных букв по букве и виду дефекта.": ["דיונים באותיות מסופקות לפי אות וסוג הפגם.", "discussions of doubtful letters by letter and kind of defect."],
@@ -552,7 +552,7 @@
       "Имя и контакт из заявки видит только софер, которому она адресована.": ["את השם ופרטי הקשר שבפנייה רואה רק הסופר שאליו היא נשלחה.", "The name and contact in a request are seen only by the sofer it is addressed to."],
       "Сведения об изделии и его проверке даёт софер. Кашрут изделия определяет магиа или рав.": ["את פרטי המוצר וההגהה מוסר הסופר. את כשרות המוצר קובע מגיה או רב.", "Information about the item and its check comes from the sofer. The kashrut of the item is decided by a magiah or a rav."],
       "Страницы софера": ["דפי הסופר", "Sofer’s pages"],
-      "Разделы кабинета": ["חלקי האזור האישי", "Dashboard sections"],
+      "Разделы управления витриной": ["חלקי ניהול חלון הראווה", "Storefront manager sections"],
       "Поиск: мезуза, тфилин, софер…": ["חיפוש: מזוזה, תפילין, סופר…", "Search: mezuzah, tefillin, sofer…"],
       "Поиск по изделиям": ["חיפוש במוצרים", "Search items"],
       "Софер": ["סופר", "Sofer"],
@@ -842,7 +842,7 @@
       window.__toastTimer = setTimeout(() => el.classList.add("hidden"), 3200);
     }
 
-    // --- связь страниц софера: портал ↔ «День софера» ↔ навигатор по буквам -------------------
+    // --- связь страниц софера: портал ↔ «Кабинет софера» ↔ навигатор по буквам -------------------
     const SITE = "https://teacherrg.github.io/Helper-soifer/";
     (function siteLinks() {
       if (CENTRAL) return;                       // на общем портале ссылки относительные: app/ и stam/
@@ -861,7 +861,7 @@
     const stBadge = s => `<span class="st ${STATUS_RU[s] ? s : "magia"}">${stLabel(s)}</span>`;
     // буква-заглушка вместо фото: по виду изделия
     const letterOf = i => { const s = `${i.type} ${i.title}`.toLowerCase(); return /мезуз|מזוז|mezuz/.test(s) ? "מ" : /тфил|תפיל|tefil/.test(s) ? "ת" : /мегил|מגיל|megil/.test(s) ? "א" : "ס"; };
-    // Стандартные слова из «Дня софера» (вид, размер, «Проверил:») — на языке покупателя; остальное как написал софер
+    // Стандартные слова из «Кабинета софера» (вид, размер, «Проверил:») — на языке покупателя; остальное как написал софер
     const VOCAB = [
       ["Сефер Тора", "ספר תורה", "Sefer Torah"], ["Мезуза", "מזוזה", "Mezuzah"], ["Тфилин", "תפילין", "Tefillin"],
       ["Мегила", "מגילה", "Megillah"], ["Другое", "אחר", "Other"], ["рош", "של ראש", "shel rosh"], ["яд", "של יד", "shel yad"],
@@ -967,7 +967,7 @@
       const name = soferSlug ? soferName(soferSlug) : "";
       const site = T("Портал изделий СТаМ");
       let title = T(TITLE_RU), desc = "";
-      if (CENTRAL && owner && online) title = `${T("Кабинет софера")} · ${site}`;
+      if (CENTRAL && owner && online) title = `${T("Управление витриной")} · ${site}`;
       else if (it) {
         title = `${trw(it.title)}${it.sofer_name || name ? ` — ${T("софер")} ${it.sofer_name || name}` : ""} · ${site}`;
         desc = T("{title}: паспорт изделия — пергамент, чернила, проверка магиа. Заявка соферу напрямую.", { title: trw(it.title) });

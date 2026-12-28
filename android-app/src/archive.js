@@ -18,7 +18,7 @@ export async function buildArchive(state) {
   const files = {
     'data.json': strToU8(exportText(state)),
     'photos.json': strToU8(JSON.stringify({ format: FORMAT, v: 1, created: Date.now(), photos: meta })),
-    'README.txt': strToU8('Архив приложения «День софера». Восстановление: Настройки → «Восстановить из архива».\nphotos/ — фотографии работ (JPEG).\n'),
+    'README.txt': strToU8('Архив приложения «Кабинет софера». Восстановление: Настройки → «Восстановить из архива».\nphotos/ — фотографии работ (JPEG).\n'),
   };
   for (const p of photos) files[`photos/${p.id}.jpg`] = [new Uint8Array(await p.blob.arrayBuffer()), { level: 0 }]; // JPEG уже сжат
   return { bytes: zipSync(files, { level: 6 }), photos: photos.length };

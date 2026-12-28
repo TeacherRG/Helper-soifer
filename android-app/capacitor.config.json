@@ -1,6 +1,6 @@
 {
   "appId": "org.helpersoifer.day",
-  "appName": "День софера",
+  "appName": "Кабинет софера",
   "webDir": "www",
   "plugins": {
     "LocalNotifications": {

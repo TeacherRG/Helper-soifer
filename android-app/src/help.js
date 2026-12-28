@@ -31,7 +31,7 @@ export const HELP = {
       ]],
     ],
     faq: [
-      ['Не приходят напоминания', 'Проверьте, что уведомления для «Дня софера» разрешены. На Android 12+ включите «Будильники и напоминания» (кнопка появится на главном экране). Если телефон «экономит батарею», добавьте приложение в исключения: Настройки телефона → Приложения → День софера → Батарея → Без ограничений.'],
+      ['Не приходят напоминания', 'Проверьте, что уведомления для «Кабинета софера» разрешены. На Android 12+ включите «Будильники и напоминания» (кнопка появится на главном экране). Если телефон «экономит батарею», добавьте приложение в исключения: Настройки телефона → Приложения → Кабинет софера → Батарея → Без ограничений.'],
       ['Где хранятся мои данные?', 'Только на этом телефоне (в веб-версии — в этом браузере). Ничего не отправляется в интернет. Поэтому раз в несколько недель сохраняйте архив.'],
       ['Как перенести всё на новый телефон?', 'Настройки → «Архив и данные» → «Сохранить архив»: получится ZIP-файл. Отправьте его себе (почта, WhatsApp, Google Drive), на новом телефоне установите приложение и нажмите «Восстановить из архива».'],
       ['Как обновить приложение?', 'Настройки → «О программе» → «Проверить обновления». Если есть новая версия — скачайте APK и установите поверх старой: данные сохранятся. Веб-версия обновляется сама.'],
@@ -42,16 +42,16 @@ export const HELP = {
       ['Как работают напоминания о проверке мезуз?', 'Когда мезуза отдана заказчику, через 3,5 года от выдачи (или последней проверки) приходит напоминание — за неделю и в сам день. Каждый Элуль, 1-го и 15-го, приложение напоминает предложить проверку всем заказчикам мезуз и тфилин (обычай Хабада), а в календаре работ появляется список «Элуль». На странице работы: «Проверено у заказчика» и «Написать заказчику» — готовый текст для WhatsApp. Срок меняется в паспорте: для тфилин, общественных мезуз или «не напоминать».'],
     ],
     project: {
-      intro: '«День софера» — часть проекта «Помощник софера»: набора бесплатных инструментов для соферов СТаМ. Всё работает на трёх языках — русском, иврите и английском.',
+      intro: '«Кабинет софера» — часть проекта «Помощник софера»: набора бесплатных инструментов для соферов СТаМ. Всё работает на трёх языках — русском, иврите и английском.',
       parts: [
-        ['✍️ День софера', 'это приложение: рабочие сессии, перерывы для здоровья, работы и заказы, проверка мезузы по фото, ежедневная учёба.'],
+        ['✍️ Кабинет софера', 'это приложение: рабочие сессии, перерывы для здоровья, работы и заказы, проверка мезузы по фото, ежедневная учёба.'],
         ['🏷 Портал изделий', 'витрина готовых мезуз, тфилин и свитков с паспортом работы; покупатель оставляет заявку соферу напрямую.'],
         ['א Навигатор по буквам', 'поиск разборов сомнительных букв на форуме р. Моше Вайнера: буква, часть буквы, вид дефекта.'],
         ['🖥 Помощник софера на компьютере', 'проверка амуда и мезузы по фото, эталон тикуна, своя база почерка.'],
       ],
       authorTitle: 'Автор',
       author: [
-        '«День софера» создал софер Реувен Гринберг — софер СТаМ с многолетним стажем.',
+        '«Кабинет софера» создал софер Реувен Гринберг — софер СТаМ с многолетним стажем.',
         'Сдал экзамены на софера и на магиа у рава Моше Вайнера. Учился в онлайн-махоне — ешиве «Вешинантам» (ושננתם), где также получил сертификаты софера и прошёл обучение магиа.',
         'Написал много мезуз и тфилин, писал свитки Торы, проверял и исправлял Торы — большой опыт во всех областях СТаМ. Приложение выросло из его ежедневной работы за столом софера.',
       ],
@@ -61,7 +61,7 @@ export const HELP = {
       contact: 'Если есть замечания, пожелания или нашли ошибку — пишите:',
     },
     about: {
-      what: '«День софера» — помощник для соферов СТаМ: перерывы и упражнения для глаз, шеи, спины и рук; учёт работ с фото, сроками и QR-кодами; ежедневная учёба. Часть проекта «Помощник софера».',
+      what: '«Кабинет софера» — помощник для соферов СТаМ: перерывы и упражнения для глаз, шеи, спины и рук; учёт работ с фото, сроками и QR-кодами; ежедневная учёба. Часть проекта «Помощник софера».',
       sources: [
         'Шрифт СТаМ в шапке — Stam Ashkenaz CLM (Йорам Гнат, проект Culmus, GPL-2 с исключением для шрифтов).',
         'Учёба — «Кесет а-Софер», план и тексты из проекта «Нифлаот».',
@@ -104,7 +104,7 @@ export const HELP = {
       ]],
     ],
     faq: [
-      ['התזכורות לא מגיעות', 'ודא שההתראות של ״יום הסופר״ מותרות. באנדרואיד 12 ומעלה הפעל ״שעונים מעוררים ותזכורות״ (הכפתור יופיע במסך הראשי). אם הטלפון ״חוסך סוללה״, הוסף את האפליקציה לחריגים: הגדרות הטלפון ← אפליקציות ← יום הסופר ← סוללה ← ללא הגבלה.'],
+      ['התזכורות לא מגיעות', 'ודא שההתראות של ״חדר הסופר״ מותרות. באנדרואיד 12 ומעלה הפעל ״שעונים מעוררים ותזכורות״ (הכפתור יופיע במסך הראשי). אם הטלפון ״חוסך סוללה״, הוסף את האפליקציה לחריגים: הגדרות הטלפון ← אפליקציות ← חדר הסופר ← סוללה ← ללא הגבלה.'],
       ['איפה נשמרים הנתונים שלי?', 'רק בטלפון הזה (בגרסת האינטרנט — בדפדפן הזה). שום דבר לא נשלח לאינטרנט. לכן שמור ארכיון פעם בכמה שבועות.'],
       ['איך מעבירים הכול לטלפון חדש?', 'הגדרות ← ״ארכיון ונתונים״ ← ״שמור ארכיון״: נוצר קובץ ZIP. שלח אותו לעצמך (מייל, וואטסאפ, Google Drive), התקן את האפליקציה בטלפון החדש ולחץ ״שחזור מארכיון״.'],
       ['איך מעדכנים את האפליקציה?', 'הגדרות ← ״אודות״ ← ״בדוק עדכונים״. אם יש גרסה חדשה — הורד את ה־APK והתקן מעל הישנה: הנתונים יישמרו. גרסת האינטרנט מתעדכנת לבד.'],
@@ -115,16 +115,16 @@ export const HELP = {
       ['איך פועלות התזכורות לבדיקת מזוזות?', 'כשמזוזה נמסרה ללקוח, אחרי 3.5 שנים מהמסירה (או מהבדיקה האחרונה) מגיעה תזכורת — שבוע לפני וביום עצמו. בכל אלול, בא׳ ובט״ו, האפליקציה מזכירה להציע בדיקה לכל לקוחות המזוזות והתפילין (מנהג חב״ד), ובלוח העבודות מופיעה רשימת ״אלול״. בדף העבודה: ״נבדק אצל הלקוח״ ו״כתוב ללקוח״ — טקסט מוכן לוואטסאפ. את המועד משנים בכרטיס העבודה: לתפילין, למזוזות ציבוריות או ״לא להזכיר״.'],
     ],
     project: {
-      intro: '״יום סופר סת״ם״ הוא חלק מהפרויקט ״עוזר הסופר״: אוסף כלים חינמיים לסופרי סת״ם. הכול עובד בשלוש שפות — רוסית, עברית ואנגלית.',
+      intro: '״חדר הסופר״ הוא חלק מהפרויקט ״עוזר הסופר״: אוסף כלים חינמיים לסופרי סת״ם. הכול עובד בשלוש שפות — רוסית, עברית ואנגלית.',
       parts: [
-        ['✍️ יום סופר סת״ם', 'האפליקציה הזאת: זמני כתיבה, הפסקות לבריאות, עבודות והזמנות, בדיקת מזוזה בתמונה, לימוד יומי.'],
+        ['✍️ חדר הסופר', 'האפליקציה הזאת: זמני כתיבה, הפסקות לבריאות, עבודות והזמנות, בדיקת מזוזה בתמונה, לימוד יומי.'],
         ['🏷 פורטל המוצרים', 'חלון ראווה של מזוזות, תפילין וספרים מוכנים עם כרטיס העבודה; הקונה פונה ישירות לסופר.'],
         ['א מורה דרך לאותיות', 'חיפוש שאלות בצורת האותיות בפורום של הרב משה וינר: אות, חלק האות, סוג הבעיה.'],
         ['🖥 עוזר הסופר במחשב', 'בדיקת עמוד ומזוזה בתמונה, תיקון לדוגמה, מאגר כתב אישי.'],
       ],
       authorTitle: 'המחבר',
       author: [
-        'את ״יום סופר סת״ם״ יצר הסופר ראובן גרינברג — סופר סת״ם בעל ותק של שנים רבות.',
+        'את ״חדר הסופר״ יצר הסופר ראובן גרינברג — סופר סת״ם בעל ותק של שנים רבות.',
         'עבר מבחני סופר ומגיה אצל הרב משה וינר. למד במכון־ישיבה המקוון ״ושננתם״, ושם גם קיבל תעודות סופר ולמד הגהה.',
         'כתב מזוזות ותפילין רבים, כתב ספרי תורה, בדק ותיקן ספרי תורה — ניסיון רב בכל תחומי הסת״ם. האפליקציה צמחה מתוך עבודתו היומיומית ליד שולחן הסופר.',
       ],
@@ -134,7 +134,7 @@ export const HELP = {
       contact: 'יש הערות, בקשות או מצאתם טעות — כתבו:',
     },
     about: {
-      what: '״יום הסופר״ — עוזר לסופרי סת״ם: הפסקות ותרגילים לעיניים, לצוואר, לגב ולידיים; מעקב עבודות עם תמונות, מועדים וקודי QR; לימוד יומי. חלק מפרויקט ״עוזר הסופר״.',
+      what: '״חדר הסופר״ — עוזר לסופרי סת״ם: הפסקות ותרגילים לעיניים, לצוואר, לגב ולידיים; מעקב עבודות עם תמונות, מועדים וקודי QR; לימוד יומי. חלק מפרויקט ״עוזר הסופר״.',
       sources: [
         'גופן הסת״ם בכותרת — Stam Ashkenaz CLM (יורם גנת, פרויקט Culmus, GPL-2 עם חריגה לגופנים).',
         'הלימוד — ״קסת הסופר״, התכנית והטקסטים מפרויקט ״נפלאות״.',
@@ -177,7 +177,7 @@ export const HELP = {
       ]],
     ],
     faq: [
-      ['Reminders don’t arrive', 'Make sure notifications for Sofer’s Day are allowed. On Android 12+ turn on “Alarms & reminders” (a button appears on the home screen). If the phone is “saving battery”, exempt the app: phone Settings → Apps → Sofer’s Day → Battery → Unrestricted.'],
+      ['Reminders don’t arrive', 'Make sure notifications for Sofer’s Studio are allowed. On Android 12+ turn on “Alarms & reminders” (a button appears on the home screen). If the phone is “saving battery”, exempt the app: phone Settings → Apps → Sofer’s Studio → Battery → Unrestricted.'],
       ['Where is my data stored?', 'Only on this phone (in the web version — in this browser). Nothing is sent online. So save an archive every few weeks.'],
       ['How do I move everything to a new phone?', 'Settings → “Archive & data” → “Save archive”: you get a ZIP file. Send it to yourself (email, WhatsApp, Google Drive), install the app on the new phone and tap “Restore from archive”.'],
       ['How do I update the app?', 'Settings → “About” → “Check for updates”. If there is a new version, download the APK and install it over the old one: your data stays. The web version updates itself.'],
@@ -188,16 +188,16 @@ export const HELP = {
       ['How do mezuzah check reminders work?', 'Once a mezuzah is handed to a client, 3.5 years after handover (or the last check) you get a reminder — a week before and on the day. Every Elul, on the 1st and 15th, the app reminds you to offer a check to all mezuzah and tefillin clients (Chabad custom), and an “Elul” list appears in the works calendar. On the work page: “Checked at the client” and “Message the client” — ready text for WhatsApp. Change the interval in the passport: for tefillin, public mezuzot or “don’t remind”.'],
     ],
     project: {
-      intro: 'Sofer’s Day is part of the Sofer’s Helper project — a set of free tools for STaM scribes. Everything works in three languages: Russian, Hebrew and English.',
+      intro: 'Sofer’s Studio is part of the Sofer’s Helper project — a set of free tools for STaM scribes. Everything works in three languages: Russian, Hebrew and English.',
       parts: [
-        ['✍️ Sofer’s Day', 'this app: writing sessions, health breaks, works and orders, mezuzah photo check, daily study.'],
+        ['✍️ Sofer’s Studio', 'this app: writing sessions, health breaks, works and orders, mezuzah photo check, daily study.'],
         ['🏷 Items portal', 'a showcase of finished mezuzot, tefillin and scrolls with a work certificate; buyers contact the sofer directly.'],
         ['א Letter navigator', 'search of rulings on questionable letters from Rabbi Moshe Weiner’s forum: letter, part of the letter, kind of defect.'],
         ['🖥 Sofer’s Helper for the computer', 'amud and mezuzah photo check, the tikkun reference, your own handwriting base.'],
       ],
       authorTitle: 'Author',
       author: [
-        'Sofer’s Day was created by Reuven Grinberg — a STaM sofer with many years of experience.',
+        'Sofer’s Studio was created by Reuven Grinberg — a STaM sofer with many years of experience.',
         'He passed the sofer and magiah exams with Rabbi Moshe Weiner, and studied at Veshinantam (ושננתם), an online machon and yeshiva, where he also received sofer certificates and trained as a magiah.',
         'He has written many mezuzot and tefillin, written Sifrei Torah, and checked and repaired Torah scrolls — broad experience in every area of STaM. The app grew out of his daily work at the sofer’s desk.',
       ],
@@ -207,7 +207,7 @@ export const HELP = {
       contact: 'Comments, wishes or found a mistake? Write to:',
     },
     about: {
-      what: 'Sofer’s Day is a helper for STaM scribes: breaks and exercises for the eyes, neck, back and hands; tracking works with photos, due dates and QR codes; daily study. Part of the Helper-soifer project.',
+      what: 'Sofer’s Studio is a helper for STaM scribes: breaks and exercises for the eyes, neck, back and hands; tracking works with photos, due dates and QR codes; daily study. Part of the Helper-soifer project.',
       sources: [
         'STaM font in the header — Stam Ashkenaz CLM (Yoram Gnat, Culmus project, GPL-2 with font exception).',
         'Study — Keset HaSofer, plan and texts from the Niflaot project.',
