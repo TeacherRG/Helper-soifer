@@ -39,6 +39,7 @@ function blank() {
     lettersDone: {},    // «Буква дня»: { <день>: время }
     program: {},        // своя программа упражнений: порядок тем и пунктов, выключенные, длина занятия
     checklist: {},      // чек-лист перед письмом: { off: [id…], custom: [{ id, text }] }
+    onboarded: 0,       // первый запуск пройден (время); 0 — показать знакомство
   };
 }
 
@@ -49,6 +50,7 @@ function upgrade(s) {
   out.health.ptr = { ...(out.health.ptr ?? {}) };
   for (const k of ['works']) if (!Array.isArray(out[k])) out[k] = [];
   out.works = out.works.filter((w) => w && typeof w === 'object').map(upgradeWork);
+  if (s.onboarded === undefined) out.onboarded = 1; // данные из прежних версий — знакомство не показываем
   for (const k of ['breaks', 'days', 'studyDone', 'micro', 'lettersDone', 'program', 'checklist']) if (!out[k] || typeof out[k] !== 'object') out[k] = {};
   return out;
 }

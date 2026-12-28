@@ -11,9 +11,14 @@ import { breakTimes, dayEnd, exactAlarms, listen, microTimes, native, nextBreak,
 import { clean, dateOfDay, dayOn, daySlides, isStudyDay, loadPlan, loadSlides, loadUnit, prefetch, slice, slideSrc } from './study.js';
 import { letterDayOn, letterIndex, loadLetters } from './letters.js';
 import qrcode from 'qrcode-generator';
+import { HELP } from './help.js';
 import { dir, LANGS, lang, localItem, localTheme, safety, setLang, soferTip, stopText, t } from './i18n.js';
 
-const VERSION = '2.6.0';
+const VERSION = '2.7.0';
+// номер релиза на GitHub (общий с программой для компьютера) — подставляется при сборке из файла VERSION
+const RELEASE = typeof __RELEASE__ !== 'undefined' ? __RELEASE__ : '';
+const REPO = 'TeacherRG/Helper-soifer';
+let setPage = null; // подстраница настроек: 'help' | 'about'
 let S = load();
 const $ = (sel, el = document) => el.querySelector(sel);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -69,7 +74,7 @@ function applyLang() {
   document.documentElement.lang = lang();
   document.documentElement.dir = dir();
   document.title = t('app.title');
-  $('header.top').innerHTML = `<h1>${esc(t('app.title'))}</h1>${lang() === 'he' ? '' : '<span class="he">יום הסופר</span>'}`;
+  $('header.top').innerHTML = `<h1>${esc(t('app.title'))}</h1>${lang() === 'he' ? '' : '<span class="he">יום הסופר</span>'}<button class="hdr-help" data-act="help" aria-label="${esc(t('help.title'))}">?</button>`;
   $('nav.tabs').innerHTML = TABS.map(([id, ic]) => `<button data-tab="${id}" class="${tab === id ? 'on' : ''}"><span>${ic}</span>${esc(t(`tab.${id}`))}</button>`).join('');
   setupChannels(t).catch(() => {});
 }
@@ -151,6 +156,11 @@ function render() {
     viewStudy().then((h) => tab === 'study' && (main.innerHTML = h));
   } else if (tab === 'stats') main.innerHTML = viewStats();
   else {
+    if (setPage === 'help') return void (main.innerHTML = viewHelp());
+    if (setPage === 'about') {
+      main.innerHTML = viewAbout();
+      return void checkUpdate(false);
+    }
     main.innerHTML = viewSettings();
     photoCount().then((n) => n && $('#photos-note') && ($('#photos-note').textContent = t('set.photosNote', { n })));
   }
@@ -307,6 +317,7 @@ function viewDay() {
     </section>
     <div id="warn"></div>
     ${erevStrip(iso)}
+    ${native && localStorage.getItem('sofer_day_upd') ? `<section class="dl-strip"><span>🔄 ${esc(t('about.newVer', { v: localStorage.getItem('sofer_day_upd') }))}</span><button class="primary small" data-act="about">${esc(t('about.open'))}</button></section>` : ''}
     ${!native && !localStorage.getItem('sofer_day_dl_hide') ? `<section class="dl-strip"><span>📲 ${esc(t('dl.short'))}</span><button class="primary small" data-act="dl-show">${esc(t('dl.get'))}</button><button class="ghost small" data-act="dl-hide" aria-label="${esc(t('dl.hide'))}">✕</button></section>` : ''}
     ${archiveDue() ? `<section class="dl-strip warn"><span>💾 ${esc(S.lastArchive ? t('day.archiveOld', { n: Math.floor((Date.now() - S.lastArchive) / 864e5) }) : t('day.archiveNone'))}</span><button class="primary small" data-act="archive">${esc(t('day.archiveBtn'))}</button></section>` : ''}
     <section class="tiles">
@@ -1260,6 +1271,156 @@ async function programReset() {
   render();
   toast(t('saved'));
 }
+// --- помощь и «О программе» ------------------------------------------------------------------
+function openPage(name) {
+  setPage = name;
+  if (tab !== 'settings') go('settings');
+  else render();
+  window.scrollTo(0, 0);
+}
+const H = () => HELP[lang()] ?? HELP.ru;
+function viewHelp() {
+  const h = H();
+  return `
+    <button class="ghost back" data-act="page-back">${dir() === 'rtl' ? '→' : '←'} ${esc(t('set.title'))}</button>
+    <h2 class="page-h">❓ ${esc(t('help.title'))}</h2>
+    <section class="card"><h3>${esc(t('help.screens'))}</h3>
+      ${h.tabs.map(([title, lines], i) => `<details class="hlp" ${i ? '' : 'open'}><summary>${esc(title)}</summary><ul>${lines.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></details>`).join('')}
+    </section>
+    <section class="card"><h3>${esc(t('help.faq'))}</h3>
+      ${h.faq.map(([q, a]) => `<details class="hlp"><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('')}
+    </section>
+    <div class="row center"><button data-act="onb-again">🧭 ${esc(t('onb.again'))}</button><button data-act="about">ℹ️ ${esc(t('about.title'))}</button></div>`;
+}
+function viewAbout() {
+  const a = H().about;
+  return `
+    <button class="ghost back" data-act="page-back">${dir() === 'rtl' ? '→' : '←'} ${esc(t('set.title'))}</button>
+    <section class="card about-h"><img src="icons/icon-192.png" alt="" width="72" height="72" onerror="this.remove()"><div><h2>${esc(t('app.title'))}</h2><p class="muted">${esc(t('about.version', { v: VERSION, r: RELEASE || '—' }))}</p></div></section>
+    <section class="card"><p>${esc(a.what)}</p></section>
+    <section class="card" id="upd"><h3>🔄 ${esc(t('about.updates'))}</h3><p class="muted" id="upd-msg">${esc(t(native ? 'about.updNative' : 'about.updWeb'))}</p>
+      <div class="row"><button class="primary" data-act="update">${esc(t('about.check'))}</button></div></section>
+    <section class="card"><h3>📚 ${esc(t('about.sources'))}</h3><ul>${a.sources.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></section>
+    <section class="card"><h3>🔒 ${esc(t('about.privacy'))}</h3><p>${esc(a.privacy)}</p></section>
+    <section class="card warn"><p>${esc(a.disclaimer)}</p></section>
+    <p class="credit"><a href="https://github.com/${REPO}" target="_blank" rel="noopener">github.com/${REPO}</a> · <a href="https://teacherrg.github.io/Helper-soifer/" target="_blank" rel="noopener">teacherrg.github.io/Helper-soifer</a></p>`;
+}
+const verNum = (v) => String(v).replace(/^v/, '').split('.').map((x) => parseInt(x, 10) || 0);
+const newer = (a, b) => {
+  const x = verNum(a), y = verNum(b);
+  for (let i = 0; i < 3; i++) if ((x[i] ?? 0) !== (y[i] ?? 0)) return (x[i] ?? 0) > (y[i] ?? 0);
+  return false;
+};
+/** последний релиз на GitHub; manual — по кнопке (показывает и «уже последняя») */
+async function checkUpdate(manual) {
+  const box = $('#upd-msg');
+  const last = Number(localStorage.getItem('sofer_day_upd_at') || 0);
+  if (!manual && Date.now() - last < 6 * 3600e3 && !localStorage.getItem('sofer_day_upd')) return;
+  if (box && manual) box.textContent = t('about.checking');
+  try {
+    const r = await fetch(`https://api.github.com/repos/${REPO}/releases/latest`, { headers: { Accept: 'application/vnd.github+json' } });
+    if (!r.ok) throw new Error(String(r.status));
+    const j = await r.json();
+    const tag = String(j.tag_name || '').replace(/^v/, '');
+    localStorage.setItem('sofer_day_upd_at', String(Date.now()));
+    localStorage.setItem('sofer_day_upd', RELEASE && newer(tag, RELEASE) ? tag : '');
+    const b = $('#upd-msg');
+    if (!b) return;
+    if (RELEASE && newer(tag, RELEASE)) {
+      b.innerHTML = `<b>${esc(t('about.newVer', { v: tag }))}</b> ${esc(t(native ? 'about.newNative' : 'about.newWeb'))}`;
+      if (native) b.insertAdjacentHTML('afterend', `<div class="row"><a class="btn primary" href="https://github.com/${REPO}/releases/latest/download/sofer-day.apk" target="_blank" rel="noopener">⬇️ ${esc(t('about.download'))}</a></div>`);
+    } else b.textContent = t('about.latest', { v: RELEASE || tag });
+  } catch {
+    const b = $('#upd-msg');
+    if (b && manual) b.textContent = t('about.offline');
+  }
+}
+
+// --- первый запуск ---------------------------------------------------------------------------
+let onb = null;
+function openOnboarding() {
+  onb = { step: 0 };
+  let el = $('#onb');
+  if (!el) {
+    document.body.insertAdjacentHTML('beforeend', '<div id="onb"></div>');
+    el = $('#onb');
+  }
+  el.hidden = false;
+  drawOnb();
+}
+const ONB_STEPS = 5;
+function drawOnb() {
+  const s = S.settings;
+  const st = onb.step;
+  const opt = (name, v, label, cur) => `<label class="opt ${cur === v ? 'on' : ''}"><input type="radio" name="${name}" value="${v}" ${cur === v ? 'checked' : ''}>${label}</label>`;
+  let body = '';
+  if (st === 0)
+    body = `<div class="onb-hero">✍️</div><h2>${esc(t('onb.hello'))}</h2><p>${esc(t('onb.helloText'))}</p>
+      <h4>${esc(t('set.lang'))}</h4><div class="opts">${opt('lang', '', esc(t('set.langAuto')), s.lang || '')}${Object.entries(LANGS).map(([id, l]) => opt('lang', id, esc(l.name), s.lang)).join('')}</div>`;
+  else if (st === 1)
+    body = `<div class="onb-hero">🕯</div><h2>${esc(t('onb.where'))}</h2><p>${esc(t('onb.whereText'))}</p>
+      <div class="opts">${opt('land', 'il', esc(t('set.land.il')), inIsrael() ? 'il' : 'abroad')}${opt('land', 'abroad', esc(t('set.land.abroad')), inIsrael() ? 'il' : 'abroad')}</div>
+      <label>${esc(t('set.city'))}<select name="city"><option value="">${esc(t('set.cityNone'))}</option>${CITIES.filter((c) => !!c.il === inIsrael()).map((c) => `<option value="${c.id}" ${s.city === c.id ? 'selected' : ''}>${esc(cityName(c))}</option>`).join('')}</select></label>
+      ${s.city ? `<p class="erev-ok">✓ ${esc(t('onb.cityOk'))}</p>` : ''}`;
+  else if (st === 2)
+    body = `<div class="onb-hero">⏱</div><h2>${esc(t('onb.hours'))}</h2><p>${esc(t('onb.hoursText'))}</p>
+      <div class="grid2"><label>${esc(t('set.start'))}<input type="time" name="start" value="${s.start}"></label><label>${esc(t('set.end'))}<input type="time" name="end" value="${s.end}"></label></div>
+      <label>${esc(t('set.interval'))}<select name="interval">${[30, 45, 60, 90].map((n) => `<option value="${n}" ${Number(s.interval) === n ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+      ${s.city ? `<label>${esc(t('set.erevBefore'))}<select name="erevBefore">${[30, 45, 60, 90, 120, 180].map((n) => `<option value="${n}" ${Number(s.erevBefore) === n ? 'selected' : ''}>${n}</option>`).join('')}</select></label>` : `<label>${esc(t('set.friday'))}<input type="time" name="fridayEnd" value="${s.fridayEnd}"></label>`}`;
+  else if (st === 3)
+    body = `<div class="onb-hero">🔔</div><h2>${esc(t('onb.notif'))}</h2><p>${esc(t(native ? 'onb.notifText' : 'onb.notifWeb'))}</p>
+      <div class="row center"><button class="primary" data-onb="perm">${esc(t('onb.allow'))}</button></div><p class="muted center" id="onb-perm"></p>`;
+  else
+    body = `<div class="onb-hero">🧭</div><h2>${esc(t('onb.tour'))}</h2>
+      <ul class="tour">${TABS.map(([id, ic]) => `<li><span>${ic}</span><div><b>${esc(t(`tab.${id}`))}</b><small>${esc(t(`onb.t.${id}`))}</small></div></li>`).join('')}</ul>
+      <p class="muted">${esc(t('onb.helpHint'))}</p>`;
+  $('#onb').innerHTML = `<div class="onb">
+    <div class="onb-top"><span class="dots">${Array.from({ length: ONB_STEPS }, (_, i) => `<i class="${i === st ? 'on' : i < st ? 'done' : ''}"></i>`).join('')}</span><button class="ghost light small" data-onb="skip">${esc(t('onb.skip'))}</button></div>
+    <div class="onb-body">${body}</div>
+    <div class="onb-ctl">${st ? `<button class="light" data-onb="back">${esc(t('onb.back'))}</button>` : '<span></span>'}<button class="primary light" data-onb="${st === ONB_STEPS - 1 ? 'done' : 'next'}">${esc(t(st === ONB_STEPS - 1 ? 'onb.start' : 'onb.next'))}</button></div>
+  </div>`;
+}
+async function onbAction(a) {
+  if (a === 'next') onb.step = Math.min(ONB_STEPS - 1, onb.step + 1);
+  else if (a === 'back') onb.step = Math.max(0, onb.step - 1);
+  else if (a === 'perm') {
+    const p = await permission(true);
+    S.asked = true;
+    if (p === 'granted') await exactAlarms(true).catch(() => {});
+    const m = $('#onb-perm');
+    if (m) m.textContent = t(p === 'granted' ? 'onb.permOk' : 'onb.permNo');
+    return;
+  } else if (a === 'skip' || a === 'done') {
+    S.onboarded = Date.now();
+    commit(true);
+    $('#onb').hidden = true;
+    onb = null;
+    render();
+    if (a === 'done') toast(t('onb.ready'));
+    return;
+  }
+  drawOnb();
+}
+function onbChange(el) {
+  const s = S.settings;
+  if (el.name === 'lang') {
+    s.lang = el.value;
+    applyLang();
+  } else if (el.name === 'land') {
+    s.land = el.value;
+    if (s.city && !!cityById(s.city)?.il !== (el.value === 'il')) s.city = '';
+    applyCalendar();
+  } else if (el.name === 'city') {
+    s.city = el.value;
+    s.erevMode = el.value ? 'candles' : 'fixed';
+    applyCalendar();
+  } else if (el.name === 'interval' || el.name === 'erevBefore') s[el.name] = Number(el.value);
+  else if (['start', 'end', 'fridayEnd'].includes(el.name) && el.value) s[el.name] = el.value;
+  else return;
+  save(S);
+  drawOnb();
+}
+
 /** ближайший канун: свечи и конец работы — для проверки настройки */
 function nextErevInfo() {
   for (let d = today(), k = 0; k < 14; k++, d = addDays(d, 1)) {
@@ -1381,6 +1542,10 @@ function viewSettings() {
       <p class="muted" id="photos-note"></p>
       <div class="row"><button data-act="export">${esc(t('set.export'))}</button><button data-act="import">${esc(t('set.import'))}</button></div>
     </section>
+    <section class="card">
+      <h3>ℹ️ ${esc(t('help.card'))}</h3>
+      <div class="row"><button data-act="help">❓ ${esc(t('help.title'))}</button><button data-act="about">ℹ️ ${esc(t('about.title'))}</button><button class="ghost" data-act="onb-again">🧭 ${esc(t('onb.again'))}</button></div>
+    </section>
     <p class="credit">${esc(t('set.about', { v: VERSION }))}</p>`;
 }
 function onSettingChange(e) {
@@ -1405,8 +1570,10 @@ document.addEventListener('click', async (e) => {
   const b = e.target.closest('button, [data-letter], [data-go], [data-edit], [data-open], [data-photo-open], [data-calday]');
   if (!b) return;
   const d = b.dataset;
+  if (d.onb) return onbAction(d.onb);
   if (d.tab) {
     if (d.tab === 'works') workPage = null;
+    if (d.tab === 'settings') setPage = null;
     return go(d.tab);
   }
   if (d.open) return openWork(d.open);
@@ -1572,6 +1739,11 @@ document.addEventListener('click', async (e) => {
     case 'retry': return render();
     case 'micro': return openMicro();
     case 'archive': return saveArchive();
+    case 'help': return openPage('help');
+    case 'about': return openPage('about');
+    case 'page-back': return openPage(null);
+    case 'update': return checkUpdate(true);
+    case 'onb-again': return openOnboarding();
     case 'checklist': return openChecklist().then(render);
     case 'chk-add': return checklistAdd();
     case 'scan': return openScanner();
@@ -1627,6 +1799,7 @@ document.addEventListener('click', async (e) => {
   }
 });
 document.addEventListener('change', (e) => {
+  if (e.target.closest('#onb')) return onbChange(e.target);
   if (e.target.matches('input[data-range]')) {
     if (!e.target.value) return;
     if (e.target.dataset.range === 'from') statFrom = e.target.value;
@@ -1716,7 +1889,9 @@ async function start() {
     (what, extra) => (what === 'study' ? ((studyDay = null), go('study')) : what === 'micro' ? openMicro() : what === 'due' ? (extra?.work ? openWork(extra.work) : ((workMode = 'cal'), go('works'))) : openBreak()),
     () => ({ title: t('n.break.title'), body: t('n.snoozed') }),
   );
-  if (S.settings.breaksOn || S.settings.studyOn) {
+  if (native) checkUpdate(false); // раз в 6 часов, тихо: найденная версия покажется полосой на главном экране
+  if (!S.onboarded) openOnboarding();
+  else if (S.settings.breaksOn || S.settings.studyOn) {
     const p = await permission(!S.asked);
     if (!S.asked) {
       S.asked = true;

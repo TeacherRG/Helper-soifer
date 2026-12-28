@@ -1,0 +1,150 @@
+// Тексты помощи и «О программе» на трёх языках. Отдельно от i18n.js: это длинные абзацы, а не подписи.
+export const HELP = {
+  ru: {
+    tabs: [
+      ['☀️ День', [
+        'Сверху — дата и еврейская дата; в канун Шабата и праздника — время зажигания свечей и до скольких работаем.',
+        '«Здоровье»: когда следующий перерыв и какая тема занятия. «Перерыв сейчас» — занятие на 3–5 минут, «20 секунд» — отдых для глаз.',
+        '«Начинаю писать» сдвигает перерывы от текущей минуты и открывает чек-лист перед письмом; «Закончил» и «Сегодня не пишу» убирают напоминания до завтра.',
+        'Плитки «начато / проверено / продано» открывают список работ на этом этапе.',
+      ]],
+      ['✍️ Работы', [
+        '«Начал мезузу» и «Начал тфилин» — новая работа в одно касание; «Другая работа» — с размером, заказчиком и сроком.',
+        'Кнопка этапа на карточке переводит работу дальше: начато → проверено → отдано → продано. Каждый шаг попадает в историю.',
+        'На странице работы — фото (камера или галерея), паспорт (заказчик, магиах, цена, клаф, чернила, срок) и QR-код для наклейки.',
+        '«Календарь»: что просрочено, сроки на 30 дней, что ждёт проверки и выдачи, сетка месяца с этапами.',
+        '«Сканировать QR» открывает работу по наклейке на футляре.',
+      ]],
+      ['📖 Учёба', [
+        'Каждый рабочий день — небольшой отрывок «Кесет а-Софер»: 77 дней на весь курс. Отметьте «Прочитано», когда закончите.',
+        '«Буква дня» — от алефа до тава за год: фото и объяснение с hebrewstam.blogspot.com.',
+      ]],
+      ['📊 Статистика', [
+        'Сколько работ начато, проверено, отдано и продано за период; суммы по полю «Цена»; перерывы и учёба.',
+        '«Период…» — любые даты с — по и быстрые 7 / 30 / 90 / 365 дней.',
+      ]],
+      ['⚙️ Настройки', [
+        'Язык, тёмная тема, часы работы, календарь (Израиль или заграница, город, Холь а-Моэд), чек-лист, своя программа упражнений, сроки, архив.',
+      ]],
+    ],
+    faq: [
+      ['Не приходят напоминания', 'Проверьте, что уведомления для «Дня софера» разрешены. На Android 12+ включите «Будильники и напоминания» (кнопка появится на главном экране). Если телефон «экономит батарею», добавьте приложение в исключения: Настройки телефона → Приложения → День софера → Батарея → Без ограничений.'],
+      ['Где хранятся мои данные?', 'Только на этом телефоне (в веб-версии — в этом браузере). Ничего не отправляется в интернет. Поэтому раз в несколько недель сохраняйте архив.'],
+      ['Как перенести всё на новый телефон?', 'Настройки → «Архив с фото» → «Сохранить архив»: получится ZIP-файл. Отправьте его себе (почта, WhatsApp, Google Drive), на новом телефоне установите приложение и нажмите «Восстановить из архива».'],
+      ['Как обновить приложение?', 'Настройки → «О программе» → «Проверить обновления». Если есть новая версия — скачайте APK и установите поверх старой: данные сохранятся. Веб-версия обновляется сама.'],
+      ['Как наклеить QR-код на работу?', 'Откройте работу → «QR-код» → «Сохранить картинку» и распечатайте. Для всех работ сразу: «Работы» → «Лист наклеек» (A4, 12 штук). В коде нет имён и цен.'],
+      ['Почему в праздник нет перерывов?', 'В Шабат, праздники и 9 Ава напоминаний нет. В Израиле второй день праздника — рабочий: проверьте Настройки → «Календарь и Шабат» → «Праздники».'],
+      ['Упражнение болит или неудобно', 'Пропустите его и выключите в Настройки → «Программа здоровья». Упражнения — профилактика, не лечение; при постоянной боли обратитесь к врачу.'],
+      ['Чек-лист мешает', 'Его можно пропустить кнопкой «Пропустить» или выключить: Настройки → «Чек-лист перед письмом». Пункты можно убирать и добавлять свои.'],
+    ],
+    about: {
+      what: '«День софера» — помощник для соферов СТаМ: перерывы и упражнения для глаз, шеи, спины и рук; учёт работ с фото, сроками и QR-кодами; ежедневная учёба. Часть проекта «Помощник софера».',
+      sources: [
+        'Учёба — «Кесет а-Софер», план и тексты из проекта «Нифлаот».',
+        '«Буква дня» — hebrewstam.blogspot.com, с разрешения автора.',
+        'Упражнения составлены как профилактика при сидячей работе; иллюстрации — к каждой теме.',
+        'Время зажигания свечей считается в приложении по формуле заката (точность около минуты).',
+      ],
+      privacy: 'Все данные — работы, фото, заметки, статистика — хранятся только на вашем телефоне. Приложение не собирает и не отправляет никаких сведений, нет рекламы и аналитики. В интернет оно обращается только за учебными текстами, «Буквой дня» и проверкой обновлений.',
+      disclaimer: 'Упражнения не заменяют врача. Памятки по галахе — напоминание, а не псак: следуйте указаниям своего раввина.',
+    },
+  },
+  he: {
+    tabs: [
+      ['☀️ יום', [
+        'למעלה — התאריך הלועזי והעברי; בערב שבת וחג — זמן הדלקת נרות ועד מתי עובדים.',
+        '״בריאות״: מתי ההפסקה הבאה ומה נושא האימון. ״הפסקה עכשיו״ — אימון של 3–5 דקות, ״20 שניות״ — מנוחה לעיניים.',
+        '״מתחיל לכתוב״ מזיז את ההפסקות מהרגע הזה ופותח את הרשימה לפני הכתיבה; ״סיימתי״ ו״היום לא כותב״ מבטלים תזכורות עד מחר.',
+        'האריחים ״התחיל / הוגה / נמכר״ פותחים את רשימת העבודות בשלב זה.',
+      ]],
+      ['✍️ עבודות', [
+        '״התחלתי מזוזה״ ו״התחלתי תפילין״ — עבודה חדשה בנגיעה; ״עבודה אחרת״ — עם גודל, לקוח ומועד.',
+        'כפתור השלב בכרטיס מקדם את העבודה: התחיל ← הוגה ← נמסר ← נמכר. כל שלב נרשם בהיסטוריה.',
+        'בדף העבודה — תמונות (מצלמה או גלריה), דרכון (לקוח, מגיה, מחיר, קלף, דיו, מועד) וקוד QR למדבקה.',
+        '״לוח שנה״: מה באיחור, מועדים ל־30 יום, מה ממתין להגהה ולמסירה, וטבלת החודש.',
+        '״סריקת QR״ פותחת את העבודה לפי המדבקה על הנרתיק.',
+      ]],
+      ['📖 לימוד', [
+        'בכל יום עבודה — קטע קצר מ״קסת הסופר״: 77 ימים לכל הקורס. סמן ״נקרא״ בסיום.',
+        '״אות היום״ — מאל״ף ועד תי״ו בשנה: תמונה והסבר מ־hebrewstam.blogspot.com.',
+      ]],
+      ['📊 סטטיסטיקה', [
+        'כמה עבודות התחילו, הוגהו, נמסרו ונמכרו בתקופה; סכומים לפי שדה ״מחיר״; הפסקות ולימוד.',
+        '״תקופה…״ — כל טווח תאריכים וכפתורים מהירים 7 / 30 / 90 / 365 ימים.',
+      ]],
+      ['⚙️ הגדרות', [
+        'שפה, מצב כהה, שעות עבודה, לוח (ארץ ישראל או חו״ל, עיר, חול המועד), רשימה לפני הכתיבה, תכנית תרגילים, מועדים, ארכיון.',
+      ]],
+    ],
+    faq: [
+      ['התזכורות לא מגיעות', 'ודא שההתראות של ״יום הסופר״ מותרות. באנדרואיד 12 ומעלה הפעל ״שעונים מעוררים ותזכורות״ (הכפתור יופיע במסך הראשי). אם הטלפון ״חוסך סוללה״, הוסף את האפליקציה לחריגים: הגדרות הטלפון ← אפליקציות ← יום הסופר ← סוללה ← ללא הגבלה.'],
+      ['איפה נשמרים הנתונים שלי?', 'רק בטלפון הזה (בגרסת האינטרנט — בדפדפן הזה). שום דבר לא נשלח לאינטרנט. לכן שמור ארכיון פעם בכמה שבועות.'],
+      ['איך מעבירים הכול לטלפון חדש?', 'הגדרות ← ״ארכיון עם תמונות״ ← ״שמור ארכיון״: נוצר קובץ ZIP. שלח אותו לעצמך (מייל, וואטסאפ, Google Drive), התקן את האפליקציה בטלפון החדש ולחץ ״שחזור מארכיון״.'],
+      ['איך מעדכנים את האפליקציה?', 'הגדרות ← ״אודות״ ← ״בדוק עדכונים״. אם יש גרסה חדשה — הורד את ה־APK והתקן מעל הישנה: הנתונים יישמרו. גרסת האינטרנט מתעדכנת לבד.'],
+      ['איך מדביקים קוד QR על עבודה?', 'פתח את העבודה ← ״קוד QR״ ← ״שמור תמונה״ והדפס. לכל העבודות יחד: ״עבודות״ ← ״דף מדבקות״ (A4, 12 מדבקות). בקוד אין שמות ומחירים.'],
+      ['למה אין הפסקות בחג?', 'בשבת, בחגים ובתשעה באב אין תזכורות. בארץ ישראל יום טוב שני הוא יום עבודה: בדוק בהגדרות ← ״לוח ושבת״ ← ״חגים״.'],
+      ['תרגיל כואב או לא נוח', 'דלג עליו וכבה אותו בהגדרות ← ״תכנית הבריאות״. התרגילים הם מניעה ולא טיפול; בכאב מתמשך פנה לרופא.'],
+      ['הרשימה לפני הכתיבה מפריעה', 'אפשר לדלג בכפתור ״דלג״ או לכבות: הגדרות ← ״לפני הכתיבה״. אפשר להסיר סעיפים ולהוסיף משלך.'],
+    ],
+    about: {
+      what: '״יום הסופר״ — עוזר לסופרי סת״ם: הפסקות ותרגילים לעיניים, לצוואר, לגב ולידיים; מעקב עבודות עם תמונות, מועדים וקודי QR; לימוד יומי. חלק מפרויקט ״עוזר הסופר״.',
+      sources: [
+        'הלימוד — ״קסת הסופר״, התכנית והטקסטים מפרויקט ״נפלאות״.',
+        '״אות היום״ — hebrewstam.blogspot.com, ברשות המחבר.',
+        'התרגילים נבנו כמניעה לעבודה בישיבה; איורים לכל נושא.',
+        'זמן הדלקת נרות מחושב באפליקציה לפי נוסחת השקיעה (דיוק של כדקה).',
+      ],
+      privacy: 'כל הנתונים — עבודות, תמונות, הערות, סטטיסטיקה — נשמרים רק בטלפון שלך. האפליקציה לא אוספת ולא שולחת שום מידע, אין פרסומות ואין אנליטיקה. היא פונה לאינטרנט רק בשביל טקסטי הלימוד, ״אות היום״ ובדיקת עדכונים.',
+      disclaimer: 'התרגילים אינם תחליף לרופא. התזכורות ההלכתיות הן תזכורת ולא פסק: נהג לפי הוראת רבך.',
+    },
+  },
+  en: {
+    tabs: [
+      ['☀️ Day', [
+        'At the top — the date and Hebrew date; on Erev Shabbat and Yom Tov — candle-lighting time and when work ends.',
+        '“Health”: when the next break is and the session topic. “Break now” is a 3–5 minute session, “20 seconds” rests the eyes.',
+        '“Starting to write” moves breaks to start from now and opens the before-writing checklist; “Done” and “Not writing today” stop reminders until tomorrow.',
+        'The “started / checked / sold” tiles open the list of works at that stage.',
+      ]],
+      ['✍️ Works', [
+        '“Started a mezuzah” and “Started tefillin” add a work in one tap; “Other work” lets you set size, client and due date.',
+        'The stage button on a card moves the work on: started → checked → handed over → sold. Every step goes into its history.',
+        'The work page has photos (camera or gallery), a passport (client, checker, price, parchment, ink, due date) and a QR code to stick on.',
+        '“Calendar”: what is overdue, due dates for 30 days, what waits for checking and handover, and the month grid.',
+        '“Scan QR” opens a work from the sticker on its case.',
+      ]],
+      ['📖 Study', [
+        'Each work day — a short portion of Keset HaSofer: 77 days for the whole course. Tap “Read” when done.',
+        '“Letter of the day” — alef to tav over a year: photo and explanation from hebrewstam.blogspot.com.',
+      ]],
+      ['📊 Stats', [
+        'How many works were started, checked, handed over and sold in a period; sums from the “Price” field; breaks and study.',
+        '“Period…” — any from–to dates and quick 7 / 30 / 90 / 365 days.',
+      ]],
+      ['⚙️ Settings', [
+        'Language, dark theme, work hours, calendar (Israel or abroad, city, Chol HaMoed), checklist, your own exercise program, due dates, archive.',
+      ]],
+    ],
+    faq: [
+      ['Reminders don’t arrive', 'Make sure notifications for Sofer’s Day are allowed. On Android 12+ turn on “Alarms & reminders” (a button appears on the home screen). If the phone is “saving battery”, exempt the app: phone Settings → Apps → Sofer’s Day → Battery → Unrestricted.'],
+      ['Where is my data stored?', 'Only on this phone (in the web version — in this browser). Nothing is sent online. So save an archive every few weeks.'],
+      ['How do I move everything to a new phone?', 'Settings → “Archive with photos” → “Save archive”: you get a ZIP file. Send it to yourself (email, WhatsApp, Google Drive), install the app on the new phone and tap “Restore from archive”.'],
+      ['How do I update the app?', 'Settings → “About” → “Check for updates”. If there is a new version, download the APK and install it over the old one: your data stays. The web version updates itself.'],
+      ['How do I put a QR code on a work?', 'Open the work → “QR code” → “Save image” and print it. For all works at once: “Works” → “Label sheet” (A4, 12 labels). The code holds no names or prices.'],
+      ['Why are there no breaks on Yom Tov?', 'There are no reminders on Shabbat, Yom Tov and Tisha B’Av. In Israel the second day is a work day: check Settings → “Calendar & Shabbat” → “Holidays”.'],
+      ['An exercise hurts or is awkward', 'Skip it and turn it off in Settings → “Health program”. The exercises are prevention, not treatment; for ongoing pain see a doctor.'],
+      ['The checklist gets in the way', 'Tap “Skip” or turn it off: Settings → “Before writing”. You can remove items and add your own.'],
+    ],
+    about: {
+      what: 'Sofer’s Day is a helper for STaM scribes: breaks and exercises for the eyes, neck, back and hands; tracking works with photos, due dates and QR codes; daily study. Part of the Helper-soifer project.',
+      sources: [
+        'Study — Keset HaSofer, plan and texts from the Niflaot project.',
+        '“Letter of the day” — hebrewstam.blogspot.com, with the author’s permission.',
+        'The exercises are designed as prevention for desk work; illustrated for each topic.',
+        'Candle-lighting time is computed in the app from a sunset formula (accurate to about a minute).',
+      ],
+      privacy: 'All data — works, photos, notes, statistics — stays only on your phone. The app collects and sends no information, has no ads and no analytics. It goes online only for study texts, the letter of the day and the update check.',
+      disclaimer: 'The exercises don’t replace a doctor. The halachic reminders are reminders, not rulings: follow your rabbi.',
+    },
+  },
+};
