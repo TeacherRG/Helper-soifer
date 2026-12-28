@@ -1,6 +1,6 @@
 # Выкладывает на GitHub Pages портал изделий (portal.html — главная страница) и веб-версию приложения
 # «День софера» (android-app/www — по адресу …/app/, там же раздел «Скачать на телефон» с APK).
-# Один раз: Settings -> Pages -> Build and deployment -> Source: «GitHub Actions».
+# Один раз: Settings -> Pages -> Build and deployment -> Source: «GitHub Actions» (включено).
 # Дальше страница обновляется сама при каждом изменении portal.html в main.
 # Страница берёт данные с общего портала (сервер — portal-worker/, адрес — PORTAL_API ниже).
 name: Портал на GitHub Pages
