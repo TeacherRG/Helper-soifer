@@ -197,6 +197,7 @@
         <li><i>1</i>Выберите изделие</li><li><i>2</i>Откройте его паспорт</li><li><i>3</i>Оставьте заявку соферу</li>
       </ol>
       <p id="heroBack" class="hidden" style="margin-top:14px"><button class="small" data-sofer="">← Все соферы</button></p>
+      <p id="heroOffer" class="small" style="margin-top:14px"><b>Соферам:</b> первые 50 соферов, зарегистрировавшихся на портале, получают приложение «День софера» и портал бесплатно. <a href="#" data-terms>Возможности и условия</a></p>
     </section>
 
     <!-- кабинет софера -->
@@ -301,7 +302,7 @@
   </main>
 
   <footer>
-    <a href="?">Портал изделий</a> · <a href="app/" id="footApp">День софера</a> · <a href="stam/" id="footStam">Навигатор по буквам</a>
+    <a href="?">Портал изделий</a> · <a href="app/" id="footApp">День софера</a> · <a href="stam/" id="footStam">Навигатор по буквам</a> · <a href="#" data-terms>Возможности и условия</a>
   </footer>
 
   <!-- Заявка покупателя -->
@@ -322,6 +323,7 @@
     <div class="h"><div><p class="kicker">Для софера</p><h3 style="font-size:20px">Быстрый старт</h3></div>
       <button id="closeOnboardingModal" class="x" aria-label="Закрыть">&times;</button></div>
     <p class="muted small">На портал уходят только карточки, которые вы сами опубликовали. Рабочий архив, заметки и черновики остаются у вас.</p>
+    <p class="small">🎁 Первые 50 соферов, зарегистрировавшихся на портале, получают приложение «День софера» и портал изделий бесплатно. <a href="#" data-terms>Возможности и условия</a></p>
     <div id="onboardingSteps" class="steps-list" style="display:grid;gap:8px">
       <label><input type="checkbox" data-step="step1" class="onboarding-check" /><span><b>1. Добавьте первое изделие</b> — с фото, пергаментом, чернилами и статусом проверки.</span></label>
       <label><input type="checkbox" data-step="step2" class="onboarding-check" /><span><b>2. Посмотрите паспорт глазами покупателя</b> — откройте карточку и проверьте кнопку заявки.</span></label>
@@ -332,6 +334,29 @@
       <span id="onboardingProgress" class="muted small">Выполнено: 0 из 4</span>
       <button id="onboardingGoAdd" class="primary small">Добавить изделие</button>
     </div>
+  </div></div>
+
+  <!-- Возможности и условия использования -->
+  <div id="termsModal" class="modal hidden"><div style="max-width:560px">
+    <div class="h"><h3 style="font-size:20px">Возможности и условия использования</h3>
+      <button class="x" data-close="termsModal" aria-label="Закрыть">&times;</button></div>
+    <p class="note">🎁 <b>Первые 50 соферов, зарегистрировавшихся на портале, получают приложение «День софера» и портал изделий бесплатно.</b></p>
+    <p class="kicker">Возможности</p>
+    <ul style="margin:0;padding-inline-start:20px;display:grid;gap:4px">
+      <li><b>Покупателю:</b> каталог изделий, паспорт каждого (софер, пергамент, чернила, проверка), заявка соферу.</li>
+      <li><b>Соферу:</b> своя страница для покупателей, публикация и правка изделий, статусы, заявки покупателей.</li>
+      <li><b>«День софера»:</b> учёт работ с фото и сроками, рабочие сессии, перерывы и упражнения, учёба, проверка по фото; работа публикуется на портал одной кнопкой.</li>
+      <li><b>Навигатор по буквам:</b> разборы сомнительных букв по букве и виду дефекта.</li>
+    </ul>
+    <p class="kicker">Условия</p>
+    <ul style="margin:0;padding-inline-start:20px;display:grid;gap:4px">
+      <li>Первые 50 соферов, зарегистрировавшихся на портале, получают приложение «День софера» и портал изделий бесплатно.</li>
+      <li>Софер регистрируется у администратора портала и получает личный ключ. Ключ никому не передают: по нему публикуют от имени софера.</li>
+      <li>На портале видно только то, что софер опубликовал сам; снять изделие можно в любой момент.</li>
+      <li>Оплата на портале не проводится. Покупатель оставляет заявку, о цене и передаче договаривается с софером напрямую.</li>
+      <li>Имя и контакт из заявки видит только софер, которому она адресована.</li>
+      <li>Сведения об изделии и его проверке даёт софер. Кашрут изделия определяет магиа или рав.</li>
+    </ul>
   </div></div>
 
   <div id="zoomModal" class="modal zoom hidden"><div><img id="zoomImg" alt="" /></div></div>
@@ -756,6 +781,11 @@
       if (el) setStatus(el.dataset.setstatus, el.value);
     });
     $("zoomModal").addEventListener("click", () => $("zoomModal").classList.add("hidden"));
+    document.addEventListener("click", e => {
+      if (e.target.closest("[data-terms]")) { e.preventDefault(); $("termsModal").classList.remove("hidden"); }
+      const c = e.target.closest("[data-close]");
+      if (c || e.target.id === "termsModal") $(c ? c.dataset.close : "termsModal").classList.add("hidden");
+    });
     $("search").addEventListener("input", e => { query = e.target.value; renderCatalog(); });
     $("soferFilter").addEventListener("change", e => showSofer(e.target.value));
     $("logoutBtn").addEventListener("click", () => { logout(); showToast("Вы вышли: портал открыт как для покупателя"); });
@@ -765,7 +795,7 @@
     $("navPortal").addEventListener("click", e => { e.preventDefault(); $("homeLink").click(); });
     document.addEventListener("keydown", e => {
       if (e.key !== "Escape") return;
-      for (const id of ["zoomModal", "orderModal", "onboardingModal"]) $(id).classList.add("hidden");
+      for (const id of ["zoomModal", "orderModal", "onboardingModal", "termsModal"]) $(id).classList.add("hidden");
     });
 
     // поля изделия без фото: фото сервер оставляет прежним, если его не прислать

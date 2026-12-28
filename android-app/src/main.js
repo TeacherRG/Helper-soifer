@@ -495,7 +495,7 @@ function portalSettingsCard() {
       <p class="muted">${esc(t('pt.about'))}</p>
       <label>${esc(t('pt.keyLabel'))}<input id="pkey" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${esc(t('pt.keyPh'))}"></label>
       <div class="row"><button class="primary" data-act="portal-connect">${esc(t('pt.connect'))}</button></div>
-      <p class="muted small">${esc(t('pt.noKeyHelp'))}</p>${links}
+      <p class="muted small">${esc(t('pt.noKeyHelp'))}</p><p class="small">🎁 ${esc(t('terms.offer'))}</p>${links}
     </section>`;
   const state = d?.sofer ? `<p class="big">✅ ${esc(t('pt.connected', { name: d.sofer.name }))}</p><p class="muted">${esc(t('pt.items', { n: d.items.length }))}</p>`
     : portal.err ? `<p class="big warn-t">${esc(t(portal.err === 'key' ? 'pt.errKey' : 'pt.errNet'))}</p>` : `<p class="muted">${esc(t('pt.checking'))}</p>`;
@@ -1861,10 +1861,11 @@ function viewAbout() {
   return `
     <button class="ghost back" data-act="page-back">${dir() === 'rtl' ? '→' : '←'} ${esc(t('set.title'))}</button>
     <section class="card about-h"><img src="icons/icon-192.png" alt="" width="72" height="72" onerror="this.remove()"><div><h2>${esc(t('app.title'))}</h2><p class="muted">${esc(t('about.version', { v: VERSION, r: RELEASE || '—' }))}</p></div></section>
-    <section class="card"><p>${esc(a.what)}</p><p>${esc(t('fc.about'))}</p></section>
+    <section class="card"><p>${esc(a.what)}</p><p>${esc(t('fc.about'))}</p><p><b>🎁 ${esc(t('terms.offer'))}</b></p></section>
     <section class="card" id="upd"><h3>🔄 ${esc(t('about.updates'))}</h3><p class="muted" id="upd-msg">${esc(t(native ? 'about.updNative' : 'about.updWeb'))}</p>
       <div class="row"><button class="primary" data-act="update">${esc(t('about.check'))}</button></div></section>
     <section class="card"><h3>📚 ${esc(t('about.sources'))}</h3><ul>${[...a.sources, t('fc.aboutLibs')].map((x) => `<li>${esc(x)}</li>`).join('')}</ul></section>
+    <section class="card" id="terms"><h3>📜 ${esc(t('terms.title'))}</h3><p><b>${esc(t('terms.offer'))}</b></p><ul>${t('terms.items').split('|').map((x) => `<li>${esc(x)}</li>`).join('')}</ul></section>
     <section class="card"><h3>🔒 ${esc(t('about.privacy'))}</h3><p>${esc(a.privacy)}</p></section>
     <section class="card warn"><p>${esc(a.disclaimer)}</p></section>
     <p class="credit"><a href="https://github.com/${REPO}" target="_blank" rel="noopener">github.com/${REPO}</a> · <a href="https://teacherrg.github.io/Helper-soifer/" target="_blank" rel="noopener">teacherrg.github.io/Helper-soifer</a></p>`;
