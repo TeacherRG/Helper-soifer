@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: [portal.html, android-app/**, .github/workflows/pages.yml]
+    paths: [portal.html, android-app/**, .github/workflows/pages.yml, check_photo.py, ktav_core.py, build_ktav_db.py, reference.py, reference.json, my_ktav/**]
 
 env:
   PORTAL_API: https://sofer-portal.niflaot.workers.dev
@@ -39,12 +39,18 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "24"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Python — собрать базу почерка для проверки по фото
+        run: pip install numpy opencv-python-headless
       - name: Веб-версия «Дня софера»
         working-directory: android-app
         run: |
           npm ci
           npm test
           npm run build
+          npm run build:check
           mkdir -p ../site/app
           cp -r www/. ../site/app/
       - uses: actions/configure-pages@v5

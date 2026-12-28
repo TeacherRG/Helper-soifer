@@ -38,6 +38,7 @@ _VEHAYA = ("והיהאםשמעתשמעו", "כימיהשמיםעלהארץ")
 # Сколько слов в каждой из 22 строк мезузы по тикуну (строка 1 — «שמע … ואהבת את», строка 22 — «על הארץ»);
 # строка 7 «והיה אם שמע» начинается после пропуска פרשה סתומה.
 MEZUZAH_LINES = (8, 9, 9, 7, 8, 7, 8, 8, 8, 7, 7, 7, 8, 9, 9, 9, 9, 8, 7, 8, 8, 2)
+TARGET_SAMPLES = 30        # столько образцов каждой буквы — и точность сверки дальше почти не растёт (см. README)
 MIN_SAMPLES = 5            # меньше образцов буквы в базе — её сверка ненадёжна
 NOISE_H = 0.45             # «лишний знак» ниже этой доли высоты буквы — точка или соринка, в отчёт не идёт
 
@@ -223,6 +224,25 @@ def locate(seg: dict, torah: Reference, what):
     return it_t, torah, f"амуд {it_t['amud']}"
 
 
+SAME_ABS, SAME_RATIO = 0.05, 2.0
+
+
+def same_as_sample(db: kc.KtavDB, v, la, letter: str) -> bool:
+    """
+    Буква почти совпала с одним из образцов этой буквы и вдвое дальше от любого образца других букв.
+    Обычная сверка усредняет три ближайших образца, поэтому редкую форму (большая ד, растянутая буква),
+    которую софер подтвердил один-два раза, она бы не признала.
+    """
+    if letter not in db.V:
+        return False
+    own = float((1.0 - db.V[letter] @ v + kc.ALPHA * (db.LA[letter] - la) ** 2).min())
+    if own > SAME_ABS:
+        return False
+    other = min((float((1.0 - db.V[l] @ v + kc.ALPHA * (db.LA[l] - la) ** 2).min()) for l in db.V if l != letter),
+                default=1.0)
+    return own * SAME_RATIO < other
+
+
 def check(seg: dict, item: dict, db: kc.KtavDB) -> list:
     """Буква за буквой: глиф фото <-> буква эталона и вердикт базы почерка. -> записи в порядке письма."""
     counts = db.counts()
@@ -253,6 +273,8 @@ def check(seg: dict, item: dict, db: kc.KtavDB) -> list:
                     ck2 = db.check(v, la, s["letter"], la_bias=wide)
                     if ck2["verdict"] == "ok":
                         ck = ck2
+                if ck["verdict"] != "ok" and same_as_sample(db, v, la, s["letter"]):
+                    ck = dict(ck, verdict="ok")
                 r.update(ck)
                 r["few"] = counts.get(s["letter"], 0) < MIN_SAMPLES
                 r["accepted"] = ck["verdict"] == "ok"
@@ -271,13 +293,12 @@ def line_of(seg: dict, glyph: dict, default: int) -> int:
     return best
 
 
-def _lines(nums) -> str:
-    nums = sorted(set(nums))
-    return ("строка " if len(nums) == 1 else "строки ") + ", ".join(str(n + 1) for n in nums)
-
-
-def findings(recs: list):
-    """Места для проверки на пергаменте. -> (ошибки, сомнения, пробелы)."""
+def find(recs: list) -> list:
+    """
+    Места для проверки на пергаменте — списком записей {"level", "code", ...}, без слов: по ним отчёт пишется
+    на любом языке (по-русски — say(); в приложении для телефона — на языке приложения).
+    level: hard — возможная ошибка, soft — проверить глазами, gap — пробелы. Номера строк — с единицы.
+    """
     hard, soft, gaps = [], [], []
     cut, spaced, few, stuck = {}, {}, {}, set()
     # Слово (блок выравнивания), где знаков на фото не столько, сколько букв в эталоне, и при этом буквы не
@@ -292,15 +313,12 @@ def findings(recs: list):
             words = list(dict.fromkeys((x["ref"]["amud"], x["ref"]["line"], x["ref"]["word"], x["ref"]["word_text"])
                                        for x in mine if x["ref"] is not None))
             lines_ = [x["hw_line"] for x in mine if x["glyph"] is not None] or [r["hw_line"]]
-            n_g, n_l = r["n_glyphs"], r["n_letters"]
-            guess = "возможно, пропущена буква или слово, либо буквы слились" if n_g < n_l else \
-                "возможно, лишняя буква или слово, либо буква распалась на части"
             broken[r["block"]] = True
-            hard.append(f"{_lines(lines_)}, {' '.join('«' + w[3] + '»' for w in words) or 'лишний текст'}: НЕ СХОДИТСЯ "
-                        f"с эталоном — на фото знаков {n_g}, в эталоне букв {n_l}; {guess}")
+            hard.append({"code": "broken", "lines": _nums(lines_), "words": [w[3] for w in words],
+                         "glyphs": r["n_glyphs"], "letters": r["n_letters"]})
     for r in recs:
         s, v = r["ref"], r["verdict"]
-        line = f"строка {r['hw_line'] + 1}"
+        line = r["hw_line"] + 1
         if r["block"] in broken:
             r["accepted"] = r["accepted"] and v in ("ok", "speck")
             continue
@@ -311,51 +329,103 @@ def findings(recs: list):
                 stuck.add(key)          # куски не узнаются: по ним нельзя сказать «не та буква»
             continue
         if v == "missing":
-            hard.append(f"{line}, слово «{s['word_text']}»: НЕ НАЙДЕНА буква «{s['letter']}» — возможно, пропущена")
+            hard.append({"code": "missing", "lines": [line], "word": s["word_text"], "letter": s["letter"]})
         elif v == "extra":
-            hard.append(f"{line}: ЛИШНИЙ знак, которого нет в тексте")
+            hard.append({"code": "extra", "lines": [line]})
         elif v == "wrong":
-            hard.append(f"{line}, слово «{s['word_text']}»: на месте «{s['letter']}» написано похожее на "
-                        f"«{r['best_other']}» — ВОЗМОЖНАЯ ОШИБКА")
+            hard.append({"code": "wrong", "lines": [line], "word": s["word_text"], "letter": s["letter"],
+                         "other": r["best_other"]})
         elif v == "unsure" and s["large"]:
-            soft.append(f"{line}, слово «{s['word_text']}»: большая буква «{s['letter']}» — с образцами почерка "
-                        f"не сравнивается, проверьте глазами")
+            soft.append({"code": "large", "lines": [line], "word": s["word_text"], "letter": s["letter"]})
         elif v == "unsure" and r["few"]:
             few.setdefault(s["letter"], []).append(r["hw_line"])
         elif v == "unsure":
-            why = f"похожа и на «{r['best_other']}»" if r["best_other"] and r["d_other"] < r["d_expected"] else \
-                "не похожа на образцы"
-            soft.append(f"{line}, слово «{s['word_text']}»: буква «{s['letter']}» — проверьте глазами ({why})")
+            like = r["best_other"] if r["best_other"] and r["d_other"] < r["d_expected"] else None
+            soft.append({"code": "unsure", "lines": [line], "word": s["word_text"], "letter": s["letter"],
+                         "other": like})
         if s is not None and r["spacing"] and s["word_start"]:
             spaced.setdefault((r["hw_line"], r["spacing"]), []).append(s["word_text"])
     for letter, where in few.items():
-        soft.append(f"буква «{letter}», {len(where)} шт. ({_lines(where)}): в базе почерка мало её образцов — "
-                    f"проверьте глазами")
+        soft.append({"code": "few", "letter": letter, "count": len(where), "lines": _nums(where)})
     for key, letters in cut.items():
         li, word, _ = key
-        names = " и ".join("«" + l + "»" for l in letters)
-        if key in stuck:
-            hard.append(f"строка {li + 1}, слово «{word}»: буквы {names} на фото СЛИЛИСЬ и не разделяются — "
-                        f"проверьте, не касаются ли они и те ли это буквы")
-        else:
-            soft.append(f"строка {li + 1}, слово «{word}»: буквы {names} на фото слились — проверьте, не касаются "
-                        f"ли они")
+        (hard if key in stuck else soft).append({"code": "stuck" if key in stuck else "touch", "lines": [li + 1],
+                                                 "word": word, "letters": letters})
     for (li, kind), words in sorted(spaced.items()):
-        words = list(dict.fromkeys(words))
-        if kind == "joined":
-            gaps.append(f"строка {li + 1}: {' '.join('«' + w + '»' for w in words)} — слова стоят близко")
-        else:
-            gaps.append(f"строка {li + 1}: {' '.join('«' + w + '»' for w in words)} — большой промежуток внутри слова")
-    return hard, soft, gaps
+        gaps.append({"code": "close" if kind == "joined" else "wide", "lines": [li + 1],
+                     "words": list(dict.fromkeys(words))})
+    return [dict(f, level=lv) for lv, fs in (("hard", hard), ("soft", soft), ("gap", gaps)) for f in fs]
 
 
-def layout_notes(seg: dict, recs: list, ref: Reference) -> list:
+def _nums(lines0) -> list:
+    return [n + 1 for n in sorted(set(lines0))]
+
+
+def say(f: dict) -> str:
+    """Одна запись find() / layout_find() / предупреждение — по-русски."""
+    c = f["code"]
+    ls = f.get("lines") or []
+    line = ("строка " if len(ls) == 1 else "строки ") + ", ".join(map(str, ls))
+    q = lambda ws: " ".join("«" + w + "»" for w in ws)
+    if c == "broken":
+        guess = "возможно, пропущена буква или слово, либо буквы слились" if f["glyphs"] < f["letters"] else \
+            "возможно, лишняя буква или слово, либо буква распалась на части"
+        return (f"{line}, {q(f['words']) or 'лишний текст'}: НЕ СХОДИТСЯ с эталоном — на фото знаков {f['glyphs']}, "
+                f"в эталоне букв {f['letters']}; {guess}")
+    if c == "missing":
+        return f"{line}, слово «{f['word']}»: НЕ НАЙДЕНА буква «{f['letter']}» — возможно, пропущена"
+    if c == "extra":
+        return f"{line}: ЛИШНИЙ знак, которого нет в тексте"
+    if c == "wrong":
+        return (f"{line}, слово «{f['word']}»: на месте «{f['letter']}» написано похожее на «{f['other']}» — "
+                f"ВОЗМОЖНАЯ ОШИБКА")
+    if c == "large":
+        return (f"{line}, слово «{f['word']}»: большая буква «{f['letter']}» — с образцами почерка не сравнивается, "
+                f"проверьте глазами")
+    if c == "unsure":
+        why = f"похожа и на «{f['other']}»" if f["other"] else "не похожа на образцы"
+        return f"{line}, слово «{f['word']}»: буква «{f['letter']}» — проверьте глазами ({why})"
+    if c == "few":
+        return (f"буква «{f['letter']}», {f['count']} шт. ({line}): в базе почерка мало её образцов — "
+                f"проверьте глазами")
+    if c in ("stuck", "touch"):
+        names = " и ".join("«" + l + "»" for l in f["letters"])
+        if c == "stuck":
+            return (f"{line}, слово «{f['word']}»: буквы {names} на фото СЛИЛИСЬ и не разделяются — проверьте, "
+                    f"не касаются ли они и те ли это буквы")
+        return f"{line}, слово «{f['word']}»: буквы {names} на фото слились — проверьте, не касаются ли они"
+    if c == "close":
+        return f"{line}: {q(f['words'])} — слова стоят близко"
+    if c == "wide":
+        return f"{line}: {q(f['words'])} — большой промежуток внутри слова"
+    if c == "line_count":
+        return f"на фото {f['found']} строк, в тикуне мезузы — {f['need']}"
+    if c == "line_start":
+        return (f"строка {f['tikkun_line']} тикуна начинается со слова «{f['word']}» — на фото оно не в начале "
+                f"строки (строка {f['lines'][0]})")
+    if c == "poor":
+        return ("текст на фото плохо ложится на эталон — проверьте, что работа видна целиком, снята сверху "
+                "и резко; список ниже может быть неверным")
+    if c == "amud_unsure":
+        return "амуд определён неуверенно — укажите его явно: --amud НОМЕР"
+    if c == "few_samples":
+        return "в базе почерка мало образцов букв " + " ".join(f["letters"]) + " — их сверка ненадёжна"
+    raise KeyError(c)
+
+
+def findings(recs: list):
+    """Места для проверки на пергаменте, по-русски. -> (ошибки, сомнения, пробелы)."""
+    fs = find(recs)
+    return tuple([say(f) for f in fs if f["level"] == lv] for lv in ("hard", "soft", "gap"))
+
+
+def layout_find(seg: dict, recs: list, ref: Reference) -> list:
     """Мезуза: 22 ли строки и с тех ли слов они начинаются (по тикуну)."""
     out = []
     used = sorted({r["hw_line"] for r in recs if r["glyph"] is not None and r["ref"] is not None})
     n_tik = len(MEZUZAH_LINES)
     if len(used) != n_tik:
-        out.append(f"на фото {len(used)} строк, в тикуне мезузы — {n_tik}")
+        out.append({"code": "line_count", "found": len(used), "need": n_tik})
     first = {}
     for r in recs:
         if r["glyph"] is not None and r["ref"] is not None and r["hw_line"] not in first:
@@ -364,9 +434,9 @@ def layout_notes(seg: dict, recs: list, ref: Reference) -> list:
     for r in recs:
         s = r["ref"]
         if s is not None and s["line_start"] and r["glyph"] is not None and s["index"] not in starts:
-            out.append(f"строка {s['line']} тикуна начинается со слова «{s['word_text']}» — на фото оно не в начале "
-                       f"строки (строка {r['hw_line'] + 1})")
-    return out
+            out.append({"code": "line_start", "tikkun_line": s["line"], "word": s["word_text"],
+                        "lines": [r["hw_line"] + 1]})
+    return [dict(f, level="layout") for f in out]
 
 
 def summary(recs: list) -> Counter:
@@ -387,24 +457,26 @@ def run_check(bgr: np.ndarray, torah: Reference, db: kc.KtavDB, what=None, log=p
     item.update(seg=seg)
     n_ref = sum(len(w) for w in item["words"])
     n_gl = sum(len(g) for g in seg["glyph_lines"])
-    warnings = []
+    warn = []
     poor = item["cost"] > 0.15 * n_ref
     if poor:
-        warnings.append("текст на фото плохо ложится на эталон — проверьте, что работа видна целиком, снята сверху "
-                        "и резко; список ниже может быть неверным")
+        warn.append({"code": "poor"})
     if what is None and name != "мезуза" and item["second"] is not None:
-        warnings.append("амуд определён неуверенно — укажите его явно: --amud НОМЕР")
+        warn.append({"code": "amud_unsure"})
     few = sorted(l for l, n in db.counts().items() if n < MIN_SAMPLES)
     absent = sorted(set(kc.HEBREW_LETTERS) - set(db.counts()))
     if absent or few:
-        warnings.append("в базе почерка мало образцов букв " + " ".join(absent + few) + " — их сверка ненадёжна")
+        warn.append({"code": "few_samples", "letters": absent + few})
     log(f"{name}: строк на фото {len(seg['lines'])}, знаков на фото {n_gl}, букв в эталоне {n_ref}")
     recs = check(seg, item, db)
     item["result"] = recs
-    hard, soft, gaps = findings(recs)
-    layout = layout_notes(seg, recs, ref) if name == "мезуза" else []
-    return {"name": name, "item": item, "recs": recs, "hard": hard, "soft": soft, "gaps": gaps, "layout": layout,
-            "summary": summary(recs), "warnings": warnings, "ref": ref, "poor": poor}
+    found = find(recs)
+    layout = layout_find(seg, recs, ref) if name == "мезуза" else []
+    warn = [dict(w, level="warning") for w in warn]
+    of = lambda lv: [say(f) for f in found if f["level"] == lv]
+    return {"name": name, "item": item, "recs": recs, "hard": of("hard"), "soft": of("soft"), "gaps": of("gap"),
+            "layout": [say(f) for f in layout], "summary": summary(recs), "warnings": [say(w) for w in warn],
+            "ref": ref, "poor": poor, "found": warn + layout + found}
 
 
 def report_text(res: dict, photo: str = "") -> str:
@@ -430,6 +502,86 @@ def report_text(res: dict, photo: str = "") -> str:
     return "\n".join(out) + "\n"
 
 
+# ----------------------------------------------------------------------------
+# Дообучение: буквы проверенной работы -> образцы почерка
+# ----------------------------------------------------------------------------
+def coverage(db: kc.KtavDB) -> list:
+    """Сколько образцов каждой буквы в базе. -> [{"letter", "n", "level"}], level: none / few / some / enough."""
+    c = db.counts()
+    out = []
+    for l in kc.HEBREW_LETTERS:
+        n = c.get(l, 0)
+        out.append({"letter": l, "n": n, "level": "none" if n == 0 else "few" if n < MIN_SAMPLES else
+                    "some" if n < TARGET_SAMPLES else "enough"})
+    return out
+
+
+def _png(res: dict, r: dict) -> bytes:
+    seg = res["item"]["seg"]
+    clean, _ = kc.glyph_patch(seg["gray"], seg["lab"], r["glyph"])
+    return cv2.imencode(".png", clean)[1].tobytes()
+
+
+def doubtful(res: dict) -> list:
+    """Буквы, которые программа не подтвердила, но которые можно показать соферу по одной: «правильная?»."""
+    out = []
+    for i, r in enumerate(res["recs"]):
+        if r["glyph"] is None or r["ref"] is None or r["verdict"] not in ("unsure", "wrong"):
+            continue
+        if r["kind"] == "cut" or r["n_glyphs"] != r["n_letters"]:
+            continue                       # кусок слипшихся букв или несошедшееся слово — не образец
+        s = r["ref"]
+        out.append({"i": i, "letter": s["letter"], "word": s["word_text"], "line": r["hw_line"] + 1,
+                    "verdict": r["verdict"], "best_other": r.get("best_other"), "large": s["large"],
+                    "png": _png(res, r)})
+    return out
+
+
+def learn(res: dict, db: kc.KtavDB, ktav_dir, which, tag: str) -> int:
+    """
+    Добавляет буквы проверенной работы в базу почерка: файлы my_ktav/<буква>/t<tag>_<номер>.png и сразу в db.
+    which: список номеров записей (софер посмотрел на пергамент и подтвердил) или "ok" — все буквы, которые
+    программа и так подтвердила (база растёт, сверка редких букв становится надёжнее).
+    Повторно одна и та же буква не добавляется. -> сколько добавлено.
+    """
+    done = res.setdefault("learned", set())
+    if which == "ok":
+        which = [i for i, r in enumerate(res["recs"]) if r["verdict"] == "ok" and r["kind"] == "plain"
+                 and r["glyph"] is not None and r["ref"] is not None and r["n_glyphs"] == r["n_letters"]]
+    root, n = Path(ktav_dir), 0
+    for i in which:
+        if i in done or not 0 <= i < len(res["recs"]):
+            continue
+        r = res["recs"][i]
+        if r["glyph"] is None or r["ref"] is None or r["kind"] == "cut":
+            continue
+        letter = r["ref"]["letter"]
+        if letter not in kc.HEBREW_LETTERS:
+            continue
+        png = _png(res, r)
+        (root / letter).mkdir(parents=True, exist_ok=True)
+        (root / letter / f"t{tag}_{i:04d}.png").write_bytes(png)
+        img = cv2.imdecode(np.frombuffer(png, np.uint8), cv2.IMREAD_GRAYSCALE)
+        v, la = kc.descriptor(kc.ink_from_gray(img))          # как при чтении базы с диска
+        db.add(letter, v, la)
+        done.add(i)
+        n += 1
+    return n
+
+
+def forget(ktav_dir, tag: str) -> int:
+    """Удаляет образцы, добавленные проверкой tag (софер передумал). Базу после этого надо перечитать."""
+    n = 0
+    root = Path(ktav_dir)
+    for letter in kc.HEBREW_LETTERS:
+        d = root / letter
+        if d.is_dir():
+            for p in d.glob(f"t{tag}_*.png"):
+                p.unlink()
+                n += 1
+    return n
+
+
 def marked_jpeg(res: dict) -> bytes:
     """Размеченное фото: строки рукописи с рамками, под каждой буквой — буква эталона; красным — что проверить."""
     import tempfile
@@ -453,6 +605,8 @@ def main():
     ap.add_argument("--amud", type=int, help="на фото этот амуд свитка")
     ap.add_argument("--ktav", default="my_ktav", help="база почерка")
     ap.add_argument("-o", "--out", default="check", help="куда положить разметку и отчёт")
+    ap.add_argument("--learn-ok", action="store_true",
+                    help="добавить подтверждённые буквы этой работы в базу почерка (сначала проверьте отчёт!)")
     args = ap.parse_args()
 
     torah = load_reference(args.reference)
@@ -473,6 +627,10 @@ def main():
         (out / f"{stem}_report.txt").write_text(text, encoding="utf-8")
         print(text)
         print(f"разметка: {marked}\nотчёт: {out / (stem + '_report.txt')}\n")
+        if args.learn_ok:
+            import time
+            n = learn(res, db, args.ktav, "ok", time.strftime("%Y%m%d%H%M%S"))
+            print(f"в базу почерка добавлено образцов: {n}\n")
         bad += bool(res["hard"])
     return 1 if bad else 0
 

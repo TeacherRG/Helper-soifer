@@ -42,6 +42,7 @@ MAX_UPLOAD = 20 * 1024 * 1024   # кадр с телефона весит 0.2–
 MAX_CAMERAS = 4
 MAX_PHOTO = 40 * 1024 * 1024    # фото целой мезузы или амуда, исходный файл камеры
 CHECK_LOCK = threading.Lock()   # проверка по фото тяжёлая: по одной за раз
+LAST_CHECK = {"id": None, "res": None}   # последняя проверка по фото — для дообучения на её буквах
 DB = kc.KtavDB()
 SESSION = Session([])
 TRACKERS: dict = {}
@@ -90,6 +91,7 @@ def load_everything(ref_path: Path, ktav_dir: Path):
     if not ref_path.exists():
         raise SystemExit(f"нет файла {ref_path} — сначала запустите build_reference.py")
     stream = load_reference(ref_path)
+    CFG["ktav_dir"] = ktav_dir
     DB = kc.KtavDB.load(ktav_dir)
     cursor = restore_position(stream)
     SESSION = Session(stream, cursor=cursor)
@@ -1151,6 +1153,17 @@ CHECK_PAGE = r"""<!doctype html>
   .tool { background:#14171b; border:1px solid #2c333d; color:#eef1f4; }
   .tool.on { background:#f2c94c; color:#14171b; border-color:#f2c94c; font-weight:600; }
   .warn { color:#e9a23b; }
+  .cov { display:flex; flex-wrap:wrap; gap:6px; direction:rtl; }
+  .cov span { border:1px solid #2c333d; border-radius:8px; padding:4px 8px; font-size:15px; direction:ltr; }
+  .cov .none, .cov .few { border-color:#e5484d; color:#ff8a8e; } .cov .some { border-color:#e9a23b; color:#e9a23b; }
+  .cov .enough { border-color:#3fb27f; color:#3fb27f; }
+  .cov b { font-size:19px; color:#eef1f4; margin-right:4px; }
+  .doubt { display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:10px; }
+  .doubt > div { border:1px solid #2c333d; border-radius:10px; padding:8px; text-align:center; }
+  .doubt img { height:76px; max-width:100%; object-fit:contain; border-radius:6px; }
+  .doubt button { font-size:14px; padding:8px 10px; min-height:40px; width:100%; margin-top:6px; }
+  .doubt .big { font-size:26px; }
+  button.sec { background:#14171b; border:1px solid #2c333d; color:#eef1f4; }
 </style>
 </head>
 <body><main>
@@ -1187,6 +1200,10 @@ CHECK_PAGE = r"""<!doctype html>
     <div id="msg" class="dim"></div>
   </div>
   <div id="out"></div>
+  <div id="learn"></div>
+  <div class="card"><h2>База почерка</h2>
+    <p class="dim" id="covNote"></p><div class="cov" id="cov"></div></div>
+  <p class="dim"><a href="/help" style="color:#f2c94c">Помощь и о программе</a></p>
   <p class="dim">Программа сверяет, те ли буквы написаны и все ли на месте. Кашерность формы букв (ножки, таги,
      пропорции), порядок письма и оборот мезузы она не оценивает. Проверку магиа это не заменяет.</p>
 </main>
@@ -1313,6 +1330,58 @@ function edited() {
   return new Promise(res => c.toBlob(res, 'image/jpeg', 0.95));
 }
 
+// ---- База почерка и дообучение ----
+let checkId = null;
+function showCoverage(cov, target, total) {
+  $('cov').innerHTML = cov.map(c => '<span class="' + c.level + '"><b>' + c.letter + '</b>' + c.n + '</span>').join('');
+  const low = cov.filter(c => c.n < target).map(c => c.letter);
+  $('covNote').textContent = 'Образцов каждой буквы (всего ' + total + '). Для надёжной сверки нужно около ' + target +
+    ' образцов каждой буквы. ' + (low.length ? 'Не хватает: ' + low.join(' ') + '.' : 'Хватает всех букв.');
+}
+fetch('/api/ktav').then(r => r.json()).then(d => showCoverage(d.coverage, d.target, d.total)).catch(() => {});
+async function learnPost(body) {
+  body.id = checkId;
+  const r = await fetch('/api/check_learn', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
+  const d = await r.json();
+  if (!d.ok) { $('learnMsg').textContent = d.error || 'Не получилось.'; return null; }
+  showCoverage(d.coverage, TARGET, d.total);
+  return d;
+}
+let TARGET = 30;
+async function learnOne(i, btn) {
+  const d = await learnPost({items: [i]});
+  if (d) { btn.disabled = true; btn.textContent = 'Запомнено'; $('learnMsg').textContent = 'Буква добавлена в базу почерка.'; }
+}
+async function learnAll(btn) {
+  const d = await learnPost({all_ok: true});
+  if (d) { btn.disabled = true; $('learnMsg').textContent = 'В базу почерка добавлено образцов: ' + d.added + '.'; }
+}
+async function forgetAll() {
+  const d = await learnPost({forget: true});
+  if (d) { $('learnMsg').textContent = 'Убрано образцов: ' + d.forgotten + '. Проверьте фото заново, если нужно.';
+           document.querySelectorAll('#learn button.go').forEach(b => { b.disabled = false; }); }
+}
+function showLearn(d) {
+  checkId = d.id; TARGET = d.target;
+  showCoverage(d.coverage, d.target, d.coverage.reduce((a, c) => a + c.n, 0));
+  let h = '<div class="card"><h2>Обучение программы на этой работе</h2>' +
+    '<p>Программа узнаёт буквы по образцам вашего почерка. Чем больше образцов, тем меньше «проверьте глазами».</p>';
+  if (d.doubtful.length) {
+    h += '<p><b>Буквы, в которых программа сомневается.</b> Посмотрите букву <u>на пергаменте</u>. Если она написана ' +
+      'правильно — нажмите «Правильная»: программа запомнит её как образец и такие буквы впредь будет узнавать. ' +
+      'Если есть сомнение — не нажимайте.</p><div class="doubt">' +
+      d.doubtful.map(x => '<div><img src="' + x.png + '"><div class="big heb">' + x.letter + '</div>' +
+        '<div class="dim heb">строка ' + x.line + ', «' + esc(x.word) + '»' + (x.large ? ', большая' : '') + '</div>' +
+        '<button class="go" onclick="learnOne(' + x.i + ', this)">Правильная — запомнить</button></div>').join('') + '</div>';
+  }
+  h += '<p style="margin-top:14px"><b>Буквы, которые программа подтвердила сама: ' + d.n_ok + '.</b> Если работа проверена и ' +
+    'ошибок в ней нет, их можно добавить в базу все сразу — редких букв станет больше.</p>' +
+    '<div class="row"><button class="go" onclick="learnAll(this)">Добавить подтверждённые буквы в базу</button>' +
+    '<button class="sec" onclick="forgetAll()">Убрать всё, что добавлено из этой проверки</button></div>' +
+    '<p class="dim" id="learnMsg"></p></div>';
+  $('learn').innerHTML = h;
+}
+
 async function run() {
   const file = $('f').files[0];
   if (!file) { $('msg').textContent = 'Сначала выберите фото.'; return; }
@@ -1320,7 +1389,7 @@ async function run() {
   const blob = await edited();
   if (blob) fd.append('file', blob, 'edited.jpg'); else fd.append('file', file);
   fd.append('what', $('what').value === 'amud' ? ($('amud').value || '') : $('what').value);
-  $('go').disabled = true; $('out').innerHTML = '';
+  $('go').disabled = true; $('out').innerHTML = ''; $('learn').innerHTML = '';
   $('msg').textContent = 'Проверяю… это занимает до минуты.';
   try {
     const r = await fetch('/api/check_photo', {method: 'POST', body: fd});
@@ -1344,6 +1413,7 @@ async function run() {
     h += '<div class="card"><h2>Разметка</h2><p class="dim">Под каждой буквой — буква эталона; красным — что проверить. ' +
          'Слева — номер строки.</p><a href="' + d.image + '" download="' + esc(d.file) + '"><img src="' + d.image + '"></a></div>';
     $('out').innerHTML = h;
+    showLearn(d);
   } catch (e) {
     $('msg').textContent = 'Нет связи с программой: ' + e;
   } finally { $('go').disabled = false; }
@@ -1384,6 +1454,8 @@ def api_check_photo(what: str = Form(""), file: UploadFile = File(...)):
             return JSONResponse({"ok": False, "error": "Не удалось разобрать фото: на нём должен быть виден текст "
                                                        "целиком, снятый сверху и резко."})
     stamp = time.strftime("%Y-%m-%d_%H%M%S")
+    check_id = time.strftime("%Y%m%d%H%M%S")
+    LAST_CHECK.update(id=check_id, res=res)
     d = APP_DIR / "check"
     try:
         d.mkdir(exist_ok=True)
@@ -1393,8 +1465,107 @@ def api_check_photo(what: str = Form(""), file: UploadFile = File(...)):
         pass
     s = res["summary"]
     return {"ok": True, "name": res["name"], "warnings": res["warnings"], "hard": res["hard"], "soft": res["soft"],
-            "gaps": res["gaps"], "layout": res["layout"], "poor": res["poor"], "summary": {"letters": s["letters"], "ok": s["ok"]},
+            "gaps": res["gaps"], "layout": res["layout"], "poor": res["poor"], "id": check_id,
+            "coverage": check_photo.coverage(DB), "target": check_photo.TARGET_SAMPLES,
+            "n_ok": sum(1 for r in res["recs"] if r["verdict"] == "ok" and r["kind"] == "plain"),
+            "doubtful": [dict(x, png="data:image/png;base64," + base64.b64encode(x["png"]).decode())
+                         for x in check_photo.doubtful(res)], "summary": {"letters": s["letters"], "ok": s["ok"]},
             "file": f"{stamp}_marked.jpg", "image": "data:image/jpeg;base64," + base64.b64encode(img).decode()}
+
+
+HELP_PAGE = """<!doctype html><html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1"><title>Помощь — Помощник софера</title>
+<style>
+  body { margin:0; background:#14171b; color:#eef1f4; font:17px/1.55 system-ui, sans-serif; }
+  .wrap { max-width:760px; margin:0 auto; padding:16px; }
+  h1 { font-size:24px; } h2 { font-size:19px; margin:26px 0 6px; color:#f2c94c; }
+  a { color:#f2c94c; } .dim { color:#9aa4b1; } li { margin-bottom:6px; }
+  table { border-collapse:collapse; margin:8px 0; } td, th { border:1px solid #2c333d; padding:5px 10px; text-align:left; }
+</style></head><body><div class="wrap">
+<p><a href="/check">‹ Проверка по фото</a> · <a href="/">Главная</a></p>
+<h1>Помощь</h1>
+<h2>Проверка по фото: как снимать</h2>
+<ul><li>Вся работа в кадре, строго сверху, при ровном свете, без тени от руки и телефона; буквы резкие.</li>
+<li>Исходный файл камеры, не сжатый мессенджером.</li>
+<li>Лишнее вокруг (стол, ткань, соседний лист) обычно не мешает. Если отчёт пишет, что текст плохо лёг на эталон, —
+обрежьте снимок и сотрите лишнее прямо на странице или переснимите.</li></ul>
+<h2>Как читать отчёт</h2>
+<ul><li><b>Возможные ошибки</b> — написано не то, что в эталоне: другая буква, пропуск, лишняя буква или слово.
+Это повод посмотреть на пергамент, а не приговор.</li>
+<li><b>Проверьте глазами</b> — программа не уверена: необычная форма, большая буква, мало образцов, буквы на фото слились.</li>
+<li><b>Строки</b> и <b>пробелы</b> — подсказки о раскладке мезузы и расстояниях между словами.</li>
+<li>Программа не проверяет таги, касания, целостность букв и кашерность их формы и не заменяет магиа.</li></ul>
+<h2>Обучение: «эта буква правильная»</h2>
+<ul><li>Под отчётом показаны буквы, в которых программа сомневается. Посмотрите букву на пергаменте; если она верна —
+«Правильная — запомнить». Буква (например, большая ד в «אחד») станет образцом, и похожую программа узнает сама.</li>
+<li>После проверенной работы без ошибок — «Добавить подтверждённые буквы в базу»: редких букв станет больше.
+Не добавляйте буквы из работы с ошибками или сомнениями.</li>
+<li>Ошиблись — «Убрать всё, что добавлено из этой проверки».</li></ul>
+<h2>Сколько образцов нужно и бывает ли 100 %</h2>
+<p>Опыт на трёх амудим одного почерка (база из двух, проверяется третий):</p>
+<table><tr><th>образцов на букву</th><th>верная буква подтверждена</th><th>чужая принята за верную</th></tr>
+<tr><td>1–3</td><td>91–92 %</td><td>около 0,3 %</td></tr><tr><td>5</td><td>96,5 %</td><td>0,11 %</td></tr>
+<tr><td>8</td><td>98,2 %</td><td>0,05 %</td></tr><tr><td>20–30</td><td>98,9 %</td><td>0,03 %</td></tr>
+<tr><td>80 и больше</td><td>99,1–99,2 %</td><td>0,03 %</td></tr></table>
+<p>После 20–30 образцов рост почти останавливается, поэтому цель — около 30 образцов каждой буквы; каких не хватает,
+видно на странице проверки в разделе «База почерка».</p>
+<p>Стопроцентной проверки не бывает, и программа её не обещает. Она устроена так, чтобы при сомнении не молчать,
+а просить вас посмотреть. Максимум дают три вещи: резкий снимок сверху, около 30 образцов каждой буквы вашего
+почерка и ваш взгляд на всё, что отмечено.</p>
+<h1>О программе</h1>
+<p>«Помощник софера», версия __VERSION__. Суфлёр сверяет каждую написанную букву с эталоном по почерку софера;
+проверка по фото делает то же для готовой работы. Всё считается на этом компьютере, снимки никуда не отправляются.</p>
+<p class="dim">Программа — помощник: решения о кашерности она не выносит и проверку магиа не заменяет.
+Масоретский текст — «Микра аль пи ха-Масора» (CC BY-SA 4.0).</p>
+</div></body></html>"""
+
+
+@app.get("/help", response_class=HTMLResponse)
+def help_page():
+    try:
+        v = (Path(__file__).resolve().parent / "VERSION").read_text(encoding="utf-8").strip()
+    except OSError:
+        v = ""
+    return HELP_PAGE.replace(", версия __VERSION__", f", версия {v}" if v else "")
+
+
+@app.get("/api/ktav")
+def api_ktav():
+    """База почерка: сколько образцов каждой буквы и сколько нужно."""
+    return {"coverage": check_photo.coverage(DB), "target": check_photo.TARGET_SAMPLES, "total": len(DB)}
+
+
+@app.post("/api/check_learn")
+async def api_check_learn(request: Request):
+    """
+    Дообучение на последней проверке. {"id", "items": [номера букв]} — софер подтвердил эти буквы;
+    {"id", "all_ok": true} — в базу идут все буквы, которые программа подтвердила сама;
+    {"id", "forget": true} — убрать всё, что добавлено из этой проверки.
+    """
+    global DB
+    try:
+        body = await request.json()
+    except ValueError:
+        return JSONResponse({"ok": False, "error": "Плохой запрос."}, status_code=400)
+    if not isinstance(body, dict) or not body.get("id") or body.get("id") != LAST_CHECK["id"]:
+        return JSONResponse({"ok": False, "error": "Эта проверка уже не в памяти программы — проверьте фото ещё раз."})
+    ktav_dir = CFG["ktav_dir"]
+    with CHECK_LOCK:
+        res = LAST_CHECK["res"]
+        if body.get("forget"):
+            n = check_photo.forget(ktav_dir, LAST_CHECK["id"])
+            res["learned"] = set()
+            DB = kc.KtavDB.load(ktav_dir)
+            with TRACKERS_LOCK:
+                TRACKERS.clear()            # суфлёр держит ссылку на прежнюю базу
+            return {"ok": True, "forgotten": n, "coverage": check_photo.coverage(DB), "total": len(DB)}
+        items = body.get("items")
+        which = "ok" if body.get("all_ok") else [int(i) for i in items if isinstance(i, int)] if isinstance(items, list) else []
+        try:
+            n = check_photo.learn(res, DB, ktav_dir, which, LAST_CHECK["id"])
+        except OSError as e:
+            return JSONResponse({"ok": False, "error": f"Не удалось записать образцы: {e}"})
+    return {"ok": True, "added": n, "coverage": check_photo.coverage(DB), "total": len(DB)}
 
 
 @app.get("/favicon.ico")

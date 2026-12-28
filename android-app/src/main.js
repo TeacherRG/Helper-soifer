@@ -10,9 +10,11 @@ import { breakTimes, exactAlarms, listen, microTimes, native, nextBreak, permiss
 import { clean, dateOfDay, dayOn, daySlides, isStudyDay, loadPlan, loadSlides, loadUnit, prefetch, slice, slideSrc } from './study.js';
 import { letterDayOn, letterIndex, loadLetters } from './letters.js';
 import qrcode from 'qrcode-generator';
-import { dir, LANGS, lang, localItem, localTheme, safety, setLang, soferTip, stopText, t } from './i18n.js';
+import { aboutText, dir, helpSections, LANGS, lang, localItem, localTheme, safety, setLang, soferTip, stopText, t } from './i18n.js';
+import * as photoCheck from './check.js';
+import { byLevel, findingText } from './checktext.js';
 
-const VERSION = '2.5.4';
+const VERSION = '2.6.0';
 let S = load();
 const $ = (sel, el = document) => el.querySelector(sel);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -21,6 +23,8 @@ let studyDay = null;
 let workFilter = 'active';
 let workPage = null; // открытая страница работы (id)
 let workQuery = '';
+let checkOpen = false; // открыт экран «Проверка по фото»
+const chk = { avail: null, busy: false, stage: '', res: null, error: '', cov: null, own: 0, what: '', amud: '', msg: '', learned: new Set(), addedAll: false };
 let workMode = localStorage.getItem('sofer_day_wmode') === 'cal' ? 'cal' : 'list';
 let calMonth = null; // 'YYYY-MM'
 let calDay = null; // выбранный день календаря
@@ -126,7 +130,8 @@ function render() {
     fillDayAsync();
   } else if (tab === 'works') {
     main.innerHTML = viewWorks();
-    if (workPage) fillWorkPage(workPage);
+    if (checkOpen) fillCheck();
+    else if (workPage) fillWorkPage(workPage);
     hydrate(main);
   } else if (tab === 'study') {
     main.innerHTML = `<p class="muted center">${esc(t('study.loading'))}</p>`;
@@ -475,6 +480,7 @@ function worksList() {
     (shown.length ? shown.map(workCard).join('') : `<p class="muted center">${esc(t(workQuery ? 'w.nothing' : 'w.empty'))}</p>`);
 }
 function viewWorks() {
+  if (checkOpen) return viewCheck();
   if (workPage && S.works.some((w) => w.id === workPage)) return viewWorkPage(workPage);
   workPage = null;
   const counts = { all: S.works.length, active: 0 };
@@ -486,7 +492,7 @@ function viewWorks() {
   }
   const filters = [['active', t('w.notSold')], ...STAGES.map((s) => [s.id, t(`stage.${s.id}`)]), ['all', t('w.all')]];
   const seg = `<div class="seg">${[['list', t('w.modeList')], ['cal', t('w.modeCal')]].map(([id, name]) => `<button class="${workMode === id ? 'on' : ''}" data-wmode="${id}">${esc(name)}</button>`).join('')}</div>`;
-  const tools = `<div class="row"><button data-act="scan">${esc(t('qr.scan'))}</button><button class="ghost" data-act="qr-sheet">${esc(t('qr.sheet'))}</button></div>`;
+  const tools = `<div class="row"><button data-act="scan">${esc(t('qr.scan'))}</button><button class="ghost" data-act="qr-sheet">${esc(t('qr.sheet'))}</button><button data-act="chk-open">${esc(t('chk.open'))}</button></div>`;
   if (workMode === 'cal') return seg + tools + viewCalendar();
   return seg + tools + `
     <input type="search" id="wsearch" class="search" placeholder="${esc(t('w.search'))}" value="${esc(workQuery)}" autocomplete="off">
@@ -494,6 +500,142 @@ function viewWorks() {
     <div class="row"><button class="primary" data-act="start-mezuzah">${esc(t('w.startMezuzah'))}</button><button data-act="start-tefillin">${esc(t('w.startTefillin'))}</button><button data-act="new-work">${esc(t('w.other'))}</button></div>
     <div id="wlist">${worksList()}</div>`;
 }
+
+// --- проверка по фото ------------------------------------------------------------------------
+const covChips = (cov) => `<div class="cov">${cov.map((c) => `<span class="${c.level}"><b>${c.letter}</b>${c.n}</span>`).join('')}</div>`;
+function viewCheck() {
+  const r = chk.res;
+  let h = `<div class="row"><button class="ghost" data-act="chk-back">${esc(t('chk.back'))}</button><button class="ghost" data-act="help">${esc(t('help.btn'))}</button></div>
+    <section class="card head"><h2>${esc(t('chk.title'))}</h2></section>`;
+  if (chk.avail === false) return `${h}<section class="card"><p>${esc(t('chk.none'))}</p></section>`;
+  h += `<section class="card">
+      <p class="muted">${esc(t('chk.intro'))}</p>
+      <label>${esc(t('chk.what'))}<select data-chkwhat ${chk.busy ? 'disabled' : ''}>${[['', 'auto'], ['mezuzah', 'mezuzah'], ['amud', 'amud']].map(([v, k]) => `<option value="${v}" ${chk.what === v ? 'selected' : ''}>${esc(t(`chk.what.${k}`))}</option>`).join('')}</select></label>
+      ${chk.what === 'amud' ? `<input type="number" inputmode="numeric" min="1" max="245" data-chkamud value="${esc(chk.amud)}" placeholder="1–245">` : ''}
+      <div class="row"><label class="btn primary ${chk.busy ? 'off' : ''}">${esc(t(r ? 'chk.again' : 'chk.pick'))}<input type="file" accept="image/*" data-checkphoto hidden ${chk.busy ? 'disabled' : ''}></label></div>
+      ${chk.busy ? `<p class="chk-wait"><i class="spin"></i> ${esc(t(`chk.stage.${chk.stage || 'python'}`))}</p>` : ''}
+      ${chk.error ? `<p class="warn-t">${esc(chk.error)}</p>` : ''}
+    </section>`;
+  if (r) {
+    const li = (level) => byLevel(r.found, level).map((f) => `<li>${esc(findingText(f, t))}</li>`).join('');
+    const block = (level, cls, title) => {
+      const n = byLevel(r.found, level).length;
+      return n ? `<section class="card ${cls}"><h3>${esc(t(title, { n }))}</h3><ul class="chk-list">${li(level)}</ul></section>` : '';
+    };
+    const nHard = byLevel(r.found, 'hard').length;
+    h += `<section class="card">
+        <h3>${esc(r.kind === 'mezuzah' ? t('chk.res.mezuzah') : t('chk.res.amud', { n: r.amud }))}</h3>
+        <p>${esc(t('chk.sum', { letters: r.letters, ok: r.ok, lines: r.lines }))}</p>
+        ${byLevel(r.found, 'warning').map((f) => `<p class="warn-t">${esc(findingText(f, t))}</p>`).join('')}
+        ${!nHard && !byLevel(r.found, 'soft').length && !r.poor ? `<p class="chk-ok">${esc(t('chk.allOk'))}</p>` : ''}
+        <p class="muted small">${esc(t('chk.notKosher'))}</p>
+      </section>
+      ${block('hard', 'chk-hard', 'chk.hard')}${block('soft', 'chk-soft', 'chk.soft')}${block('layout', 'chk-soft', 'chk.layout')}${block('gap', '', 'chk.gap')}
+      <section class="card"><h3>${esc(t('chk.marks'))}</h3><p class="muted small">${esc(t('chk.marksNote'))}</p>
+        <figure class="viewer" id="chk-fig"><canvas id="chk-canvas"></canvas></figure></section>
+      <section class="card"><h3>${esc(t('chk.learn'))}</h3><p class="muted">${esc(t('chk.learnNote'))}</p>
+        ${r.doubtful.length ? `<p>${esc(t('chk.doubt'))}</p><div class="doubt">${r.doubtful.map((d) => `<div><img src="${d.url}" alt=""><b class="heb">${d.letter}</b><small>${esc(t('chk.line', { n: d.line }))}, «${esc(d.word)}»${d.large ? `, ${esc(t('chk.large'))}` : ''}</small>
+          <button data-chklearn="${d.i}" ${chk.learned.has(d.i) || chk.busy ? 'disabled' : ''}>${esc(t(chk.learned.has(d.i) ? 'chk.remembered' : 'chk.right'))}</button></div>`).join('')}</div>` : ''}
+        <p>${esc(t('chk.addOk', { n: r.n_ok }))}</p>
+        <div class="row"><button data-act="chk-addok" ${chk.addedAll || chk.busy ? 'disabled' : ''}>${esc(t('chk.addOkBtn'))}</button>
+          ${chk.learned.size || chk.addedAll ? `<button class="ghost" data-act="chk-forget" ${chk.busy ? 'disabled' : ''}>${esc(t('chk.forgetBtn'))}</button>` : ''}</div>
+        ${chk.msg ? `<p class="muted">${esc(chk.msg)}</p>` : ''}
+      </section>`;
+  }
+  const low = chk.cov?.coverage.filter((c) => c.n < chk.cov.target).map((c) => c.letter) ?? [];
+  h += `<section class="card"><h3>${esc(t('chk.base'))}</h3>
+      ${chk.cov ? `<p class="muted">${esc(t('chk.baseNote', { total: chk.cov.total, target: chk.cov.target }))} ${esc(low.length ? t('chk.baseLow', { letters: low.join(' ') }) : t('chk.baseFull'))}</p>${covChips(chk.cov.coverage)}`
+        : `<div class="row"><button data-act="chk-base" ${chk.busy ? 'disabled' : ''}>${esc(t('chk.baseLoad'))}</button></div>`}
+      ${chk.own ? `<p class="muted">${esc(t('chk.own', { n: chk.own }))}</p><div class="row"><button class="ghost danger" data-act="chk-clear" ${chk.busy ? 'disabled' : ''}>${esc(t('chk.ownClear'))}</button></div>` : ''}
+    </section>`;
+  return h;
+}
+const MARK_COLOR = { ok: '#2E9E5B', unsure: '#E08A00', bad: '#D92D20' };
+function fillCheck() {
+  const r = chk.res;
+  const c = $('#chk-canvas');
+  if (!r || !c) return;
+  const img = new Image();
+  img.onload = () => {
+    c.width = r.w;
+    c.height = r.h;
+    const x = c.getContext('2d');
+    x.drawImage(img, 0, 0, r.w, r.h);
+    for (const [x0, y0, x1, y1, v] of r.marks) {
+      x.strokeStyle = MARK_COLOR[v];
+      x.lineWidth = v === 'ok' ? 2 : 5;
+      const pad = v === 'ok' ? 1 : 4;
+      x.strokeRect(x0 - pad, y0 - pad, x1 - x0 + 2 * pad, y1 - y0 + 2 * pad);
+    }
+  };
+  img.src = r.imageUrl;
+  $('#chk-fig').onclick = (e) => e.currentTarget.classList.toggle('zoom');
+}
+async function chkBusy(fn) {
+  chk.busy = true;
+  chk.error = '';
+  chk.stage = 'python';
+  render();
+  try {
+    await fn((stage) => {
+      chk.stage = stage;
+      const p = $('.chk-wait');
+      if (p) p.lastChild.textContent = ` ${t(`chk.stage.${stage}`)}`;
+    });
+  } catch (e) {
+    const m = String(e?.message ?? e);
+    chk.error = /not an image/.test(m) ? t('chk.error.image') : /IndexError|ValueError|ZeroDivision|empty|zero-size/.test(m) ? t('chk.error.text') : t('chk.error', { e: m });
+  }
+  chk.busy = false;
+  chk.own = await photoCheck.learnedCount().catch(() => 0);
+  if (checkOpen && tab === 'works') render();
+}
+async function openCheck() {
+  checkOpen = true;
+  workPage = null;
+  go('works');
+  if (chk.avail === null) {
+    chk.avail = await photoCheck.available();
+    chk.own = await photoCheck.learnedCount().catch(() => 0);
+    if (checkOpen) render();
+  }
+}
+function runCheck(file) {
+  const what = chk.what === 'amud' ? String(parseInt(chk.amud, 10) || '') : chk.what;
+  if (chk.res) {
+    URL.revokeObjectURL(chk.res.imageUrl);
+    chk.res.doubtful.forEach((d) => URL.revokeObjectURL(d.url));
+  }
+  Object.assign(chk, { res: null, msg: '', learned: new Set(), addedAll: false });
+  return chkBusy(async (stage) => {
+    chk.res = await photoCheck.checkPhoto(file, what, stage);
+    chk.cov = await photoCheck.start();
+    chk.cov = { ...chk.cov, ...(await photoCheck.coverageNow()) };
+  });
+}
+const chkLearn = (which) => chkBusy(async (stage) => {
+  stage('data');
+  const r = await photoCheck.learn(which, chk.res.tag);
+  chk.cov = { coverage: r.coverage, target: r.target, total: r.total };
+  if (which === 'ok') chk.addedAll = true;
+  else which.forEach((i) => chk.learned.add(i));
+  chk.msg = t('chk.added', { n: r.added });
+});
+const chkForget = (tag) => chkBusy(async (stage) => {
+  stage('data');
+  const r = await photoCheck.forget(tag);
+  if (r.coverage) chk.cov = { coverage: r.coverage, target: r.target, total: r.total };
+  chk.learned = new Set();
+  chk.addedAll = false;
+  chk.msg = t('chk.forgotten', { n: r.forgotten });
+});
+
+// --- помощь и «О программе» ------------------------------------------------------------------
+const closeBtn = () => `<div class="row end"><button value="ok" class="primary">${esc(t('close'))}</button></div>`;
+const showHelp = () => dialog(`<h3>${esc(t('help.title'))}</h3><div class="help">${helpSections().map((s) => `<details><summary>${esc(s.title)}</summary>${s.items.map((p) => `<p>${esc(p)}</p>`).join('')}</details>`).join('')}</div>${closeBtn()}`);
+const showAbout = () => dialog(`<h3>${esc(t('about.title'))}</h3><p class="muted">${esc(t('app.title'))} · ${esc(t('about.version', { v: VERSION }))}</p><div class="help">${aboutText().map((p) => `<p>${esc(p)}</p>`).join('')}
+  <p><a class="link" href="${RELEASES_URL}" target="_blank" rel="noopener">${esc(t('dl.releases'))}</a></p></div>${closeBtn()}`);
+
 const overdue = (w) => w.due && !w.stages.sold && !w.stages.given && w.due < today();
 function workCard(w) {
   const nx = nextStage(w);
@@ -1198,6 +1340,10 @@ function viewSettings() {
       </select>
     </section>
     <section class="card">
+      <h3>${esc(t('set.help'))}</h3>
+      <div class="row"><button data-act="help">${esc(t('help.btn'))}</button><button data-act="about">${esc(t('about.btn'))}</button></div>
+    </section>
+    <section class="card">
       <h3>🌓 ${esc(t('set.theme'))}</h3>
       <div class="seg three">${['auto', 'light', 'dark'].map((v) => `<label class="${(s.theme ?? 'auto') === v ? 'on' : ''}"><input type="radio" name="theme" value="${v}" ${(s.theme ?? 'auto') === v ? 'checked' : ''} hidden>${esc(t(`set.theme.${v}`))}</label>`).join('')}</div>
     </section>
@@ -1296,7 +1442,7 @@ document.addEventListener('click', async (e) => {
   if (!b) return;
   const d = b.dataset;
   if (d.tab) {
-    if (d.tab === 'works') workPage = null;
+    if (d.tab === 'works') (workPage = null), (checkOpen = false);
     return go(d.tab);
   }
   if (d.open) return openWork(d.open);
@@ -1317,6 +1463,7 @@ document.addEventListener('click', async (e) => {
     return render();
   }
   if (d.photoOpen) return viewPhoto(d.photoOpen);
+  if (d.chklearn) return chkLearn([Number(d.chklearn)]);
   if (d.filter) {
     workFilter = d.filter;
     workQuery = '';
@@ -1457,6 +1604,19 @@ document.addEventListener('click', async (e) => {
     case 'micro': return openMicro();
     case 'archive': return saveArchive();
     case 'scan': return openScanner();
+    case 'help': return showHelp();
+    case 'about': return showAbout();
+    case 'chk-open': return openCheck();
+    case 'chk-back':
+      checkOpen = false;
+      return render();
+    case 'chk-addok': return chkLearn('ok');
+    case 'chk-forget': return chkForget(chk.res.tag);
+    case 'chk-base': return chkBusy(async (stage) => (chk.cov = await photoCheck.start(stage)));
+    case 'chk-clear': {
+      const c = await dialog(`<h3>${esc(t('chk.ownClearQ', { n: chk.own }))}</h3><div class="row end"><button value="cancel" class="ghost">${esc(t('no'))}</button><button value="ok" class="primary danger-bg">${esc(t('delete'))}</button></div>`);
+      return c.v === 'ok' ? chkForget() : null;
+    }
     case 'scan-close': return closeScan();
     case 'qr-sheet': return qrSheet();
     case 'start-tefillin': return quickTefillin();
@@ -1533,6 +1693,16 @@ document.addEventListener('change', (e) => {
     e.target.value = '';
     return f && loadArchive(f);
   }
+  if (e.target.matches('input[data-checkphoto]')) {
+    const f = e.target.files[0];
+    e.target.value = '';
+    return f && runCheck(f);
+  }
+  if (e.target.matches('[data-chkwhat]')) {
+    chk.what = e.target.value;
+    return render();
+  }
+  if (e.target.matches('[data-chkamud]')) return void (chk.amud = e.target.value);
   if (e.target.matches('input[data-addphoto]')) {
     const files = [...e.target.files];
     e.target.value = '';
@@ -1600,7 +1770,10 @@ async function start() {
     if (p === 'granted') commit(true);
   }
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') (commit(true), render());
+    if (document.visibilityState !== 'visible') return;
+    commit(true);
+    // экран проверки не перерисовываем: приложение возвращается из камеры, и выбранный снимок потерялся бы
+    if (!(checkOpen && tab === 'works')) render();
   });
   window.addEventListener('hashchange', () => openFromHash());
   if (openFromHash()) return;

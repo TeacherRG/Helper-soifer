@@ -4,6 +4,7 @@
 import exHe from './i18n/exercises.he.js';
 import exEn from './i18n/exercises.en.js';
 import { MICRO, SAFETY, SOFER_TIP, STOP } from './exercises.js';
+import { ABOUT, CHECK, HELP } from './i18n/check.js';
 
 export const LANGS = {
   ru: { name: 'Русский', locale: 'ru', dir: 'ltr' },
@@ -418,6 +419,10 @@ const D = {
     'set.about': 'Sofer’s Day {v} · part of Helper-soifer. Study from the Niflaot project. The exercises are prevention for short breaks, not medical treatment.',
   },
 };
+
+for (const l of Object.keys(CHECK)) Object.assign(D[l], CHECK[l]);
+export const helpSections = () => HELP[cur] ?? HELP.ru;
+export const aboutText = () => ABOUT[cur] ?? ABOUT.ru;
 
 /** строка интерфейса; {имя} — подстановка */
 export function t(key, vars) {
