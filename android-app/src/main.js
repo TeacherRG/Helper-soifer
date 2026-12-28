@@ -37,6 +37,7 @@ let statPeriod = 'week';
 let statFrom = null, statTo = null; // свой период статистики
 let studyMode = localStorage.getItem('sofer_day_mode') === 'letter' ? 'letter' : 'keset';
 let letterDay = null;
+const CONTACT_EMAIL = 'kosherletter@gmail.com';
 const APK_URL = 'https://github.com/TeacherRG/Helper-soifer/releases/latest/download/sofer-day.apk';
 const NAVIGATOR_URL = 'https://teacherrg.github.io/Helper-soifer/stam/'; // поиск разборов по букве и виду дефекта
 const RELEASES_URL = 'https://github.com/TeacherRG/Helper-soifer/releases/latest';
@@ -1253,6 +1254,8 @@ function downloadCard() {
       </div>
     </div>
     <ol class="muted">${['dl.s1', 'dl.s2', 'dl.s3'].map((k) => `<li>${esc(t(k))}</li>`).join('')}</ol>
+    <p class="muted">⚠️ ${esc(t('dl.safe'))}</p>
+    <p class="muted">${esc(t('dl.mail'))} <a class="link" href="mailto:${CONTACT_EMAIL}">${CONTACT_EMAIL}</a></p>
     <p class="muted">${esc(t('dl.web'))}</p>
   </section>`;
 }

@@ -129,4 +129,6 @@ jobs:
           fi
           gh release create "$TAG" sofer_helper-windows.zip sofer_helper-macos.zip sofer-day.apk \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Помощник софера $TAG" \
-            --notes "Готовая программа, Python не нужен. Скачайте архив для своей системы (sofer_helper-windows.zip или sofer_helper-macos.zip), распакуйте и запустите sofer_helper. Для телефона на Android — sofer-day.apk (приложение «День софера»: перерывы, учёт работ, учёба «Кесет а-Софер»). Подробности — в README."
+            --notes "Готовая программа, Python не нужен. Скачайте архив для своей системы (sofer_helper-windows.zip или sofer_helper-macos.zip), распакуйте и запустите sofer_helper. Для телефона на Android — sofer-day.apk (приложение «День софера»: перерывы, учёт работ, учёба «Кесет а-Софер»). Подробности — в README.
+
+          При скачивании или установке браузер, телефон или компьютер может предупредить, что файл опасен или что это вирус. Не переживайте: это не вирус, а приложение в помощь соферу. Предупреждение появляется потому, что программа ставится не из магазина приложений. Есть вопросы — пишите: kosherletter@gmail.com"
