@@ -56,6 +56,9 @@ export const HELP = {
         'Написал много мезуз и тфилин, писал свитки Торы, проверял и исправлял Торы — большой опыт во всех областях СТаМ. Приложение выросло из его ежедневной работы за столом софера.',
       ],
       link: 'Все страницы проекта',
+      motto: 'Сделано софером для соферов.',
+      contactTitle: 'Замечания и пожелания',
+      contact: 'Если есть замечания, пожелания или нашли ошибку — пишите:',
     },
     about: {
       what: '«День софера» — помощник для соферов СТаМ: перерывы и упражнения для глаз, шеи, спины и рук; учёт работ с фото, сроками и QR-кодами; ежедневная учёба. Часть проекта «Помощник софера».',
@@ -126,6 +129,9 @@ export const HELP = {
         'כתב מזוזות ותפילין רבים, כתב ספרי תורה, בדק ותיקן ספרי תורה — ניסיון רב בכל תחומי הסת״ם. האפליקציה צמחה מתוך עבודתו היומיומית ליד שולחן הסופר.',
       ],
       link: 'כל דפי הפרויקט',
+      motto: 'נעשה על ידי סופר — בשביל סופרים.',
+      contactTitle: 'הערות ובקשות',
+      contact: 'יש הערות, בקשות או מצאתם טעות — כתבו:',
     },
     about: {
       what: '״יום הסופר״ — עוזר לסופרי סת״ם: הפסקות ותרגילים לעיניים, לצוואר, לגב ולידיים; מעקב עבודות עם תמונות, מועדים וקודי QR; לימוד יומי. חלק מפרויקט ״עוזר הסופר״.',
@@ -196,6 +202,9 @@ export const HELP = {
         'He has written many mezuzot and tefillin, written Sifrei Torah, and checked and repaired Torah scrolls — broad experience in every area of STaM. The app grew out of his daily work at the sofer’s desk.',
       ],
       link: 'All project pages',
+      motto: 'Made by a sofer, for sofrim.',
+      contactTitle: 'Comments and wishes',
+      contact: 'Comments, wishes or found a mistake? Write to:',
     },
     about: {
       what: 'Sofer’s Day is a helper for STaM scribes: breaks and exercises for the eyes, neck, back and hands; tracking works with photos, due dates and QR codes; daily study. Part of the Helper-soifer project.',

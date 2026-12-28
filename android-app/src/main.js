@@ -20,7 +20,7 @@ import { attention, clockMs, dropWorkSessions, durText, endSession, isRunning, i
 import { byLevel, findingText } from './checktext.js';
 import { checkHelp, dir, LANGS, lang, localItem, localTheme, safety, setLang, soferTip, stopText, t } from './i18n.js';
 
-const VERSION = '2.23.0';
+const VERSION = '2.23.1';
 // номер релиза на GitHub (общий с программой для компьютера) — подставляется при сборке из файла VERSION
 const RELEASE = typeof __RELEASE__ !== 'undefined' ? __RELEASE__ : '';
 const REPO = 'TeacherRG/Helper-soifer';
@@ -2082,6 +2082,7 @@ function viewHelp() {
     <div class="row center"><button data-act="onb-again">🧭 ${esc(t('onb.again'))}</button><button data-act="project">✡️ ${esc(t('project.title'))}</button><button data-act="about">ℹ️ ${esc(t('about.title'))}</button></div>`;
 }
 /** «О проекте»: из чего состоит проект и кто его автор */
+const CONTACT = 'kosherletter@gmail.com';
 function viewProject() {
   const p = H().project;
   const site = 'https://teacherrg.github.io/Helper-soifer/';
@@ -2091,7 +2092,8 @@ function viewProject() {
     <section class="card"><p>${esc(p.intro)}</p>
       <ul class="proj">${p.parts.map(([name, what]) => `<li><b>${esc(name)}</b> — ${esc(what)}</li>`).join('')}</ul>
       <p><a href="${site}?lang=${lang()}" target="_blank" rel="noopener">${esc(p.link)} ↗</a></p></section>
-    <section class="card author"><h3>✍️ ${esc(p.authorTitle)}</h3>${p.author.map((x) => `<p>${esc(x)}</p>`).join('')}</section>
+    <section class="card author"><h3>✍️ ${esc(p.authorTitle)}</h3>${p.author.map((x) => `<p>${esc(x)}</p>`).join('')}<p class="motto">${esc(p.motto)}</p></section>
+    <section class="card"><h3>✉️ ${esc(p.contactTitle)}</h3><p>${esc(p.contact)}</p><p><a class="mail" href="mailto:${CONTACT}?subject=${encodeURIComponent(t('app.title') + ' ' + VERSION)}" dir="ltr">${CONTACT}</a></p></section>
     <div class="row center"><button data-act="help">❓ ${esc(t('help.title'))}</button><button data-act="about">ℹ️ ${esc(t('about.title'))}</button></div>`;
 }
 function viewAbout() {
