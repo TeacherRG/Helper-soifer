@@ -861,7 +861,23 @@
     const stBadge = s => `<span class="st ${STATUS_RU[s] ? s : "magia"}">${stLabel(s)}</span>`;
     // буква-заглушка вместо фото: по виду изделия
     const letterOf = i => { const s = `${i.type} ${i.title}`.toLowerCase(); return /мезуз|מזוז|mezuz/.test(s) ? "מ" : /тфил|תפיל|tefil/.test(s) ? "ת" : /мегил|מגיל|megil/.test(s) ? "א" : "ס"; };
-    const picHtml = (item, cls = "") => { const p = safePhoto(item.photo_data); return p ? `<img src="${p}" alt="${esc(item.title)}" ${cls} loading="lazy" />` : `<span class="ph" aria-hidden="true">${letterOf(item)}</span>`; };
+    // Стандартные слова из «Дня софера» (вид, размер, «Проверил:») — на языке покупателя; остальное как написал софер
+    const VOCAB = [
+      ["Сефер Тора", "ספר תורה", "Sefer Torah"], ["Мезуза", "מזוזה", "Mezuzah"], ["Тфилин", "תפילין", "Tefillin"],
+      ["Мегила", "מגילה", "Megillah"], ["Другое", "אחר", "Other"], ["рош", "של ראש", "shel rosh"], ["яд", "של יד", "shel yad"],
+      ["пара", "זוג", "pair"], ["см", "ס״מ", "cm"], ["Проверил:", "הגיה:", "Checked by:"],
+    ];
+    const VI = { ru: 0, he: 1, en: 2 };
+    const VRE = (() => {
+      const all = VOCAB.flat().sort((a, b) => b.length - a.length).map(w => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+      return new RegExp(`(?<![\\p{L}])(${all.join("|")})(?![\\p{L}])`, "giu");
+    })();
+    const trw = str => {
+      const s0 = String(str ?? "");
+      if (owner) return s0; // в кабинете софер видит свой текст как есть
+      return s0.replace(VRE, m => { const row = VOCAB.find(r => r.some(w => w.toLowerCase() === m.toLowerCase())); return row ? row[VI[lang] ?? 0] : m; });
+    };
+    const picHtml = (item, cls = "") => { const p = safePhoto(item.photo_data); return p ? `<img src="${p}" alt="${esc(trw(item.title))}" ${cls} loading="lazy" />` : `<span class="ph" aria-hidden="true">${letterOf(item)}</span>`; };
     const pageUrl = q => { const u = new URL(location.href); u.search = ""; u.hash = ""; for (const [k, v] of Object.entries(q)) if (v) u.searchParams.set(k, v); return u.toString(); };
     async function copyText(text, okMsg) {
       try { await navigator.clipboard.writeText(text); showToast(okMsg); }
@@ -953,8 +969,8 @@
       let title = T(TITLE_RU), desc = "";
       if (CENTRAL && owner && online) title = `${T("Кабинет софера")} · ${site}`;
       else if (it) {
-        title = `${it.title}${it.sofer_name || name ? ` — ${T("софер")} ${it.sofer_name || name}` : ""} · ${site}`;
-        desc = T("{title}: паспорт изделия — пергамент, чернила, проверка магиа. Заявка соферу напрямую.", { title: it.title });
+        title = `${trw(it.title)}${it.sofer_name || name ? ` — ${T("софер")} ${it.sofer_name || name}` : ""} · ${site}`;
+        desc = T("{title}: паспорт изделия — пергамент, чернила, проверка магиа. Заявка соферу напрямую.", { title: trw(it.title) });
       } else if (name) {
         title = `${T("Софер {name}", { name })} — ${T("мезузы, тфилин и свитки")} · ${site}`;
         desc = T("Изделия софера {name}: у каждого паспорт — пергамент, чернила и проверка магиа. Заявка соферу напрямую.", { name });
@@ -1034,9 +1050,9 @@
         <a class="item" href="${esc(pageUrl({ item: item.id, sofer: soferSlug, lang: langParam() }))}" data-open="${esc(item.id)}">
           <span class="pic">${picHtml(item)}${stBadge(item.status)}</span>
           <span class="body">
-            <h3>${esc(item.title)}</h3>
-            <span class="muted small">${esc(item.type)}${item.sofer_name && !owner && !soferSlug ? ` · ${T("софер {name}", { name: esc(item.sofer_name) })}` : ""}</span>
-            ${item.magia_summary ? `<span class="sum">${esc(item.magia_summary)}</span>` : ""}
+            <h3>${esc(trw(item.title))}</h3>
+            <span class="muted small">${esc(trw(item.type))}${item.sofer_name && !owner && !soferSlug ? ` · ${T("софер {name}", { name: esc(item.sofer_name) })}` : ""}</span>
+            ${item.magia_summary ? `<span class="sum">${esc(trw(item.magia_summary))}</span>` : ""}
             <span class="foot"><b>${esc(priceOf(item))}</b><span>${T("Паспорт →")}</span></span>
           </span>
         </a>`).join("");
@@ -1058,17 +1074,17 @@
           <div class="pic">${picHtml(item, "data-zoom")}</div>
           <div>
             <p class="kicker">${T("Паспорт изделия")}</p>
-            <h2>${esc(item.title)}</h2>
+            <h2>${esc(trw(item.title))}</h2>
             <p style="margin-top:8px">${stBadge(item.status)}</p>
             <dl class="facts">
-              <dt>${T("Вид")}</dt><dd>${esc(item.type)}</dd>
+              <dt>${T("Вид")}</dt><dd>${esc(trw(item.type))}</dd>
               ${item.sofer_name ? `<dt>${T("Софер")}</dt><dd><a href="${esc(pageUrl({ sofer: item.sofer_slug }))}" data-sofer="${esc(item.sofer_slug)}">${esc(item.sofer_name)}</a></dd>` : ""}
               <dt>${T("Пергамент")} <span class="he">קלף</span></dt><dd>${esc(item.klaf_batch_id) || "—"}</dd>
               <dt>${T("Чернила")} <span class="he">דיו</span></dt><dd>${esc(item.dio_batch_id) || "—"}</dd>
               <dt>${T("Цена")}</dt><dd>${esc(priceOf(item))}</dd>
               <dt>${T("Обновлено")}</dt><dd>${esc(item.updated_at)}</dd>
             </dl>
-            <div class="magia ${item.status === "magia" ? "wait" : ""}"><b>${T("Проверка")} <span class="he">מגיה</span></b>${esc(item.magia_summary) || T("Сведений о проверке пока нет.")}</div>
+            <div class="magia ${item.status === "magia" ? "wait" : ""}"><b>${T("Проверка")} <span class="he">מגיה</span></b>${esc(trw(item.magia_summary)) || T("Сведений о проверке пока нет.")}</div>
             ${owner ? `
               <div class="owner-box">
                 <span class="small muted" style="flex:1 1 100%">${T("Видно только вам")}${reqN ? T(" · заявок на это изделие: {n}", { n: reqN }) : ""}</span>
