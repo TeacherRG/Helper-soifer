@@ -38,6 +38,7 @@ function upgrade(s) {
   out.health = { done: 0, ptr: {}, ...(s.health ?? {}) };
   out.health.ptr = { ...(out.health.ptr ?? {}) };
   for (const k of ['works']) if (!Array.isArray(out[k])) out[k] = [];
+  out.works = out.works.filter((w) => w && typeof w === 'object').map(upgradeWork);
   for (const k of ['breaks', 'days', 'studyDone', 'micro', 'lettersDone']) if (!out[k] || typeof out[k] !== 'object') out[k] = {};
   return out;
 }
@@ -91,14 +92,35 @@ export function stageOf(w) {
 }
 export const nextStage = (w) => STAGES.find((st) => !w.stages?.[st.id]) ?? null;
 
+// Паспорт работы (2.2): заказчик, покупатель, магиах, цена, оплата, клаф, дьо, срок, история.
+// Старые поля (client, info.checked/given/sold) остаются: из них берутся значения по умолчанию.
+export const WORK_FIELDS = ['client', 'buyer', 'magiah', 'price', 'klaf', 'ink', 'due'];
+export function logEvent(w, type, extra = {}) {
+  (w.history ??= []).push({ at: Date.now(), type, ...extra });
+}
 export function newWork(state, { kind, size, title, client, note }) {
   const n = state.works.filter((w) => w.kind === kind).reduce((m, w) => Math.max(m, w.num || 0), 0) + 1;
   const w = {
     id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
     kind, size: size || '', num: n,
     title: title || '', client: client || '', note: note || '',
-    stages: { started: Date.now() }, info: {},
+    buyer: '', magiah: '', price: '', paid: 0, klaf: '', ink: '', due: '',
+    stages: { started: Date.now() }, info: {}, history: [], updated: Date.now(),
   };
+  logEvent(w, 'started');
   state.works.unshift(w);
+  return w;
+}
+/** работа из старых версий: пустые новые поля и история из дат этапов */
+function upgradeWork(w) {
+  for (const k of ['buyer', 'magiah', 'price', 'klaf', 'ink', 'due', 'title', 'client', 'note', 'size']) if (typeof w[k] !== 'string') w[k] = w[k] == null ? '' : String(w[k]);
+  w.paid = Number(w.paid) || 0;
+  w.stages ??= {};
+  w.info ??= {};
+  if (!w.magiah && w.info.checked) w.magiah = w.info.checked;
+  if (!Array.isArray(w.history)) {
+    w.history = STAGES.filter((st) => w.stages[st.id]).map((st) => ({ at: w.stages[st.id], type: st.id, ...(w.info[st.id] ? { info: w.info[st.id] } : {}) }));
+  }
+  w.updated ??= Math.max(0, ...Object.values(w.stages).filter(Number.isFinite));
   return w;
 }

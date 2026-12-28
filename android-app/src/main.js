@@ -2,20 +2,25 @@
 // учёт работ (начал → проверено → отдано → продано), учёба «Кесет а-Софер» и статистика. Языки: ru / he / en.
 import { addDays, at, civilDate, clock, hm, jewishDate, restReason, setDateLang, shortDate, todayISO, toMin, weekdayShort } from './dates.js';
 import { MICRO, sessionFor, THEMES, themeAhead, themeById } from './exercises.js';
-import { DEFAULTS, exportText, importText, KINDS, load, newWork, nextStage, save, STAGES, stageOf } from './store.js';
+import { DEFAULTS, exportText, importText, KINDS, load, logEvent, newWork, nextStage, save, STAGES, stageOf } from './store.js';
+import { addPhoto, deletePhoto, deleteWorkPhotos, getPhoto, hydrate, listPhotos, PHOTO_CATS, photoCount, photoSummary, photoUrl, updatePhoto } from './photos.js';
 import { breakTimes, exactAlarms, listen, microTimes, native, nextBreak, permission, reschedule, setupChannels } from './notify.js';
 import { clean, dateOfDay, dayOn, daySlides, isStudyDay, loadPlan, loadSlides, loadUnit, prefetch, slice, slideSrc } from './study.js';
 import { letterDayOn, letterIndex, loadLetters } from './letters.js';
 import qrcode from 'qrcode-generator';
 import { dir, LANGS, lang, localItem, localTheme, safety, setLang, soferTip, stopText, t } from './i18n.js';
 
-const VERSION = '2.1.0';
+const VERSION = '2.2.0';
 let S = load();
 const $ = (sel, el = document) => el.querySelector(sel);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 let tab = 'day';
 let studyDay = null;
 let workFilter = 'active';
+let workPage = null; // открытая страница работы (id)
+let workQuery = '';
+let photoSum = {}; // { workId: { n, first, last } }
+const refreshPhotos = async () => (photoSum = await photoSummary());
 let statPeriod = 'week';
 let studyMode = localStorage.getItem('sofer_day_mode') === 'letter' ? 'letter' : 'keset';
 let letterDay = null;
@@ -99,13 +104,20 @@ function render() {
   const main = $('#main');
   if (tab === 'day') {
     main.innerHTML = viewDay();
+    hydrate(main);
     fillDayAsync();
-  } else if (tab === 'works') main.innerHTML = viewWorks();
-  else if (tab === 'study') {
+  } else if (tab === 'works') {
+    main.innerHTML = viewWorks();
+    if (workPage) fillWorkPage(workPage);
+    hydrate(main);
+  } else if (tab === 'study') {
     main.innerHTML = `<p class="muted center">${esc(t('study.loading'))}</p>`;
     viewStudy().then((h) => tab === 'study' && (main.innerHTML = h));
   } else if (tab === 'stats') main.innerHTML = viewStats();
-  else main.innerHTML = viewSettings();
+  else {
+    main.innerHTML = viewSettings();
+    photoCount().then((n) => n && $('#photos-note') && ($('#photos-note').textContent = t('set.photosNote', { n })));
+  }
 }
 
 // --- «День» ----------------------------------------------------------------------------------
@@ -114,6 +126,16 @@ function stageEvents(from, to) {
   const c = Object.fromEntries(STAGES.map((st) => [st.id, 0]));
   for (const w of S.works) for (const st of STAGES) if (inRange(w.stages?.[st.id], from, to)) c[st.id]++;
   return c;
+}
+const priceNum = (v) => {
+  const n = parseFloat(String(v ?? '').replace(/\s/g, '').replace(/[^\d.,-]/g, '').replace(',', '.'));
+  return Number.isFinite(n) ? n : 0;
+};
+const money = (n) => (Math.round(n * 100) / 100).toLocaleString(LANGS[lang()]?.locale);
+const byUpdated = (a, b) => (b.updated ?? 0) - (a.updated ?? 0);
+function thumb(w, cls = 'thumb') {
+  const ps = photoSum[w.id];
+  return ps ? `<span class="${cls}"><img data-photo="${ps.last}" alt=""></span>` : `<span class="${cls} none">${esc(kindName(w.kind).slice(0, 1))}</span>`;
 }
 function viewDay() {
   const iso = today();
@@ -126,59 +148,71 @@ function viewDay() {
   const sess = sessionFor(S.health);
   const nextTh = localTheme(sess.theme);
   const byTheme = Object.fromEntries(THEMES.map((th) => [th.id, done.filter((b) => b.theme === th.id).length]));
-  let breaks;
-  if (!S.settings.breaksOn) breaks = `<p class="muted">${esc(t('day.breaksOff'))}</p>`;
-  else if (rest) breaks = `<p class="big">${esc(t('day.rest', { what: t(`rest.${rest}`) }))}</p>`;
-  else if (day.off) breaks = `<p class="big">${esc(t('day.off'))}</p>`;
-  else
-    breaks = `<p class="big">${nb ? t('day.next', { time: `<b>${clock(nb)}</b>`, min: Math.max(1, Math.round((nb - Date.now()) / 60000)) }) : esc(t('day.noMore'))}</p>
+  // состояние перерывов отдельно от темы следующего занятия
+  let state;
+  const planned = S.settings.breaksOn && !rest && !day.off && nb;
+  if (!S.settings.breaksOn) state = `<p class="muted">${esc(t('day.breaksOff'))}</p>`;
+  else if (rest) state = `<p class="big">${esc(t('day.rest', { what: t(`rest.${rest}`) }))}</p>`;
+  else if (day.off) state = `<p class="big">${esc(t('day.off'))}</p>`;
+  else if (nb)
+    state = `<div class="nextbr"><small>${esc(t('day.nextBreak'))}</small><b>${clock(nb)}</b><span>${esc(t('day.inMin', { min: Math.max(1, Math.round((nb - Date.now()) / 60000)) }))}</span></div>
       <p class="muted">${esc(t('day.every', { n: S.settings.interval, from: day.startedAt ? clock(day.startedAt) : S.settings.start, to: day.endedAt ? clock(day.endedAt) : new Date().getDay() === 5 ? S.settings.fridayEnd : S.settings.end }))}</p>`;
-  const active = S.works.filter((w) => stageOf(w)?.id !== 'sold');
+  else state = `<p class="big">${esc(t('day.noMore'))}</p>`;
+  const active = S.works.filter((w) => stageOf(w)?.id !== 'sold').sort(byUpdated);
+  const mFrom = at(iso.slice(0, 8) + '01', 0).getTime();
+  const mEv = stageEvents(mFrom, Date.now() + 1);
+  const mBreaks = Object.entries(S.breaks).filter(([d]) => d >= iso.slice(0, 8) + '01').reduce((n, [, a]) => n + a.filter(isDone).length, 0);
+  const tile = (st, n, label) => `<button class="tile" style="--c:${st.color}" data-filter="${st.id}"><b>${n}</b><span>${esc(label)}</span></button>`;
   return `
-    <section class="card head">
-      <h2>${esc(civilDate(iso))}</h2>
-      <p class="he-date">${esc(jewishDate(iso))}</p>
+    <section class="card head compact">
+      <b>${esc(civilDate(iso))}</b><span class="he-date">${esc(jewishDate(iso))}</span>
     </section>
     <div id="warn"></div>
-    ${!native && !localStorage.getItem('sofer_day_dl_hide') ? `<section class="card dl-banner"><p>📲 ${esc(t('dl.banner'))}</p><div class="row"><button class="primary" data-act="dl-show">${esc(t('dl.apk'))}</button><button class="ghost" data-act="dl-hide">${esc(t('dl.hide'))}</button></div></section>` : ''}
+    ${!native && !localStorage.getItem('sofer_day_dl_hide') ? `<section class="dl-strip"><span>📲 ${esc(t('dl.short'))}</span><button class="primary small" data-act="dl-show">${esc(t('dl.get'))}</button><button class="ghost small" data-act="dl-hide" aria-label="${esc(t('dl.hide'))}">✕</button></section>` : ''}
     <section class="tiles">
-      <div class="tile" style="--c:${STAGES[0].color}"><b>${ev.started}</b><span>${esc(t('day.t.started'))}</span></div>
-      <div class="tile" style="--c:${STAGES[1].color}"><b>${ev.checked}</b><span>${esc(t('day.t.checked'))}</span></div>
-      <div class="tile" style="--c:${STAGES[3].color}"><b>${ev.sold}</b><span>${esc(t('day.t.sold'))}</span></div>
-      <div class="tile" style="--c:#1E3A34"><b>${done.length}${times.length ? `<small>/${times.length}</small>` : ''}</b><span>${esc(t('day.t.breaks'))}</span></div>
+      ${tile(STAGES[0], ev.started, t('day.t.started'))}
+      ${tile(STAGES[1], ev.checked, t('day.t.checked'))}
+      ${tile(STAGES[3], ev.sold, t('day.t.sold'))}
+      <button class="tile" style="--c:#1E3A34" data-tab="stats"><b>${done.length}${times.length ? `<small>/${times.length}</small>` : ''}</b><span>${esc(t('day.t.breaks'))}</span></button>
     </section>
     <section class="card">
       <h3>⏱ ${esc(t('day.health'))}</h3>
-      ${breaks}
-      <p class="next-th" style="--c:${nextTh.color}">${esc(t('day.nextSession', { n: sess.number }))} <b>${nextTh.icon} ${esc(nextTh.name)}</b></p>
+      ${state}
+      <p class="next-th" style="--c:${nextTh.color}">${esc(t(planned ? 'day.nextTheme' : 'day.nextThemeLater', { n: sess.number }))} <b>${nextTh.icon} ${esc(nextTh.name)}</b></p>
       <div class="themes">${THEMES.map((th) => {
         const L = localTheme(th);
         return `<span class="th ${byTheme[th.id] ? 'on' : ''}" style="--c:${th.color}" title="${esc(L.name)}">${th.icon}<small>${esc(L.short)}</small>${byTheme[th.id] ? `<i>${byTheme[th.id] > 1 ? byTheme[th.id] : '✓'}</i>` : ''}</span>`;
       }).join('')}</div>
-      ${S.settings.microOn ? `<p class="muted">👁 ${esc(t('day.micro', { n: S.micro[iso] ?? 0 }))}</p>` : ''}
       <div class="row">
         <button class="primary" data-act="break">${esc(t('day.breakNow'))}</button>
-        ${rest || !S.settings.breaksOn ? '' : day.off
-          ? `<button data-act="day-on">${esc(t('day.on'))}</button>`
-          : `<button data-act="day-start">${esc(t('day.start'))}</button>
-             <button data-act="day-end">${esc(t('day.end'))}</button>
-             <button class="ghost" data-act="day-off">${esc(t('day.offBtn'))}</button>`}
+        <button data-act="micro">${esc(t('day.microBtn'))}</button>
+      </div>
+      ${S.settings.microOn || S.micro[iso] ? `<p class="muted">👁 ${esc(t('day.micro', { n: S.micro[iso] ?? 0 }))}</p>` : ''}
+      ${rest || !S.settings.breaksOn ? '' : `<div class="row">${day.off
+        ? `<button data-act="day-on">${esc(t('day.on'))}</button>`
+        : `<button data-act="day-start">${esc(t('day.start'))}</button>
+           <button data-act="day-end">${esc(t('day.end'))}</button>
+           <button class="ghost" data-act="day-off">${esc(t('day.offBtn'))}</button>`}</div>`}
+    </section>
+    <section class="card">
+      <div class="card-h"><h3>✍️ ${esc(t('day.inProgress'))}</h3>${active.length ? `<button class="link" data-filter="active">${esc(t('day.allWorks', { n: active.length }))} →</button>` : ''}</div>
+      ${active.length ? `<ul class="wlist">${active.slice(0, 3).map((w) => {
+        const st = stageOf(w) ?? STAGES[0];
+        return `<li data-open="${w.id}">${thumb(w)}<span class="wl-t"><b>${esc(workLabel(w))}</b><small>${esc(t('day.changed', { date: shortDate(w.updated || w.stages.started) }))}</small></span><em style="--c:${st.color}">${esc(t(`stage.${st.id}`))}</em></li>`;
+      }).join('')}</ul>` : `<p class="muted">${esc(t('day.noWork'))}</p>`}
+      <div class="row">
+        <button class="primary" data-act="start-mezuzah">${esc(t('w.startMezuzah'))}</button>
+        <button data-act="start-tefillin">${esc(t('w.startTefillin'))}</button>
+        <button data-act="new-work">${esc(t('w.other'))}</button>
       </div>
     </section>
     <section class="card" data-go="study">
       <h3>📖 ${esc(t('day.study'))}</h3>
       <div id="study-sum"><p class="muted">…</p></div>
     </section>
-    <section class="card">
-      <h3>✍️ ${esc(t('day.inWork'))}</h3>
-      ${active.length ? `<ul class="inwork">${active.slice(0, 6).map((w) => {
-        const st = stageOf(w) ?? STAGES[0];
-        return `<li data-edit="${w.id}"><span>${esc(workLabel(w))}</span><em style="--c:${st.color}">${esc(t(`stage.${st.id}`))}</em></li>`;
-      }).join('')}</ul>${active.length > 6 ? `<button class="link" data-filter="active">${esc(t('day.allWorks', { n: active.length }))}</button>` : ''}` : `<p class="muted">${esc(t('day.noWork'))}</p>`}
-      <div class="row">
-        <button class="primary" data-act="start-mezuzah">${esc(t('w.startMezuzah'))}</button>
-        <button data-act="new-work">${esc(t('w.other'))}</button>
-      </div>
+    <section class="card month">
+      <div class="card-h"><h3>📊 ${esc(t('day.month'))}</h3><button class="link" data-act="stats-month">${esc(t('day.openStats'))}</button></div>
+      <div class="mrow"><div><b>${mEv.started}</b><span>${esc(t('day.mStarted'))}</span></div><div><b>${mEv.sold}</b><span>${esc(t('day.mSold'))}</span></div><div><b>${mBreaks}</b><span>${esc(t('day.mBreaks'))}</span></div></div>
     </section>`;
 }
 async function fillDayAsync() {
@@ -201,10 +235,10 @@ async function fillDayAsync() {
   const read = Object.values(S.studyDone).filter((x) => x > 0).length;
   const ok = (S.studyDone[n] ?? 0) > 0;
   $('#study-sum').innerHTML = `
-    <p class="big">${ok ? '✅ ' : ''}${esc(t('study.dayOf', { n, m: plan.days.length }))}</p>
-    <p class="he" lang="he">${esc(u?.where ?? '')} — ${esc(u?.title ?? '')}</p>
+    <p class="study-line"><span class="${ok ? 'ok' : 'todo'}">${esc(t(ok ? 'day.read' : 'day.notRead'))}</span> ${esc(t('study.dayOf', { n, m: plan.days.length }))} · ${esc(t('study.kicker'))}</p>
+    <p class="he big" lang="he">${esc(u?.where ?? '')} — ${esc(u?.title ?? '')}</p>
     <div class="bar"><i style="width:${Math.round((100 * read) / plan.days.length)}%"></i></div>
-    <p class="muted">${esc(t(ok ? 'study.readToday' : 'study.tap', { n: read }))}</p>`;
+    <p class="link-line">${esc(t('day.continue'))}</p>`;
   prefetch(plan, n).catch(() => {});
   const L = await loadLetters();
   if (L && $('#study-sum')) {
@@ -354,7 +388,23 @@ function startItem() {
 }
 
 // --- «Работы» --------------------------------------------------------------------------------
+const fold = (x) => String(x ?? '').toLocaleLowerCase();
+function matches(w, q) {
+  if (!q) return true;
+  const hay = fold([workLabel(w), w.num, w.size, kindName(w.kind), w.title, w.client, w.buyer, w.magiah, w.note, w.klaf, w.ink, w.price, ...Object.values(w.info ?? {})].join(' '));
+  return fold(q).split(/\s+/).filter(Boolean).every((part) => hay.includes(part.replace(/^№/, '')));
+}
+function worksList() {
+  const shown = S.works.filter((w) => {
+    const st = stageOf(w)?.id ?? 'started';
+    return (workQuery || workFilter === 'all' || (workFilter === 'active' ? st !== 'sold' : st === workFilter)) && matches(w, workQuery);
+  });
+  return (workQuery ? `<p class="muted">${esc(t('w.found', { n: shown.length }))}</p>` : '') +
+    (shown.length ? shown.map(workCard).join('') : `<p class="muted center">${esc(t(workQuery ? 'w.nothing' : 'w.empty'))}</p>`);
+}
 function viewWorks() {
+  if (workPage && S.works.some((w) => w.id === workPage)) return viewWorkPage(workPage);
+  workPage = null;
   const counts = { all: S.works.length, active: 0 };
   for (const st of STAGES) counts[st.id] = 0;
   for (const w of S.works) {
@@ -363,27 +413,147 @@ function viewWorks() {
     if (st !== 'sold') counts.active++;
   }
   const filters = [['active', t('w.notSold')], ...STAGES.map((s) => [s.id, t(`stage.${s.id}`)]), ['all', t('w.all')]];
-  const shown = S.works.filter((w) => {
-    const st = stageOf(w)?.id ?? 'started';
-    return workFilter === 'all' || (workFilter === 'active' ? st !== 'sold' : st === workFilter);
-  });
   return `
-    <div class="chips">${filters.map(([id, name]) => `<button class="chip ${workFilter === id ? 'on' : ''}" data-filter="${id}">${esc(name)} <b>${counts[id]}</b></button>`).join('')}</div>
-    <div class="row"><button class="primary" data-act="start-mezuzah">${esc(t('w.startMezuzah'))}</button><button data-act="new-work">${esc(t('w.other'))}</button></div>
-    ${shown.length ? shown.map(workCard).join('') : `<p class="muted center">${esc(t('w.empty'))}</p>`}`;
+    <input type="search" id="wsearch" class="search" placeholder="${esc(t('w.search'))}" value="${esc(workQuery)}" autocomplete="off">
+    <div class="chips">${filters.map(([id, name]) => `<button class="chip ${!workQuery && workFilter === id ? 'on' : ''}" data-filter="${id}">${esc(name)} <b>${counts[id]}</b></button>`).join('')}</div>
+    <div class="row"><button class="primary" data-act="start-mezuzah">${esc(t('w.startMezuzah'))}</button><button data-act="start-tefillin">${esc(t('w.startTefillin'))}</button><button data-act="new-work">${esc(t('w.other'))}</button></div>
+    <div id="wlist">${worksList()}</div>`;
 }
+const overdue = (w) => w.due && !w.stages.sold && !w.stages.given && w.due < today();
 function workCard(w) {
   const nx = nextStage(w);
+  const ps = photoSum[w.id];
+  const meta = [w.client && `${t('w.client')}: ${w.client}`, w.due && `${t('w.due')}: ${shortDate(at(w.due, 12).getTime())}`].filter(Boolean);
   return `
     <section class="card work">
-      <div class="work-h"><b>${esc(workLabel(w))}</b>${w.client ? `<span class="muted"> · ${esc(w.client)}</span>` : ''}</div>
+      <div class="work-h" data-open="${w.id}">${thumb(w)}<span class="wl-t"><b>${esc(workLabel(w))}</b>${meta.length ? `<small>${esc(meta.join(' · '))}</small>` : ''}</span>
+        <span class="badges">${ps ? `<i class="badge">${esc(t('w.photoN', { n: ps.n }))}</i>` : ''}${w.price ? `<i class="badge ${w.paid ? 'paid' : 'unpaid'}">${esc(t(w.paid ? 'w.paid' : 'w.unpaid'))}</i>` : ''}${overdue(w) ? `<i class="badge late">${esc(t('w.overdue'))}</i>` : ''}</span></div>
       <ol class="line">${STAGES.map((st) => `<li class="${w.stages[st.id] ? 'on' : ''}" style="--c:${st.color}"><span>${esc(t(`stage.${st.id}`))}</span><small>${w.stages[st.id] ? shortDate(w.stages[st.id]) : '—'}</small>${w.info?.[st.id] ? `<small class="info">${esc(w.info[st.id])}</small>` : ''}</li>`).join('')}</ol>
       ${w.note ? `<p class="muted">${esc(w.note)}</p>` : ''}
       <div class="row">
         ${nx ? `<button class="primary" style="background:${nx.color}" data-advance="${w.id}">✓ ${esc(t(`stage.${nx.id}`))}</button>` : `<span class="muted">${esc(t('w.doneSold'))}</span>`}
-        <button class="ghost" data-edit="${w.id}">${esc(t('w.edit'))}</button>
+        <button class="ghost" data-open="${w.id}">${esc(t('w.open'))}</button>
       </div>
     </section>`;
+}
+const defaultCat = (w) => (w.stages.sold || w.stages.given ? 'done' : w.stages.checked ? 'check' : photoSum[w.id] ? 'process' : 'start');
+function viewWorkPage(id) {
+  const w = S.works.find((x) => x.id === id);
+  const nx = nextStage(w);
+  const st = stageOf(w) ?? STAGES[0];
+  const row = (k, v) => (v ? `<tr><td>${esc(t(k))}</td><td>${esc(v)}</td></tr>` : '');
+  const hist = [...(w.history ?? [])].sort((a, b) => b.at - a.at);
+  const histText = (h) =>
+    STAGES.some((x) => x.id === h.type) ? `${t(`stage.${h.type}`)}${h.info ? ` — ${h.info}` : ''}` : h.type === 'photo' ? t('h.photo', { n: h.n ?? 1 }) : t(`h.${h.type}`);
+  return `
+    <button class="ghost back" data-act="wp-back">${esc(t('w.back'))}</button>
+    <section class="card work">
+      <div class="work-h">${thumb(w, 'thumb big')}<span class="wl-t"><b>${esc(workLabel(w))}</b><em style="--c:${st.color}">${esc(t(`stage.${st.id}`))}</em></span></div>
+      <ol class="line">${STAGES.map((x) => `<li class="${w.stages[x.id] ? 'on' : ''}" style="--c:${x.color}"><span>${esc(t(`stage.${x.id}`))}</span><small>${w.stages[x.id] ? shortDate(w.stages[x.id]) : '—'}</small></li>`).join('')}</ol>
+      <div class="row">
+        ${nx ? `<button class="primary" style="background:${nx.color}" data-advance="${w.id}">✓ ${esc(t(`stage.${nx.id}`))}</button>` : `<span class="muted">${esc(t('w.doneSold'))}</span>`}
+        <button data-edit="${w.id}">${esc(t('w.edit'))}</button>
+      </div>
+    </section>
+    <section class="card">
+      <h3>📷 ${esc(t('w.photos'))} <span class="muted" id="pcount"></span></h3>
+      <div id="pgrid" class="pgrid"></div>
+      <label class="lbl">${esc(t('w.photoCat'))}</label>
+      <select id="pcat">${PHOTO_CATS.map((c) => `<option value="${c}" ${c === defaultCat(w) ? 'selected' : ''}>${esc(t(`pc.${c}`))}</option>`).join('')}</select>
+      <div class="row">
+        <label class="btn primary">${esc(t('w.camera'))}<input type="file" accept="image/*" capture="environment" data-addphoto hidden></label>
+        <label class="btn">${esc(t('w.gallery'))}<input type="file" accept="image/*" multiple data-addphoto hidden></label>
+      </div>
+      <p class="muted small">${esc(t('w.photosNote'))}</p>
+    </section>
+    <section class="card">
+      <h3>${esc(t('w.passport'))}</h3>
+      <table class="kv">
+        ${row('w.number', String(w.num))}${row('w.what', kindName(w.kind))}${row('w.size', w.size)}${row('w.title', w.title)}
+        ${row('w.started', w.stages.started ? civilDate(todayISO(new Date(w.stages.started))) : '')}
+        ${row('w.client', w.client)}${row('w.buyer', w.buyer)}${row('w.magiah', w.magiah)}
+        ${w.price ? `<tr><td>${esc(t('w.price'))}</td><td>${esc(w.price)} · <b class="${w.paid ? 'ok' : 'warn-t'}">${esc(t(w.paid ? 'w.paid' : 'w.unpaid'))}</b>${w.paid ? ` ${shortDate(w.paid)}` : ''}</td></tr>` : ''}
+        ${row('w.klaf', w.klaf)}${row('w.ink', w.ink)}
+        ${w.due ? `<tr><td>${esc(t('w.due'))}</td><td>${esc(civilDate(w.due))}${overdue(w) ? ` · <b class="warn-t">${esc(t('w.overdue'))}</b>` : ''}</td></tr>` : ''}
+        ${row('w.note', w.note)}
+      </table>
+      <div class="row">${w.price ? `<button data-act="toggle-paid">${esc(t(w.paid ? 'w.markUnpaid' : 'w.markPaid'))}</button>` : ''}<button class="ghost" data-edit="${w.id}">${esc(t('w.edit'))}</button></div>
+    </section>
+    <section class="card">
+      <h3>${esc(t('w.history'))}</h3>
+      ${hist.length ? `<ul class="hist">${hist.map((h) => `<li><small>${esc(shortDate(h.at))}</small> ${esc(histText(h))}</li>`).join('')}</ul>` : `<p class="muted">—</p>`}
+    </section>`;
+}
+async function fillWorkPage(id) {
+  const box = $('#pgrid');
+  if (!box) return;
+  let ps = [];
+  try {
+    ps = await listPhotos(id);
+  } catch {
+    box.innerHTML = `<p class="muted">${esc(t('w.photoErr'))}</p>`;
+    return;
+  }
+  if (workPage !== id || !$('#pgrid')) return;
+  $('#pcount').textContent = ps.length ? `(${ps.length})` : '';
+  $('#pgrid').innerHTML = ps.length
+    ? ps.map((p) => `<figure data-photo-open="${p.id}"><img data-photo="${p.id}" alt=""><figcaption>${esc(t(`pc.${p.cat}`))}<small>${esc(shortDate(p.at))}${p.caption ? ` · ${esc(p.caption)}` : ''}</small></figcaption></figure>`).join('')
+    : `<p class="muted">${esc(t('w.noPhotos'))}</p>`;
+  hydrate($('#pgrid'));
+}
+function openWork(id) {
+  workPage = id;
+  tab = 'works';
+  document.querySelectorAll('nav.tabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === 'works'));
+  render();
+  window.scrollTo(0, 0);
+}
+async function addPhotos(files) {
+  const w = S.works.find((x) => x.id === workPage);
+  if (!w || !files.length) return;
+  const cat = $('#pcat')?.value ?? defaultCat(w);
+  toast(t('w.adding'));
+  let n = 0;
+  for (const f of files) {
+    try {
+      await addPhoto(w.id, f, cat);
+      n++;
+    } catch {
+      toast(t('w.photoErr'));
+    }
+  }
+  if (!n) return;
+  logEvent(w, 'photo', { n });
+  w.updated = Date.now();
+  commit();
+  await refreshPhotos();
+  toast(t('w.photoAdded'));
+  render();
+}
+async function viewPhoto(id) {
+  const p = await getPhoto(id);
+  if (!p) return;
+  const url = await photoUrl(id);
+  const r = await dialog(
+    `<figure class="viewer"><img src="${url}" alt="" data-zoom></figure>
+     <p class="muted small">${esc(t('w.taken', { date: shortDate(p.taken || p.at) }))} · ${p.w}×${p.h} · ${esc(t('w.zoom'))}</p>
+     <label>${esc(t('w.photoCatOne'))}</label><select name="cat">${PHOTO_CATS.map((c) => `<option value="${c}" ${c === p.cat ? 'selected' : ''}>${esc(t(`pc.${c}`))}</option>`).join('')}</select>
+     <label>${esc(t('w.caption'))}</label><input name="caption" value="${esc(p.caption)}">
+     ${btns(t('save'), null, `<button value="delete" class="ghost danger" formnovalidate>${esc(t('delete'))}</button>`)}`,
+    (f) => f.querySelector('[data-zoom]').addEventListener('click', (e) => e.target.closest('figure').classList.toggle('zoom')),
+  );
+  if (r.v === 'delete') {
+    const c = await dialog(`<h3>${esc(t('w.photoDel'))}</h3><div class="row end"><button value="cancel" class="ghost">${esc(t('no'))}</button><button value="ok" class="primary danger-bg">${esc(t('delete'))}</button></div>`);
+    if (c.v === 'ok') {
+      await deletePhoto(id);
+      await refreshPhotos();
+      render();
+    }
+    return;
+  }
+  if (r.v !== 'ok') return;
+  await updatePhoto(id, { cat: r.form.cat.value, caption: r.form.caption.value.trim() });
+  render();
 }
 async function workForm(kindId) {
   const kind = KINDS.find((k) => k.id === kindId) ?? KINDS[0];
@@ -426,6 +596,13 @@ async function workForm(kindId) {
   toast(`${t('stage.started')}: ${workLabel(w)}`);
   render();
 }
+function quickTefillin() {
+  const last = S.works.find((w) => w.kind === 'tefillin');
+  const w = newWork(S, { kind: 'tefillin', size: last?.size ?? '' });
+  commit();
+  toast(`${t('stage.started')}: ${workLabel(w)}`);
+  render();
+}
 function quickMezuzah() {
   const last = S.works.find((w) => w.kind === 'mezuzah');
   const w = newWork(S, { kind: 'mezuzah', size: last?.size ?? '' });
@@ -450,6 +627,9 @@ async function advance(id) {
   }
   w.stages[st.id] = Date.now();
   if (info) (w.info ??= {})[st.id] = info;
+  if (st.id === 'checked' && info && !w.magiah) w.magiah = info;
+  logEvent(w, st.id, info ? { info } : {});
+  w.updated = Date.now();
   commit();
   toast(`${t(`stage.${st.id}`)}: ${workLabel(w)}`);
   render();
@@ -465,6 +645,13 @@ async function editWork(id) {
      <label>${esc(t('w.number'))}</label><input name="num" type="number" min="1" value="${w.num}">
      <label>${esc(t('w.title'))}</label><input name="title" value="${esc(w.title)}">
      <label>${esc(t('w.client'))}</label><input name="client" value="${esc(w.client)}">
+     <label>${esc(t('w.buyer'))}</label><input name="buyer" value="${esc(w.buyer)}">
+     <label>${esc(t('w.magiah'))}</label><input name="magiah" value="${esc(w.magiah)}">
+     <div class="row tight"><div><label>${esc(t('w.price'))}</label><input name="price" inputmode="decimal" value="${esc(w.price)}"></div>
+       <label class="check"><input type="checkbox" name="paid" ${w.paid ? 'checked' : ''}> ${esc(t('w.paid'))}</label></div>
+     <label>${esc(t('w.klaf'))}</label><input name="klaf" value="${esc(w.klaf)}">
+     <label>${esc(t('w.ink'))}</label><input name="ink" value="${esc(w.ink)}">
+     <label>${esc(t('w.due'))}</label><input type="date" name="due" value="${esc(w.due)}">
      <label>${esc(t('w.note'))}</label><textarea name="note" rows="2">${esc(w.note)}</textarea>
      ${STAGES.map((st) => `<label>${esc(t(`stage.${st.id}`))}</label><div class="row tight"><input type="date" name="d_${st.id}" value="${dateInput(w.stages[st.id])}">${st.ask ? `<input name="i_${st.id}" placeholder="${esc(t(`ask.${st.id}`))}" value="${esc(w.info?.[st.id] ?? '')}">` : ''}</div>`).join('')}
      ${btns(t('save'), null, `<button value="delete" class="ghost danger" formnovalidate>${esc(t('delete'))}</button>`)}`,
@@ -474,13 +661,24 @@ async function editWork(id) {
     if (c.v === 'ok') {
       S.works = S.works.filter((x) => x !== w);
       commit();
+      deleteWorkPhotos(w.id).then(refreshPhotos).catch(() => {});
+      workPage = null;
       render();
     }
     return;
   }
   if (r.v !== 'ok') return;
   const f = r.form;
-  Object.assign(w, { kind: f.kind.value, size: f.size.value.trim(), num: Number(f.num.value) || w.num, title: f.title.value.trim(), client: f.client.value.trim(), note: f.note.value.trim() });
+  const wasPaid = !!w.paid;
+  Object.assign(w, {
+    kind: f.kind.value, size: f.size.value.trim(), num: Number(f.num.value) || w.num, title: f.title.value.trim(), client: f.client.value.trim(), note: f.note.value.trim(),
+    buyer: f.buyer.value.trim(), magiah: f.magiah.value.trim(), price: f.price.value.trim(), klaf: f.klaf.value.trim(), ink: f.ink.value.trim(), due: f.due.value,
+  });
+  if (f.paid.checked !== wasPaid) {
+    w.paid = f.paid.checked ? Date.now() : 0;
+    logEvent(w, f.paid.checked ? 'paid' : 'unpaid');
+  }
+  w.updated = Date.now();
   w.info ??= {};
   for (const st of STAGES) {
     const v = f[`d_${st.id}`].value;
@@ -592,6 +790,9 @@ function viewStats() {
   for (const w of S.works) if (inRange(w.stages?.sold, from, to)) soldKind[w.kind] = (soldKind[w.kind] ?? 0) + 1;
   const toCheck = avg(S.works.filter((w) => w.stages.started && inRange(w.stages.checked, from, to)).map((w) => w.stages.checked - w.stages.started));
   const toSold = avg(S.works.filter((w) => w.stages.started && inRange(w.stages.sold, from, to)).map((w) => w.stages.sold - w.stages.started));
+  const revenue = S.works.filter((w) => inRange(w.stages?.sold, from, to)).reduce((n, w) => n + priceNum(w.price), 0);
+  const received = S.works.filter((w) => inRange(w.paid, from, to)).reduce((n, w) => n + priceNum(w.price), 0);
+  const unpaidNow = S.works.filter((w) => w.stages?.sold && !w.paid && priceNum(w.price)).reduce((n, w) => n + priceNum(w.price), 0);
   const now = { started: 0, checked: 0, given: 0 };
   for (const w of S.works) {
     const st = stageOf(w)?.id ?? 'started';
@@ -640,6 +841,9 @@ function viewStats() {
       <table class="kv">
         <tr><td>${esc(t('st.startedKinds'))}</td><td>${kinds(byKind)}</td></tr>
         <tr><td>${esc(t('st.soldKinds'))}</td><td>${kinds(soldKind)}</td></tr>
+        <tr><td>${esc(t('st.revenue'))}</td><td>${revenue ? money(revenue) : '—'}</td></tr>
+        <tr><td>${esc(t('st.received'))}</td><td>${received ? money(received) : '—'}</td></tr>
+        <tr><td>${esc(t('st.unpaid'))}</td><td>${unpaidNow ? money(unpaidNow) : '—'}</td></tr>
         <tr><td>${esc(t('st.toCheck'))}</td><td>${toCheck === null ? '—' : esc(t('st.days', { n: days1(toCheck) }))}</td></tr>
         <tr><td>${esc(t('st.toSold'))}</td><td>${toSold === null ? '—' : esc(t('st.days', { n: days1(toSold) }))}</td></tr>
       </table>
@@ -757,6 +961,7 @@ function viewSettings() {
     <section class="card">
       <h3>${esc(t('set.backup'))}</h3>
       <p class="muted">${esc(t('set.backupNote', { w: S.works.length, b: sumBreaks, s: Object.values(S.studyDone).filter((x) => x > 0).length }))}</p>
+      <p class="muted" id="photos-note"></p>
       <div class="row"><button data-act="export">${esc(t('set.export'))}</button><button data-act="import">${esc(t('set.import'))}</button></div>
     </section>
     <p class="credit">${esc(t('set.about', { v: VERSION }))}</p>`;
@@ -777,12 +982,19 @@ function onSettingChange(e) {
 
 // --- события ---------------------------------------------------------------------------------
 document.addEventListener('click', async (e) => {
-  const b = e.target.closest('button, [data-letter], [data-go], [data-edit]');
+  const b = e.target.closest('button, [data-letter], [data-go], [data-edit], [data-open], [data-photo-open]');
   if (!b) return;
   const d = b.dataset;
-  if (d.tab) return go(d.tab);
+  if (d.tab) {
+    if (d.tab === 'works') workPage = null;
+    return go(d.tab);
+  }
+  if (d.open) return openWork(d.open);
+  if (d.photoOpen) return viewPhoto(d.photoOpen);
   if (d.filter) {
     workFilter = d.filter;
+    workQuery = '';
+    workPage = null;
     return go('works');
   }
   if (d.period) {
@@ -909,6 +1121,24 @@ document.addEventListener('click', async (e) => {
       await exactAlarms(true);
       return render();
     case 'retry': return render();
+    case 'micro': return openMicro();
+    case 'start-tefillin': return quickTefillin();
+    case 'wp-back':
+      workPage = null;
+      render();
+      return window.scrollTo(0, 0);
+    case 'toggle-paid': {
+      const w = S.works.find((x) => x.id === workPage);
+      if (!w) return;
+      w.paid = w.paid ? 0 : Date.now();
+      logEvent(w, w.paid ? 'paid' : 'unpaid');
+      w.updated = Date.now();
+      commit();
+      return render();
+    }
+    case 'stats-month':
+      statPeriod = 'month';
+      return go('stats');
     case 'dl-hide':
       localStorage.setItem('sofer_day_dl_hide', '1');
       return render();
@@ -941,7 +1171,21 @@ document.addEventListener('click', async (e) => {
     }
   }
 });
-document.addEventListener('change', (e) => tab === 'settings' && onSettingChange(e));
+document.addEventListener('change', (e) => {
+  if (e.target.matches('input[data-addphoto]')) {
+    const files = [...e.target.files];
+    e.target.value = '';
+    return addPhotos(files);
+  }
+  if (tab === 'settings') onSettingChange(e);
+});
+document.addEventListener('input', (e) => {
+  if (e.target.id !== 'wsearch') return;
+  workQuery = e.target.value.trim();
+  $('#wlist').innerHTML = worksList();
+  document.querySelectorAll('[data-filter]').forEach((b) => b.classList.toggle('on', !workQuery && b.dataset.filter === workFilter));
+  hydrate($('#wlist'));
+});
 
 // В браузере (без телефона) — перерыв и микропауза, пока страница открыта.
 let lastCheck = Date.now();
@@ -958,7 +1202,7 @@ setInterval(() => {
       openBreak();
     } else if (m) openMicro();
   }
-  if (tab === 'day' && !$('#dlg').open) render();
+  if (tab === 'day' && !$('#dlg').open && !br) render();
 }, 30000);
 
 async function start() {
@@ -968,6 +1212,7 @@ async function start() {
     S.firstDay = dates.sort()[0];
     save(S);
   }
+  await refreshPhotos();
   applyLang();
   listen(
     (what) => (what === 'study' ? ((studyDay = null), go('study')) : what === 'micro' ? openMicro() : openBreak()),
