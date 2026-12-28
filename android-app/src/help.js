@@ -9,7 +9,7 @@ export const HELP = {
         '«Что требует внимания»: две-три работы — просроченные, с близким сроком, ждущие проверки, передачи или оплаты.',
       ]],
       ['✍️ Работы', [
-        '«Начать мезузу» и «Начать тфилин» — новая работа в два касания; «Другая работа» — с размером, заказчиком и сроком.',
+        '«Портал» открывает витрину изделий; на странице работы карточка «Портал изделий» публикует работу для покупателей (ключ софера — Настройки → «Портал изделий»), статус на портале меняется вместе с этапом, заявки видны на главном экране.', '«Начать мезузу» и «Начать тфилин» — новая работа в два касания; «Другая работа» — с размером, заказчиком и сроком.',
         'Кнопка этапа на карточке переводит работу дальше: начато → проверено → отдано → продано. Каждый шаг попадает в историю.',
         'На странице работы — фото (камера или галерея), паспорт (заказчик, магиах, цена, клаф, чернила, срок) и QR-код для наклейки.',
         '«Календарь»: что просрочено, сроки на 30 дней, что ждёт проверки и выдачи, сетка месяца с этапами.',
@@ -59,7 +59,7 @@ export const HELP = {
         '״מה דורש טיפול״: שתיים־שלוש עבודות — שמועדן עבר או קרוב, וממתינות להגהה, למסירה או לתשלום.',
       ]],
       ['✍️ עבודות', [
-        '״להתחיל מזוזה״ ו״להתחיל תפילין״ — עבודה חדשה בשתי נגיעות; ״עבודה אחרת״ — עם גודל, לקוח ומועד.',
+        '״פורטל״ פותח את חלון הראווה; בדף העבודה הכרטיס ״פורטל המוצרים״ מפרסם אותה לקונים (מפתח הסופר — הגדרות → ״פורטל המוצרים״), הסטטוס בפורטל משתנה עם שלב העבודה, והפניות נראות במסך הראשי.', '״להתחיל מזוזה״ ו״להתחיל תפילין״ — עבודה חדשה בשתי נגיעות; ״עבודה אחרת״ — עם גודל, לקוח ומועד.',
         'כפתור השלב בכרטיס מקדם את העבודה: התחיל ← הוגה ← נמסר ← נמכר. כל שלב נרשם בהיסטוריה.',
         'בדף העבודה — תמונות (מצלמה או גלריה), דרכון (לקוח, מגיה, מחיר, קלף, דיו, מועד) וקוד QR למדבקה.',
         '״לוח שנה״: מה באיחור, מועדים ל־30 יום, מה ממתין להגהה ולמסירה, וטבלת החודש.',
@@ -109,7 +109,7 @@ export const HELP = {
         '“Needs attention”: two or three works — overdue, due soon, or awaiting check, delivery or payment.',
       ]],
       ['✍️ Works', [
-        '“Start a mezuzah” and “Start tefillin” add a work in two taps; “Other work” lets you set size, client and due date.',
+        '“Portal” opens the showcase; on a work page the “Items portal” card publishes it for buyers (sofer key: Settings → “Items portal”), the portal status follows the work stage, and requests show on the main screen.', '“Start a mezuzah” and “Start tefillin” add a work in two taps; “Other work” lets you set size, client and due date.',
         'The stage button on a card moves the work on: started → checked → handed over → sold. Every step goes into its history.',
         'The work page has photos (camera or gallery), a passport (client, checker, price, parchment, ink, due date) and a QR code to stick on.',
         '“Calendar”: what is overdue, due dates for 30 days, what waits for checking and handover, and the month grid.',

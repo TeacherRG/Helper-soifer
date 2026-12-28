@@ -6,6 +6,7 @@ import exEn from './i18n/exercises.en.js';
 import { MICRO, SAFETY, SOFER_TIP, STOP } from './exercises.js';
 import { CHECK, HELP as CHECK_HELP } from './i18n/check.js';
 import { DAY } from './i18n/day.js';
+import { PORTAL } from './i18n/portal.js';
 
 export const LANGS = {
   ru: { name: 'Русский', locale: 'ru', dir: 'ltr' },
@@ -579,6 +580,7 @@ const D = {
 
 for (const l of Object.keys(CHECK)) Object.assign(D[l], CHECK[l]);
 for (const l of Object.keys(DAY)) Object.assign(D[l], DAY[l]);
+for (const l of Object.keys(PORTAL)) Object.assign(D[l], PORTAL[l]);
 export const checkHelp = () => CHECK_HELP[cur] ?? CHECK_HELP.ru;
 
 /** строка интерфейса; {имя} — подстановка */
