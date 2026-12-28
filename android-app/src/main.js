@@ -1,7 +1,7 @@
 // «День софера» — приложение для телефона: программа здоровья (пять тематических занятий по кругу),
 // учёт работ (начал → проверено → отдано → продано), учёба «Кесет а-Софер» и статистика. Языки: ru / he / en.
 import { addDays, at, civilDate, clock, hm, jewishDate, restReason, setDateLang, shortDate, todayISO, toMin, weekdayShort } from './dates.js';
-import { MICRO, sessionFor, THEMES, themeAhead, themeById } from './exercises.js';
+import { MICRO, programThemes, programView, sessionFor, SIZES, THEMES, themeAhead, themeById } from './exercises.js';
 import { DEFAULTS, exportText, importText, KINDS, load, logEvent, newWork, nextStage, save, STAGES, stageOf } from './store.js';
 import { applyArchivePhotos, archiveName, buildArchive, readArchive, shareArchive, shareFile } from './archive.js';
 import { decodeFile, labelPng, qrSvgFor, qrText, sheetPngs, startCamera, workIdFrom } from './qr.js';
@@ -12,7 +12,7 @@ import { letterDayOn, letterIndex, loadLetters } from './letters.js';
 import qrcode from 'qrcode-generator';
 import { dir, LANGS, lang, localItem, localTheme, safety, setLang, soferTip, stopText, t } from './i18n.js';
 
-const VERSION = '2.4.0';
+const VERSION = '2.5.0';
 let S = load();
 const $ = (sel, el = document) => el.querySelector(sel);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -27,6 +27,7 @@ let calDay = null; // выбранный день календаря
 let photoSum = {}; // { workId: { n, first, last } }
 const refreshPhotos = async () => (photoSum = await photoSummary());
 let statPeriod = 'week';
+let statFrom = null, statTo = null; // свой период статистики
 let studyMode = localStorage.getItem('sofer_day_mode') === 'letter' ? 'letter' : 'keset';
 let letterDay = null;
 const APK_URL = 'https://github.com/TeacherRG/Helper-soifer/releases/latest/download/sofer-day.apk';
@@ -34,7 +35,17 @@ const RELEASES_URL = 'https://github.com/TeacherRG/Helper-soifer/releases/latest
 const TABS = [['day', '☀️'], ['works', '✍️'], ['study', '📖'], ['stats', '📊'], ['settings', '⚙️']];
 
 // --- язык ------------------------------------------------------------------------------------
+/** тёмная/светлая тема: 'auto' следует настройке телефона */
+function applyTheme() {
+  const v = S.settings.theme ?? 'auto';
+  const dark = v === 'dark' || (v === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
+  if (v === 'auto') delete document.documentElement.dataset.theme;
+  else document.documentElement.dataset.theme = v;
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content', dark ? '#120D09' : '#3B2A1A');
+}
+matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => applyTheme());
 function applyLang() {
+  applyTheme();
   setLang(S.settings.lang);
   setDateLang(LANGS[lang()].locale);
   document.documentElement.lang = lang();
@@ -54,7 +65,7 @@ const workLabel = (w) => `${kindName(w.kind)}${w.size ? ` ${w.size}` : ''} ${t('
 const notifText = () => ({
   breakTitle: t('n.break.title'),
   breakBody: (k) => {
-    const th = localTheme(themeAhead(S.health, k));
+    const th = localTheme(themeAhead(S.health, k, S.program));
     return t('n.break.body', { theme: `${th.icon} ${th.name}` });
   },
   studyTitle: t('n.study.title'), studyBody: t('n.study.body'),
@@ -201,7 +212,7 @@ function viewDay() {
   const nb = nextBreak(S);
   const done = doneToday();
   const ev = stageEvents(at(iso, 0).getTime(), at(addDays(iso, 1), 0).getTime());
-  const sess = sessionFor(S.health);
+  const sess = sessionFor(S.health, S.program);
   const nextTh = localTheme(sess.theme);
   const byTheme = Object.fromEntries(THEMES.map((th) => [th.id, done.filter((b) => b.theme === th.id).length]));
   // состояние перерывов отдельно от темы следующего занятия
@@ -236,7 +247,7 @@ function viewDay() {
       <h3>⏱ ${esc(t('day.health'))}</h3>
       ${state}
       <p class="next-th" style="--c:${nextTh.color}">${esc(t(planned ? 'day.nextTheme' : 'day.nextThemeLater', { n: sess.number }))} <b>${nextTh.icon} ${esc(nextTh.name)}</b></p>
-      <div class="themes">${THEMES.map((th) => {
+      <div class="themes">${programThemes(S.program).map((th) => {
         const L = localTheme(th);
         return `<span class="th ${byTheme[th.id] ? 'on' : ''}" style="--c:${th.color}" title="${esc(L.name)}">${th.icon}<small>${esc(L.short)}</small>${byTheme[th.id] ? `<i>${byTheme[th.id] > 1 ? byTheme[th.id] : '✓'}</i>` : ''}</span>`;
       }).join('')}</div>
@@ -309,7 +320,7 @@ async function fillDayAsync() {
 let br = null;
 function openBreak() {
   if (br) return;
-  br = { mode: 'session', sess: sessionFor(S.health), phase: 'intro', i: 0, left: 0, running: false, t: null, started: Date.now(), doneIds: [] };
+  br = { mode: 'session', sess: sessionFor(S.health, S.program), phase: 'intro', i: 0, left: 0, running: false, t: null, started: Date.now(), doneIds: [] };
   $('#break').hidden = false;
   drawBreak();
 }
@@ -327,7 +338,7 @@ function drawBreak() {
   if (br.mode === 'session' && br.phase === 'intro') {
     const th = localTheme(br.sess.theme);
     el.innerHTML = `<div class="br">
-      <div class="br-top"><span>${esc(t('br.session', { n: br.sess.number, k: br.sess.index + 1, m: THEMES.length }))}</span>${close}</div>
+      <div class="br-top"><span>${esc(t('br.session', { n: br.sess.number, k: br.sess.index + 1, m: br.sess.total }))}</span>${close}</div>
       <h2 class="br-theme">${th.icon} ${esc(th.name)}</h2>
       <p class="br-benefit">${esc(th.benefit)}</p>
       <p class="br-text">${esc(th.why)}</p>
@@ -978,16 +989,24 @@ function periodFrom(p) {
   if (p === 'today') return iso;
   if (p === 'week') return addDays(iso, -new Date().getDay()); // неделя — с воскресенья
   if (p === 'month') return `${iso.slice(0, 8)}01`;
+  if (p === 'custom') return statFrom ?? `${iso.slice(0, 8)}01`;
   return `${iso.slice(0, 5)}01-01`;
+}
+/** [первый день, последний день] периода; свой период может кончаться в прошлом */
+function periodRange(p) {
+  const from = periodFrom(p);
+  let to = p === 'custom' ? statTo ?? today() : today();
+  if (to < from) to = from;
+  return [from, to];
 }
 const days1 = (ms) => (ms / 86400000).toFixed(1).replace(/\.0$/, '');
 function avg(arr) {
   return arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : null;
 }
 function viewStats() {
-  const fromIso = periodFrom(statPeriod);
+  const [fromIso, toIso] = periodRange(statPeriod);
   const from = at(fromIso, 0).getTime();
-  const to = Date.now() + 1;
+  const to = Math.min(Date.now() + 1, at(addDays(toIso, 1), 0).getTime());
   const ev = stageEvents(from, to);
   const byKind = {};
   for (const w of S.works) if (inRange(w.stages?.started, from, to)) byKind[w.kind] = (byKind[w.kind] ?? 0) + 1;
@@ -1004,17 +1023,17 @@ function viewStats() {
     if (st in now) now[st]++;
   }
   // здоровье
-  const recs = Object.entries(S.breaks).filter(([d]) => d >= fromIso).flatMap(([, a]) => a);
+  const recs = Object.entries(S.breaks).filter(([d]) => d >= fromIso && d <= toIso).flatMap(([, a]) => a);
   const done = recs.filter(isDone);
   const skipped = recs.filter((b) => b.skipped);
   const mins = Math.round(done.reduce((s, b) => s + (b.secs || 0), 0) / 60);
   const thDone = Object.fromEntries(THEMES.map((th) => [th.id, done.filter((b) => b.theme === th.id).length]));
   const thSkip = Object.fromEntries(THEMES.map((th) => [th.id, skipped.filter((b) => b.theme === th.id).length]));
   const worst = THEMES.filter((th) => thSkip[th.id]).sort((a, b) => thSkip[b.id] - thSkip[a.id])[0];
-  const micro = Object.entries(S.micro).filter(([d]) => d >= fromIso).reduce((s, [, n]) => s + n, 0);
+  const micro = Object.entries(S.micro).filter(([d]) => d >= fromIso && d <= toIso).reduce((s, [, n]) => s + n, 0);
   let planned = 0;
   // «по расписанию» — только с первого дня в приложении: дни до установки не дают ложных «невыполненных»
-  for (let d = fromIso < S.firstDay ? S.firstDay : fromIso; d <= today(); d = addDays(d, 1)) planned += breakTimes(S, d).filter((x) => x <= Date.now()).length;
+  for (let d = fromIso < S.firstDay ? S.firstDay : fromIso; d <= toIso && d <= today(); d = addDays(d, 1)) planned += breakTimes(S, d).filter((x) => x <= Date.now()).length;
   const read = Object.values(S.studyDone).filter((x) => inRange(x, from, to)).length;
   const readAll = Object.values(S.studyDone).filter((x) => x > 0).length;
   const lettersRead = Object.values(S.lettersDone).filter((x) => inRange(x, from, to)).length;
@@ -1037,8 +1056,10 @@ function viewStats() {
   const num = (v) => (v === null ? '—' : v);
   const kinds = (o) => Object.keys(o).length ? Object.entries(o).map(([k, n]) => `${esc(kindName(k))}: ${n}`).join(' · ') : '—';
   return `
-    <div class="chips">${['today', 'week', 'month', 'year'].map((p) => `<button class="chip ${statPeriod === p ? 'on' : ''}" data-period="${p}">${esc(t(`st.${p}`))}</button>`).join('')}</div>
-    <p class="muted">${esc(t('st.since', { date: civilDate(fromIso) }))}</p>
+    <div class="chips wrap">${['today', 'week', 'month', 'year', 'custom'].map((p) => `<button class="chip ${statPeriod === p ? 'on' : ''}" data-period="${p}">${esc(t(`st.${p}`))}</button>`).join('')}</div>
+    ${statPeriod === 'custom' ? `<div class="grid2 range"><label>${esc(t('st.from'))}<input type="date" data-range="from" value="${fromIso}" max="${today()}"></label><label>${esc(t('st.to'))}<input type="date" data-range="to" value="${toIso}" max="${today()}"></label></div>
+    <div class="chips">${[7, 30, 90, 365].map((n) => `<button class="chip" data-last="${n}">${esc(t('st.lastN', { n }))}</button>`).join('')}</div>
+    <p class="muted">${esc(t('st.range', { from: civilDate(fromIso), to: civilDate(toIso), n: dayDiff(toIso, fromIso) + 1 }))}</p>` : `<p class="muted">${esc(t('st.since', { date: civilDate(fromIso) }))}</p>`}
     <section class="card">
       <h3>✍️ ${esc(t('st.works'))}</h3>
       <div class="stages">${STAGES.map((st) => `<div class="stage" style="--c:${st.color}"><b>${ev[st.id]}</b>${esc(t(`stage.${st.id}`))}</div>`).join('')}</div>
@@ -1108,6 +1129,51 @@ function downloadCard() {
     <p class="muted">${esc(t('dl.web'))}</p>
   </section>`;
 }
+const fmtSec = (n) => (n >= 60 ? `${Math.round(n / 6) / 10} ${t('prog.min')}` : `${n} ${t('prog.sec')}`).replace('.', lang() === 'en' ? '.' : ',');
+/** сохранить полный порядок, чтобы перестановки не зависели от будущих новых пунктов */
+function programSnapshot() {
+  const v = programView(S.program);
+  S.program.order = v.map((x) => x.theme.id);
+  S.program.items = Object.fromEntries(v.map((x) => [x.theme.id, x.items.map((i) => i.item.id)]));
+  return v;
+}
+function programMove(spec) {
+  const parts = spec.split(':');
+  const dirn = Number(parts.at(-1));
+  programSnapshot();
+  const arr = parts[0] === 't' ? S.program.order : S.program.items[parts[1]];
+  const id = parts[0] === 't' ? parts[1] : parts[2];
+  const k = arr.indexOf(id);
+  const n = k + dirn;
+  if (k < 0 || n < 0 || n >= arr.length) return;
+  [arr[k], arr[n]] = [arr[n], arr[k]];
+  commit(true);
+  render();
+  // кнопку не терять из виду после перерисовки
+  document.querySelector(`[data-pmove="${spec}"]`)?.closest('details')?.setAttribute('open', '');
+  document.querySelector(`[data-pmove="${spec}"]`)?.focus();
+}
+function programToggle(spec, on) {
+  const [kind, th, item] = spec.split(':');
+  const key = kind === 't' ? 'off' : 'itemOff';
+  const id = kind === 't' ? th : item;
+  const set = new Set(S.program[key] ?? []);
+  on ? set.delete(id) : set.add(id);
+  S.program[key] = [...set];
+  if (programThemes(S.program) === THEMES && (S.program.off?.length || S.program.itemOff?.length)) toast(t('prog.allOff'));
+  else toast(t('saved'));
+  commit(true);
+  render();
+  if (kind === 'i') document.querySelector(`[data-pon="${spec}"]`)?.closest('details')?.setAttribute('open', '');
+}
+async function programReset() {
+  const r = await dialog(`<h3>${esc(t('prog.reset'))}</h3><p>${esc(t('prog.resetQ'))}</p><div class="row end"><button value="cancel" class="ghost">${esc(t('no'))}</button><button value="ok" class="primary">${esc(t('prog.reset'))}</button></div>`);
+  if (r.v !== 'ok') return;
+  S.program = {};
+  commit(true);
+  render();
+  toast(t('saved'));
+}
 function viewSettings() {
   const s = S.settings;
   const sumBreaks = Object.values(S.breaks).flat().filter(isDone).length;
@@ -1120,6 +1186,10 @@ function viewSettings() {
         <option value="" ${!s.lang ? 'selected' : ''}>${esc(t('set.langAuto'))}</option>
         ${Object.entries(LANGS).map(([id, l]) => `<option value="${id}" ${s.lang === id ? 'selected' : ''}>${l.name}</option>`).join('')}
       </select>
+    </section>
+    <section class="card">
+      <h3>🌓 ${esc(t('set.theme'))}</h3>
+      <div class="seg three">${['auto', 'light', 'dark'].map((v) => `<label class="${(s.theme ?? 'auto') === v ? 'on' : ''}"><input type="radio" name="theme" value="${v}" ${(s.theme ?? 'auto') === v ? 'checked' : ''} hidden>${esc(t(`set.theme.${v}`))}</label>`).join('')}</div>
     </section>
     <section class="card">
       <h3>${esc(t('set.day'))}</h3>
@@ -1156,16 +1226,25 @@ function viewSettings() {
         return `<details><summary>${esc(x.title)}</summary><p class="muted">${esc(x.purpose)}</p><ol>${x.steps.map((st) => `<li>${esc(st)}</li>`).join('')}</ol>${x.right ? `<p><b>${esc(t('br.right'))}</b> ${esc(x.right)}</p>` : ''}${x.mistakes?.length ? `<p><b>${esc(t('br.mistakes'))}</b></p>${list(x.mistakes)}` : ''}${x.tip ? `<p class="muted">✍️ ${esc(x.tip)}</p>` : ''}</details>`;
       }).join('')}
     </section>
-    <section class="card">
+    <section class="card" id="program">
       <h3>${esc(t('set.program'))}</h3>
-      <p class="muted">${esc(t('set.programNote'))}</p>
-      ${THEMES.slice(1).map((th) => {
-        const L = localTheme(th);
-        return `<details><summary>${th.icon} ${esc(L.name)} — ${th.items.length}</summary><p class="muted">${esc(L.why)}</p><ul>${th.items.map((it) => {
-          const x = localItem(it, th.id);
-          return `<li><b>${esc(x.title)}.</b> ${esc(x.purpose)}</li>`;
-        }).join('')}</ul></details>`;
-      }).join('')}
+      <p class="muted">${esc(t('prog.note'))}</p>
+      <label>${esc(t('prog.size'))}<select data-psize>${Object.keys(SIZES).map((k) => `<option value="${k}" ${(S.program.size ?? 'normal') === k ? 'selected' : ''}>${esc(t(`prog.${k}`))}</option>`).join('')}</select></label>
+      <ol class="prog">${programView(S.program).map((v, ti, all) => {
+        const L = localTheme(v.theme);
+        const nOn = v.items.filter((x) => x.on).length;
+        return `<li class="${v.on ? '' : 'off'}" style="--c:${v.theme.color}">
+          <div class="prog-h"><label class="sw"><input type="checkbox" data-pon="t:${v.theme.id}" ${v.on ? 'checked' : ''}> ${v.theme.icon} <b>${esc(L.name)}</b></label>
+          <span class="mv"><button class="ghost" data-pmove="t:${v.theme.id}:-1" ${ti ? '' : 'disabled'} aria-label="${esc(t('prog.up'))}">▲</button><button class="ghost" data-pmove="t:${v.theme.id}:1" ${ti < all.length - 1 ? '' : 'disabled'} aria-label="${esc(t('prog.down'))}">▼</button></span></div>
+          <details><summary>${esc(t('prog.items', { n: nOn, m: v.items.length }))}</summary><p class="muted small">${esc(L.why)}</p>
+          <ol class="prog-i">${v.items.map((x, ii) => {
+            const X = localItem(x.item, v.theme.id);
+            return `<li class="${x.on ? '' : 'off'}"><label class="sw"><input type="checkbox" data-pon="i:${v.theme.id}:${x.item.id}" ${x.on ? 'checked' : ''}> <span><b>${esc(X.title)}</b><small>${esc(X.purpose)} · ${fmtSec(x.item.sec)}</small></span></label>
+              <span class="mv"><button class="ghost" data-pmove="i:${v.theme.id}:${x.item.id}:-1" ${ii ? '' : 'disabled'} aria-label="${esc(t('prog.up'))}">▲</button><button class="ghost" data-pmove="i:${v.theme.id}:${x.item.id}:1" ${ii < v.items.length - 1 ? '' : 'disabled'} aria-label="${esc(t('prog.down'))}">▼</button></span></li>`;
+          }).join('')}</ol></details></li>`;
+      }).join('')}</ol>
+      <p class="muted small">${esc(t('prog.hint'))}</p>
+      <div class="row"><button class="ghost" data-act="prog-reset">${esc(t('prog.reset'))}</button></div>
       <div class="muted">${safety().map((x) => `<p>${esc(x)}</p>`).join('')}</div>
     </section>
     <section class="card" id="archive">
@@ -1194,8 +1273,9 @@ function onSettingChange(e) {
   if (el.type === 'time' && !v) return;
   S.settings[el.name] = v;
   if (el.name === 'lang') applyLang();
+  if (el.name === 'theme') applyTheme();
   commit(true);
-  if (el.name === 'lang') render();
+  if (el.name === 'lang' || el.name === 'theme') render();
   toast(t('saved'));
 }
 
@@ -1236,6 +1316,13 @@ document.addEventListener('click', async (e) => {
     statPeriod = d.period;
     return render();
   }
+  if (d.last) {
+    statTo = today();
+    statFrom = addDays(statTo, -(Number(d.last) - 1));
+    return render();
+  }
+  if (d.pmove) return programMove(d.pmove);
+  if (d.act === 'prog-reset') return programReset();
   if (d.advance) return advance(d.advance);
   if (d.edit) return editWork(d.edit);
   if (d.mode) {
@@ -1411,6 +1498,20 @@ document.addEventListener('click', async (e) => {
   }
 });
 document.addEventListener('change', (e) => {
+  if (e.target.matches('input[data-range]')) {
+    if (!e.target.value) return;
+    if (e.target.dataset.range === 'from') statFrom = e.target.value;
+    else statTo = e.target.value;
+    if (statFrom && statTo && statTo < statFrom) [statFrom, statTo] = [statTo, statFrom];
+    return render();
+  }
+  if (e.target.matches('input[data-pon]')) return programToggle(e.target.dataset.pon, e.target.checked);
+  if (e.target.matches('select[data-psize]')) {
+    S.program.size = e.target.value;
+    commit();
+    toast(t('saved'));
+    return render();
+  }
   if (e.target.matches('input[data-qrphoto]')) {
     const f = e.target.files[0];
     e.target.value = '';

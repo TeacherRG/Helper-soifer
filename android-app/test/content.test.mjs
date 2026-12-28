@@ -43,3 +43,31 @@ console.log('✓ 30 занятий: темы по кругу 1→5→1, сосе
 assert.equal(sessionFor({ done: 3, ptr: {} }).theme.id, 'back');
 assert.ok(MICRO.sec === 20);
 console.log('OK');
+
+// --- своя программа (2.5)
+{
+  const { programThemes, programView } = await import('../src/exercises.js');
+  const P = { order: ['eyes', 'hands'], off: ['work'], items: { eyes: ['eyes_blink', 'eyes_202020'] }, itemOff: ['eyes_nearfar'], size: 'short' };
+  const ids = programThemes(P).map((t) => t.id);
+  assert.deepEqual(ids, ['eyes', 'hands', 'neck', 'back'], 'порядок и выключенная тема');
+  const eyes = programThemes(P)[0].items.map((i) => i.id);
+  assert.deepEqual(eyes.slice(0, 2), ['eyes_blink', 'eyes_202020'], 'свой порядок пунктов');
+  assert.ok(!eyes.includes('eyes_nearfar'), 'выключенный пункт');
+  const seq = [];
+  const h = { done: 0, ptr: {} };
+  for (let k = 0; k < 8; k++) {
+    const s = sessionFor(h, P);
+    seq.push(s.theme.id);
+    assert.ok(s.items.length >= 2 && s.items.length <= 3, 'короткое занятие');
+    assert.equal(s.total, 4);
+    h.done++;
+    h.ptr[s.theme.id] = s.nextPtr;
+  }
+  assert.deepEqual(seq, ['eyes', 'hands', 'neck', 'back', 'eyes', 'hands', 'neck', 'back']);
+  assert.equal(sessionFor({ done: 0 }, { size: 'long' }).items.length >= 5, true, 'длинное занятие');
+  assert.deepEqual(programThemes({ off: THEMES.map((t) => t.id) }).length, 5, 'всё выключено — программа по умолчанию');
+  assert.equal(programView(P).length, 5);
+  assert.equal(programView(P)[0].theme.id, 'eyes');
+  assert.equal(programView(P).find((v) => v.theme.id === 'work').on, false);
+  console.log('OK: своя программа упражнений');
+}

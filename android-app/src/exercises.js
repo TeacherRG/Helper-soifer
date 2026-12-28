@@ -392,12 +392,49 @@ export const allItems = () => THEMES.flatMap((t) => t.items.map((x) => ({ ...x, 
  * Берём 3–4 пункта подряд с позиции ptr, пока не наберётся ≈3 минуты (не больше половины списка темы,
  * чтобы два соседних занятия одной темы не повторяли друг друга).
  */
-export function sessionFor(health) {
+// --- своя программа (2.5) --------------------------------------------------------------------
+// program = { order: [id темы…], off: [id темы…], items: { тема: [id упражнения…] }, itemOff: [id…], size }
+// Без настроек — пять тем по порядку, все пункты. Новые упражнения из будущих версий добавляются в конец темы.
+export const SIZES = { short: { n: 2, sec: 90, max: 3 }, normal: { n: 3, sec: 180, max: 0 }, long: { n: 5, sec: 360, max: 7 } };
+export function programThemes(program) {
+  const p = program ?? {};
+  const known = THEMES.map((th) => th.id);
+  const order = [...(p.order ?? []).filter((id) => known.includes(id)), ...known.filter((id) => !(p.order ?? []).includes(id))];
+  const off = new Set(p.off ?? []);
+  const itemOff = new Set(p.itemOff ?? []);
+  const out = [];
+  for (const id of order) {
+    if (off.has(id)) continue;
+    const th = themeById(id);
+    const ids = th.items.map((it) => it.id);
+    const want = [...(p.items?.[id] ?? []).filter((x) => ids.includes(x)), ...ids.filter((x) => !(p.items?.[id] ?? []).includes(x))];
+    const items = want.filter((x) => !itemOff.has(x)).map((x) => th.items.find((it) => it.id === x));
+    if (items.length) out.push({ ...th, items });
+  }
+  return out.length ? out : THEMES; // всё выключено — программа по умолчанию, чтобы перерыв не был пустым
+}
+/** полный порядок тем и пунктов с отметкой «включено» — для экрана настройки */
+export function programView(program) {
+  const p = program ?? {};
+  const known = THEMES.map((th) => th.id);
+  const order = [...(p.order ?? []).filter((id) => known.includes(id)), ...known.filter((id) => !(p.order ?? []).includes(id))];
+  const itemOff = new Set(p.itemOff ?? []);
+  return order.map((id) => {
+    const th = themeById(id);
+    const ids = th.items.map((it) => it.id);
+    const want = [...(p.items?.[id] ?? []).filter((x) => ids.includes(x)), ...ids.filter((x) => !(p.items?.[id] ?? []).includes(x))];
+    return { theme: th, on: !(p.off ?? []).includes(id), items: want.map((x) => ({ item: th.items.find((it) => it.id === x), on: !itemOff.has(x) })) };
+  });
+}
+
+export function sessionFor(health, program) {
+  const list = programThemes(program);
+  const size = SIZES[program?.size] ?? SIZES.normal;
   const done = health?.done ?? 0;
-  const index = done % THEMES.length;
-  const theme = THEMES[index];
+  const index = done % list.length;
+  const theme = list[index];
   const len = theme.items.length;
-  const max = Math.max(3, Math.floor(len / 2));
+  const max = Math.min(len, size.max || Math.max(3, Math.floor(len / 2)));
   const ptr = (health?.ptr?.[theme.id] ?? 0) % len;
   const items = [];
   let sum = 0;
@@ -405,13 +442,16 @@ export function sessionFor(health) {
     const it = theme.items[(ptr + k) % len];
     items.push(it);
     sum += it.sec;
-    if (items.length >= 3 && sum >= 180) break;
+    if (items.length >= Math.min(size.n, len) && sum >= size.sec) break;
   }
-  return { theme, index, number: done + 1, items, nextPtr: (ptr + items.length) % len, seconds: sum };
+  return { theme, index, total: list.length, number: done + 1, items, nextPtr: (ptr + items.length) % len, seconds: sum };
 }
 
 /** тема занятия через k завершённых занятий от текущего (для текста уведомлений) */
-export const themeAhead = (health, k = 0) => THEMES[((health?.done ?? 0) + k) % THEMES.length];
+export const themeAhead = (health, k = 0, program) => {
+  const list = programThemes(program);
+  return list[((health?.done ?? 0) + k) % list.length];
+};
 
 export const MICRO = {
   id: 'micro_202020', kind: 'ex', sec: 20, reps: '20 секунд', title: 'Глаза: 20 секунд вдаль',
