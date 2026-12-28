@@ -14,12 +14,12 @@ import qrcode from 'qrcode-generator';
 import { HELP } from './help.js';
 import { Share } from '@capacitor/share';
 import * as photoCheck from './check.js';
-import { itemFromWork, keyFrom, markRequestsSeen, newRequests, photoDataUrl, portalDelete, portalKey, portalLoad, portalSave, setPortalKey, SITE_URL, statusOf } from './portal.js';
+import { itemFromWork, keyFrom, markRequestsSeen, newRequests, photoDataUrl, portalDelete, loadPlaces, portalKey, portalLoad, portalPlaces, portalSave, setPortalKey, SITE_URL, statusOf } from './portal.js';
 import { attention, clockMs, dropWorkSessions, durText, endSession, isRunning, isWriting, pauseSession, resumeSession, sessionMs, settleSession, startSession, workMs, writtenMs } from './session.js';
 import { byLevel, findingText } from './checktext.js';
 import { checkHelp, dir, LANGS, lang, localItem, localTheme, safety, setLang, soferTip, stopText, t } from './i18n.js';
 
-const VERSION = '2.13.0';
+const VERSION = '2.14.0';
 // номер релиза на GitHub (общий с программой для компьютера) — подставляется при сборке из файла VERSION
 const RELEASE = typeof __RELEASE__ !== 'undefined' ? __RELEASE__ : '';
 const REPO = 'TeacherRG/Helper-soifer';
@@ -496,7 +496,7 @@ function portalSettingsCard() {
       <p class="muted">${esc(t('pt.about'))}</p>
       <label>${esc(t('pt.keyLabel'))}<input id="pkey" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${esc(t('pt.keyPh'))}"></label>
       <div class="row"><button class="primary" data-act="portal-connect">${esc(t('pt.connect'))}</button></div>
-      <p class="muted small">${esc(t('pt.noKeyHelp'))}</p><p class="small">🎁 ${esc(t('terms.offer'))}</p>${links}
+      <p class="muted small">${esc(t('pt.noKeyHelp'))}</p><p class="small">🎁 ${esc(t('terms.offer'))} ${placesText()}</p>${links}
     </section>`;
   const state = d?.sofer ? `<p class="big">✅ ${esc(t('pt.connected', { name: d.sofer.name }))}</p><p class="muted">${esc(t('pt.items', { n: d.items.length }))}</p>`
     : portal.err ? `<p class="big warn-t">${esc(t(portal.err === 'key' ? 'pt.errKey' : 'pt.errNet'))}</p>` : `<p class="muted">${esc(t('pt.checking'))}</p>`;
@@ -535,6 +535,15 @@ function portalWorkCard(w) {
       <div class="row"><a class="btn primary" href="${esc(portalLink({ item: p.id }))}" ${ext()}>${esc(t('pt.view'))}</a><button data-act="portal-publish">${esc(t('pt.update'))}</button><button class="ghost" data-act="portal-remove">${esc(t('pt.remove'))}</button></div>`
       : `<p class="muted">${esc(t('pt.statusNow', { status: t(`pt.st.${statusOf(w)}`) }))}</p><div class="row"><button class="primary" data-act="portal-publish">${esc(t('pt.publish'))}</button></div>`}
   </section>`;
+}
+/** «Осталось мест: N из 50» — пока сервер не ответил, строки нет; ответ придёт — экран перерисуется */
+function placesText() {
+  const p = portalPlaces();
+  if (!p) {
+    loadPlaces().then((x) => { if (x && !document.querySelector('dialog[open]') && !document.activeElement?.matches?.('input, textarea, select') && tab === 'settings') render(); });
+    return '';
+  }
+  return `<b style="color:var(--accent)">${esc(t(p.left > 0 ? 'terms.left' : 'terms.full', p))}</b>`;
 }
 const portalWhy = (e) => (e.code === 'key' ? t('pt.errKey') : e.code === 'net' ? t('pt.errNet') : e.message);
 async function portalPublish() {
@@ -1862,11 +1871,11 @@ function viewAbout() {
   return `
     <button class="ghost back" data-act="page-back">${dir() === 'rtl' ? '→' : '←'} ${esc(t('set.title'))}</button>
     <section class="card about-h"><img src="icons/icon-192.png" alt="" width="72" height="72" onerror="this.remove()"><div><h2>${esc(t('app.title'))}</h2><p class="muted">${esc(t('about.version', { v: VERSION, r: RELEASE || '—' }))}</p></div></section>
-    <section class="card"><p>${esc(a.what)}</p><p>${esc(t('fc.about'))}</p><p><b>🎁 ${esc(t('terms.offer'))}</b></p></section>
+    <section class="card"><p>${esc(a.what)}</p><p>${esc(t('fc.about'))}</p><p><b>🎁 ${esc(t('terms.offer'))}</b> ${placesText()}</p></section>
     <section class="card" id="upd"><h3>🔄 ${esc(t('about.updates'))}</h3><p class="muted" id="upd-msg">${esc(t(native ? 'about.updNative' : 'about.updWeb'))}</p>
       <div class="row"><button class="primary" data-act="update">${esc(t('about.check'))}</button></div></section>
     <section class="card"><h3>📚 ${esc(t('about.sources'))}</h3><ul>${[...a.sources, t('fc.aboutLibs')].map((x) => `<li>${esc(x)}</li>`).join('')}</ul></section>
-    <section class="card" id="terms"><h3>📜 ${esc(t('terms.title'))}</h3><p><b>${esc(t('terms.offer'))}</b></p><ul>${t('terms.items').split('|').map((x) => `<li>${esc(x)}</li>`).join('')}</ul></section>
+    <section class="card" id="terms"><h3>📜 ${esc(t('terms.title'))}</h3><p><b>${esc(t('terms.offer'))}</b> ${placesText()}</p><ul>${t('terms.items').split('|').map((x) => `<li>${esc(x)}</li>`).join('')}</ul></section>
     <section class="card"><h3>🔒 ${esc(t('about.privacy'))}</h3><p>${esc(a.privacy)}</p></section>
     <section class="card warn"><p>${esc(a.disclaimer)}</p></section>
     <p class="credit"><a href="https://github.com/${REPO}" target="_blank" rel="noopener">github.com/${REPO}</a> · <a href="https://teacherrg.github.io/Helper-soifer/" target="_blank" rel="noopener">teacherrg.github.io/Helper-soifer</a></p>`;

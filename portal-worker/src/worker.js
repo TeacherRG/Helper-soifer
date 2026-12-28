@@ -113,6 +113,14 @@ const ITEM_COLS = "i.id, i.title, i.type, i.status, i.klaf_batch_id, i.dio_batch
 
 // --- покупатель и софер ------------------------------------------------------------------------
 
+// Первые FREE_PLACES зарегистрированных соферов пользуются порталом и приложением бесплатно.
+const FREE_PLACES = 50;
+async function places(env) {
+  const r = await env.DB.prepare("SELECT COUNT(*) AS n FROM sofers").first();
+  const taken = Math.min(FREE_PLACES, Number(r?.n) || 0);
+  return { total: FREE_PLACES, taken, left: FREE_PLACES - taken };
+}
+
 async function getPortal(env, request, url) {
   const key = bearer(request, url);
   if (key) {
@@ -127,7 +135,7 @@ async function getPortal(env, request, url) {
     return json({
       owner: true,
       sofer: { slug: sofer.slug, name: sofer.name, page: pageLink(env, { sofer: sofer.slug }) },
-      items: items.results, requests: reqs.results,
+      items: items.results, requests: reqs.results, places: await places(env),
     });
   }
   const slug = url.searchParams.get("sofer") || "";
@@ -137,7 +145,7 @@ async function getPortal(env, request, url) {
   const items = slug
     ? await env.DB.prepare(`SELECT ${ITEM_COLS} FROM items i JOIN sofers s ON s.id = i.sofer_id WHERE s.active = 1 AND s.slug = ? ORDER BY i.updated_ts DESC`).bind(slug).all()
     : await env.DB.prepare(`SELECT ${ITEM_COLS} FROM items i JOIN sofers s ON s.id = i.sofer_id WHERE s.active = 1 ORDER BY i.updated_ts DESC LIMIT 1000`).all();
-  return json({ owner: false, sofers, items: items.results });
+  return json({ owner: false, sofers, items: items.results, places: await places(env) });
 }
 
 async function saveItem(env, request, url) {

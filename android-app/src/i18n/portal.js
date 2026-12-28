@@ -1,6 +1,7 @@
 // Тексты связи с порталом изделий и переходов между страницами софера.
 export const PORTAL = {
   ru: {
+    'terms.left': 'Осталось мест: {left} из {total}.', 'terms.full': 'Все {total} бесплатных мест заняты.',
     'terms.title': 'Условия использования', 'terms.offer': 'Первые 50 соферов, зарегистрировавшихся на портале, получают приложение «День софера» и портал изделий бесплатно.',
     'terms.items': 'Приложение работает и без портала: работы, фото и статистика хранятся на вашем устройстве.|На портал уходит только то, что вы сами опубликовали; снять изделие можно в любой момент.|Ключ софера выдаёт администратор портала. Никому его не передавайте: по нему публикуют от вашего имени.|Оплата на портале не проводится: покупатель оставляет заявку, о цене и передаче вы договариваетесь сами.|Проверка по фото и упражнения — помощь, а не решение: кашрут определяет магиа или рав, при боли обратитесь к врачу.',
     'sec.portal': 'Портал изделий', 'pt.title': 'Портал изделий', 'pt.open': 'Портал', 'pt.nav': 'Навигатор по буквам',
@@ -20,6 +21,7 @@ export const PORTAL = {
     'h.portal': 'Опубликовано на портале', 'h.unportal': 'Снято с портала',
   },
   he: {
+    'terms.left': 'נותרו מקומות: {left} מתוך {total}.', 'terms.full': 'כל {total} המקומות בחינם נתפסו.',
     'terms.title': 'תנאי שימוש', 'terms.offer': '50 הסופרים הראשונים שיירשמו בפורטל מקבלים את האפליקציה ״יום הסופר״ ואת פורטל המוצרים בחינם.',
     'terms.items': 'האפליקציה פועלת גם בלי הפורטל: העבודות, התמונות והסטטיסטיקה נשמרות במכשיר שלך.|לפורטל נשלח רק מה שפרסמת בעצמך; אפשר להסיר מוצר בכל רגע.|את מפתח הסופר נותן מנהל הפורטל. אל תמסור אותו לאיש: בעזרתו מפרסמים בשמך.|בפורטל אין תשלום: הקונה משאיר פנייה, ועל המחיר והמסירה אתם מסכמים ביניכם.|בדיקה לפי תמונה ותרגילים הם עזרה ולא פסק: את הכשרות קובע מגיה או רב, ובכאב יש לפנות לרופא.',
     'sec.portal': 'פורטל המוצרים', 'pt.title': 'פורטל המוצרים', 'pt.open': 'פורטל', 'pt.nav': 'מורה דרך לאותיות',
@@ -39,6 +41,7 @@ export const PORTAL = {
     'h.portal': 'פורסם בפורטל', 'h.unportal': 'הוסר מהפורטל',
   },
   en: {
+    'terms.left': 'Places left: {left} of {total}.', 'terms.full': 'All {total} free places are taken.',
     'terms.title': 'Terms of use', 'terms.offer': 'The first 50 sofrim who register on the portal get the “Sofer’s Day” app and the items portal free of charge.',
     'terms.items': 'The app works without the portal too: works, photos and statistics are kept on your device.|Only what you publish yourself goes to the portal; you can remove an item at any time.|The sofer key is issued by the portal administrator. Do not share it: it lets others publish in your name.|No payments are made on the portal: the buyer leaves a request, and you agree on price and delivery yourselves.|Photo checking and exercises are an aid, not a ruling: kashrut is decided by a magiah or a rav; see a doctor if in pain.',
     'sec.portal': 'Items portal', 'pt.title': 'Items portal', 'pt.open': 'Portal', 'pt.nav': 'Letters navigator',
