@@ -23,6 +23,11 @@
   a { color: var(--accent); }
   button { font: inherit; color: inherit; cursor: pointer; }
   .wrap { max-width: 1180px; margin: 0 auto; padding: 0 14px; }
+  /* переходы между страницами софера: портал · «День софера» · навигатор */
+  nav.sites { background: var(--card); border-bottom: 1px solid var(--line); }
+  nav.sites .wrap { display: flex; gap: 6px; padding-top: 6px; padding-bottom: 6px; overflow-x: auto; }
+  nav.sites a { white-space: nowrap; text-decoration: none; color: var(--muted); font-size: 14px; font-weight: 600; padding: 7px 12px; border-radius: 999px; }
+  nav.sites a.on { background: var(--accent-soft); color: var(--ink); }
   header.top { border-bottom: 1px solid var(--line); background: var(--card); }
   header.top .wrap { display: flex; align-items: center; gap: 12px; padding-top: 10px; padding-bottom: 10px; flex-wrap: wrap; }
   .logo { width: 40px; height: 40px; border-radius: 10px; background: var(--accent); color: var(--accent-ink); display: grid; place-items: center; font: 700 26px/1 var(--heb); flex: none; }
@@ -160,6 +165,11 @@
 </style>
 </head>
 <body>
+<nav class="sites" aria-label="Страницы софера"><div class="wrap">
+  <a href="../app/" id="navBack">← <span data-t="navApp"></span></a>
+  <a href="../"><span data-t="navPortal"></span></a>
+  <a class="on" href="./"><span data-t="navHere"></span></a>
+</div></nav>
 <header class="top">
   <div class="wrap">
     <div class="logo" aria-hidden="true">א</div>
@@ -252,7 +262,7 @@
 
 const T = {
   ru: {
-    title: 'Навигатор по буквам סת"ם',
+    title: 'Навигатор по буквам סת"ם', navApp: 'День софера', navPortal: 'Портал изделий', navHere: 'Навигатор по буквам',
     subtitle: 'Разборы сомнительных букв с форума р. Моше Вайнера (с разрешения автора):',
     loading: 'Загружаю записи форума…', loadError: 'Не удалось загрузить data.json. Обновите страницу.',
     step1: 'Буква', step2: 'Что не так', gPart: 'Часть буквы', anyLetter: 'любая', notSet: 'не выбрано',
@@ -273,7 +283,7 @@ const T = {
     built: d => `Индекс собран ${d}.`,
   },
   he: {
-    title: 'מורה דרך לאותיות סת"ם',
+    title: 'מורה דרך לאותיות סת"ם', navApp: 'יום הסופר', navPortal: 'פורטל המוצרים', navHere: 'מורה דרך לאותיות',
     subtitle: 'שאלות בצורת האותיות מתוך הפורום של הרב משה וינר (ברשות המחבר):',
     loading: 'טוען את רשומות הפורום…', loadError: 'טעינת data.json נכשלה. רעננו את הדף.',
     step1: 'האות', step2: 'מה הבעיה', gPart: 'חלק האות', anyLetter: 'כל אות', notSet: 'לא נבחר',

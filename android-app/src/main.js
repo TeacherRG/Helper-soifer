@@ -14,11 +14,12 @@ import qrcode from 'qrcode-generator';
 import { HELP } from './help.js';
 import { Share } from '@capacitor/share';
 import * as photoCheck from './check.js';
+import { itemFromWork, keyFrom, markRequestsSeen, newRequests, photoDataUrl, portalDelete, portalKey, portalLoad, portalSave, setPortalKey, SITE_URL, statusOf } from './portal.js';
 import { attention, clockMs, dropWorkSessions, durText, endSession, isRunning, isWriting, pauseSession, resumeSession, sessionMs, settleSession, startSession, workMs, writtenMs } from './session.js';
 import { byLevel, findingText } from './checktext.js';
 import { checkHelp, dir, LANGS, lang, localItem, localTheme, safety, setLang, soferTip, stopText, t } from './i18n.js';
 
-const VERSION = '2.12.0';
+const VERSION = '2.13.0';
 // номер релиза на GitHub (общий с программой для компьютера) — подставляется при сборке из файла VERSION
 const RELEASE = typeof __RELEASE__ !== 'undefined' ? __RELEASE__ : '';
 const REPO = 'TeacherRG/Helper-soifer';
@@ -436,8 +437,169 @@ function dayAttentionCard(iso) {
   return `<section class="card">
     <div class="card-h"><h3>📌 ${esc(t('att.title'))}</h3>${all ? `<button class="link" data-filter="active">${esc(t('day.allWorks', { n: all }))} →</button>` : ''}</div>
     ${items.length ? `<ul class="wlist">${items.map((x) => `<li data-open="${x.work.id}">${thumb(x.work)}<span class="wl-t"><b>${esc(workLabel(x.work))}</b><small class="${x.why === 'overdue' ? 'warn-t' : ''}">${esc(why(x))}</small></span></li>`).join('')}</ul>` : `<p class="muted">${esc(t('att.none'))}</p>`}
+    ${portalAttention()}
   </section>`;
 }
+// --- портал изделий: ключ софера, публикация работы, заявки покупателей --------------------
+const portal = { data: null, err: '', busy: false };
+const sameSite = () => location.origin === new URL(SITE_URL).origin;
+/** ссылка на портал; ключ в адресе нужен только из приложения — в веб-версии портал видит его сам */
+const portalLink = (q = {}) => {
+  const u = new URL(SITE_URL);
+  if (portalKey() && !sameSite() && !q.item) u.searchParams.set('key', portalKey());
+  for (const [k, v] of Object.entries(q)) if (v) u.searchParams.set(k, v);
+  u.searchParams.set('lang', document.documentElement.lang || 'ru'); // портал открывается на языке приложения
+  return u.toString();
+};
+const ext = () => (sameSite() ? '' : 'target="_blank" rel="noopener"');
+async function loadPortal(force = false) {
+  if (!portalKey() || portal.busy) return;
+  portal.busy = true;
+  try {
+    portal.data = await portalLoad(force);
+    portal.err = '';
+  } catch (e) {
+    portal.err = e.code === 'key' ? 'key' : 'net';
+    if (e.code === 'key') portal.data = null;
+  }
+  portal.busy = false;
+  const typing = document.activeElement?.matches?.('input, textarea, select');
+  if (!document.querySelector('dialog[open]') && !typing && !br && (tab === 'day' || tab === 'settings' || (tab === 'works' && workPage))) render();
+}
+function portalAttention() {
+  const reqs = portal.data?.requests ?? [];
+  if (!reqs.length) return '';
+  const fresh = newRequests(reqs).length;
+  return `<p class="portal-line"><button class="link ${fresh ? 'hot' : ''}" data-act="portal-req">${esc(t(fresh ? 'pt.reqNew' : 'pt.reqAll', { n: fresh || reqs.length }))} →</button></p>`;
+}
+const contactHtml = (c) => {
+  const s = String(c || '').trim();
+  if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s)) return `<a href="mailto:${esc(s)}">${esc(s)}</a>`;
+  const tel = s.replace(/[^\d+]/g, '');
+  return /^\+?\d{7,15}$/.test(tel) ? `<a href="tel:${esc(tel)}">${esc(s)}</a>` : esc(s);
+};
+async function portalRequests() {
+  const reqs = portal.data?.requests ?? [];
+  const fresh = new Set(newRequests(reqs).map((r) => r.id));
+  markRequestsSeen(reqs);
+  await dialog(`<h3>🏷 ${esc(t('pt.requests'))}</h3>
+    ${reqs.length ? `<ul class="preq">${reqs.slice(0, 30).map((r) => `<li class="${fresh.has(r.id) ? 'new' : ''}"><b>${esc(r.buyer_name)}</b> · ${contactHtml(r.contact)}<small>${esc(shortDate(Date.parse(r.created_at) || Date.now()))} · ${esc(t('pt.reqItem', { title: r.item_title }))}</small>${r.comment ? `<q>${esc(r.comment)}</q>` : ''}</li>`).join('')}</ul>` : `<p class="muted">${esc(t('pt.reqNone'))}</p>`}
+    <div class="row end"><a class="btn" href="${esc(portalLink({ tab: 'requests' }))}" ${ext()}>${esc(t('pt.cabinet'))}</a><button value="ok" class="primary">${esc(t('close'))}</button></div>`);
+  render();
+}
+function portalSettingsCard() {
+  const d = portal.data;
+  const links = `<p class="day-links"><a href="${esc(SITE_URL)}" ${ext()}>${esc(t('pt.asBuyer'))}</a><a href="${NAVIGATOR_URL}" ${ext()}>${esc(t('pt.nav'))}</a></p>`;
+  if (!portalKey())
+    return `<section class="card" id="portal">
+      <h3>🏷 ${esc(t('pt.title'))}</h3>
+      <p class="muted">${esc(t('pt.about'))}</p>
+      <label>${esc(t('pt.keyLabel'))}<input id="pkey" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${esc(t('pt.keyPh'))}"></label>
+      <div class="row"><button class="primary" data-act="portal-connect">${esc(t('pt.connect'))}</button></div>
+      <p class="muted small">${esc(t('pt.noKeyHelp'))}</p><p class="small">🎁 ${esc(t('terms.offer'))}</p>${links}
+    </section>`;
+  const state = d?.sofer ? `<p class="big">✅ ${esc(t('pt.connected', { name: d.sofer.name }))}</p><p class="muted">${esc(t('pt.items', { n: d.items.length }))}</p>`
+    : portal.err ? `<p class="big warn-t">${esc(t(portal.err === 'key' ? 'pt.errKey' : 'pt.errNet'))}</p>` : `<p class="muted">${esc(t('pt.checking'))}</p>`;
+  return `<section class="card" id="portal">
+    <h3>🏷 ${esc(t('pt.title'))}</h3>
+    ${state}
+    ${d?.sofer?.page ? `<p class="muted small">${esc(t('pt.myPage'))}</p><p class="plink"><a href="${esc(d.sofer.page)}" ${ext()}>${esc(d.sofer.page)}</a> <button class="small" data-copy="${esc(d.sofer.page)}">${esc(t('pt.copy'))}</button></p>` : ''}
+    <div class="row">
+      ${d?.sofer ? `<a class="btn primary" href="${esc(portalLink())}" ${ext()}>${esc(t('pt.cabinet'))}</a><button data-act="portal-req">${esc(t('pt.requests'))}${d.requests.length ? ` (${d.requests.length})` : ''}</button>` : ''}
+      <button class="ghost" data-act="portal-disconnect">${esc(t('pt.disconnect'))}</button>
+    </div>${links}
+  </section>`;
+}
+async function portalConnect() {
+  const key = keyFrom($('#pkey')?.value);
+  if (!key) return $('#pkey')?.focus();
+  setPortalKey(key);
+  portal.data = null;
+  portal.err = '';
+  render();
+  await loadPortal(true);
+  render();
+}
+function portalDisconnect() {
+  setPortalKey('');
+  portal.data = null;
+  portal.err = '';
+  render();
+}
+function portalWorkCard(w) {
+  if (!portalKey())
+    return `<section class="card"><h3>🏷 ${esc(t('pt.title'))}</h3><p class="muted">${esc(t('pt.workNo'))}</p><div class="row"><button data-sec="portal">${esc(t('pt.workSetup'))}</button></div></section>`;
+  const p = w.portal;
+  return `<section class="card"><h3>🏷 ${esc(t('pt.title'))}</h3>
+    ${p?.id ? `<p>✅ ${esc(t('pt.published', { date: shortDate(p.at), status: t(`pt.st.${statusOf(w)}`) }))}</p>
+      <div class="row"><a class="btn primary" href="${esc(portalLink({ item: p.id }))}" ${ext()}>${esc(t('pt.view'))}</a><button data-act="portal-publish">${esc(t('pt.update'))}</button><button class="ghost" data-act="portal-remove">${esc(t('pt.remove'))}</button></div>`
+      : `<p class="muted">${esc(t('pt.statusNow', { status: t(`pt.st.${statusOf(w)}`) }))}</p><div class="row"><button class="primary" data-act="portal-publish">${esc(t('pt.publish'))}</button></div>`}
+  </section>`;
+}
+const portalWhy = (e) => (e.code === 'key' ? t('pt.errKey') : e.code === 'net' ? t('pt.errNet') : e.message);
+async function portalPublish() {
+  const w = S.works.find((x) => x.id === workPage);
+  if (!w) return;
+  const p = w.portal ?? {};
+  const photos = await listPhotos(w.id).catch(() => []);
+  const def = { title: `${kindName(w.kind)}${w.size ? ` ${sizeLabel(w)}` : ''}${w.title ? ` — ${w.title}` : ''}`, type: kindName(w.kind), price: '', klaf: w.klaf, dio: w.ink, summary: w.magiah ? t('pt.checkedBy', { name: w.magiah }) : '' };
+  const v = (k) => esc(p[k] ?? def[k] ?? '');
+  const r = await dialog(`<h3>🏷 ${esc(t('pt.pubTitle'))}</h3>
+    <label>${esc(t('pt.fTitle'))}<input name="title" required maxlength="120" value="${v('title')}"></label>
+    <label>${esc(t('pt.fType'))}<input name="type" required maxlength="80" value="${v('type')}"></label>
+    <label>${esc(t('pt.fPrice'))}<input name="price" maxlength="80" placeholder="${esc(t('pt.pricePh'))}" value="${v('price')}"></label>
+    <div class="grid2"><label>${esc(t('w.klaf'))}<input name="klaf" maxlength="80" value="${v('klaf')}"></label><label>${esc(t('w.ink'))}<input name="dio" maxlength="80" value="${v('dio')}"></label></div>
+    <label>${esc(t('pt.fSummary'))}<input name="summary" maxlength="500" placeholder="${esc(t('pt.summaryPh'))}" value="${v('summary')}"></label>
+    ${photos.length ? `<label class="sw"><input type="checkbox" name="photo" checked> ${esc(t('pt.fPhoto'))}</label>` : ''}
+    <p class="muted small">${esc(t('pt.statusNow', { status: t(`pt.st.${statusOf(w)}`) }))}</p>
+    <p class="muted small">${esc(t('pt.privacy'))}</p>
+    ${btns(t(p.id ? 'pt.update' : 'pt.publish'))}`);
+  if (r.v !== 'ok') return;
+  const f = r.form;
+  const np = { ...p, title: f.title.value.trim(), type: f.type.value.trim(), price: f.price.value.trim(), klaf: f.klaf.value.trim(), dio: f.dio.value.trim(), summary: f.summary.value.trim() };
+  const item = itemFromWork(w, np);
+  toast(t('pt.sending'));
+  try {
+    if (f.photo?.checked) {
+      const best = photos.find((x) => x.cat === 'done') ?? photos[photos.length - 1];
+      const url = await photoDataUrl(best.blob).catch(() => '');
+      if (url) item.photo_data = url;
+    }
+    const saved = await portalSave(item);
+    w.portal = { ...np, id: saved.id, at: Date.now() };
+    if (!p.id) logEvent(w, 'portal');
+    w.updated = Date.now();
+    commit();
+    render();
+    toast(t('pt.done'));
+    loadPortal(true);
+  } catch (e) {
+    toast(t('pt.fail', { why: portalWhy(e) }));
+  }
+}
+async function portalRemove() {
+  const w = S.works.find((x) => x.id === workPage);
+  if (!w?.portal?.id) return;
+  const c = await dialog(`<h3>${esc(t('pt.removeQ', { what: w.portal.title }))}</h3>${btns(t('pt.remove'))}`);
+  if (c.v !== 'ok') return;
+  try {
+    await portalDelete(w.portal.id).catch((e) => { if (!/нет|404/.test(e.message)) throw e; }); // уже снято на портале — тоже годится
+    w.portal = { ...w.portal, id: '' };
+    logEvent(w, 'unportal');
+    commit();
+    render();
+    toast(t('pt.removed'));
+    loadPortal(true);
+  } catch (e) {
+    toast(t('pt.fail', { why: portalWhy(e) }));
+  }
+}
+/** этап работы изменился — статус опубликованной карточки меняется вместе с ним */
+function portalSync(w) {
+  if (!w.portal?.id || !portalKey()) return;
+  portalSave(itemFromWork(w)).then(() => { toast(t('pt.synced')); loadPortal(true); }).catch((e) => toast(t('pt.fail', { why: portalWhy(e) })));
+}
+
 function unwritten() {
   const w = S.works.find((x) => x.id === workPage);
   if (!w?.writtenAt) return;
@@ -790,7 +952,7 @@ function viewWorks() {
   }
   const filters = [['active', t('w.notSold')], ...STAGES.map((s) => [s.id, t(`stage.${s.id}`)]), ['all', t('w.all')]];
   const seg = `<div class="seg">${[['list', t('w.modeList')], ['cal', t('w.modeCal')]].map(([id, name]) => `<button class="${workMode === id ? 'on' : ''}" data-wmode="${id}">${esc(name)}</button>`).join('')}</div>`;
-  const tools = `<div class="row"><button data-act="scan">${esc(t('qr.scan'))}</button><button class="ghost" data-act="qr-sheet">${esc(t('qr.sheet'))}</button><button data-act="chk-open">${esc(t('fc.open'))}</button></div>`;
+  const tools = `<div class="row"><button data-act="scan">${esc(t('qr.scan'))}</button><button class="ghost" data-act="qr-sheet">${esc(t('qr.sheet'))}</button><button data-act="chk-open">${esc(t('fc.open'))}</button><a class="btn" href="${esc(portalLink())}" ${ext()}>🏷 ${esc(t('pt.open'))}</a></div>`;
   if (workMode === 'cal') return seg + tools + viewCalendar();
   return seg + tools + `
     <input type="search" id="wsearch" class="search" placeholder="${esc(t('w.search'))}" value="${esc(workQuery)}" autocomplete="off">
@@ -1160,6 +1322,7 @@ function viewWorkPage(id) {
       <div class="row"><button data-qr="${w.id}">${esc(t('qr.btn'))}</button>${w.price ? `<button data-act="toggle-paid">${esc(t(w.paid ? 'w.markUnpaid' : 'w.markPaid'))}</button>` : ''}<button class="ghost" data-edit="${w.id}">${esc(t('w.edit'))}</button></div>
       ${(w.stages.given || w.stages.sold) && ['mezuzah', 'tefillin'].includes(w.kind) ? `<div class="row"><button data-act="rechecked">✓ ${esc(t('rc.done'))}</button><button data-act="rc-msg">💬 ${esc(t('rc.msg'))}</button></div>` : ''}
     </section>
+    ${portalWorkCard(w)}
     <section class="card">
       <h3>${esc(t('w.history'))}</h3>
       ${hist.length ? `<ul class="hist">${hist.map((h) => `<li><small>${esc(shortDate(h.at))}</small> ${esc(histText(h))}</li>`).join('')}</ul>` : `<p class="muted">—</p>`}
@@ -1320,6 +1483,7 @@ async function advance(id) {
   commit(!!w.due);
   toast(`${t(`stage.${st.id}`)}: ${workLabel(w)}`);
   render();
+  portalSync(w);
 }
 const dateInput = (ts) => (ts ? todayISO(new Date(ts)) : '');
 async function editWork(id) {
@@ -1698,10 +1862,11 @@ function viewAbout() {
   return `
     <button class="ghost back" data-act="page-back">${dir() === 'rtl' ? '→' : '←'} ${esc(t('set.title'))}</button>
     <section class="card about-h"><img src="icons/icon-192.png" alt="" width="72" height="72" onerror="this.remove()"><div><h2>${esc(t('app.title'))}</h2><p class="muted">${esc(t('about.version', { v: VERSION, r: RELEASE || '—' }))}</p></div></section>
-    <section class="card"><p>${esc(a.what)}</p><p>${esc(t('fc.about'))}</p></section>
+    <section class="card"><p>${esc(a.what)}</p><p>${esc(t('fc.about'))}</p><p><b>🎁 ${esc(t('terms.offer'))}</b></p></section>
     <section class="card" id="upd"><h3>🔄 ${esc(t('about.updates'))}</h3><p class="muted" id="upd-msg">${esc(t(native ? 'about.updNative' : 'about.updWeb'))}</p>
       <div class="row"><button class="primary" data-act="update">${esc(t('about.check'))}</button></div></section>
     <section class="card"><h3>📚 ${esc(t('about.sources'))}</h3><ul>${[...a.sources, t('fc.aboutLibs')].map((x) => `<li>${esc(x)}</li>`).join('')}</ul></section>
+    <section class="card" id="terms"><h3>📜 ${esc(t('terms.title'))}</h3><p><b>${esc(t('terms.offer'))}</b></p><ul>${t('terms.items').split('|').map((x) => `<li>${esc(x)}</li>`).join('')}</ul></section>
     <section class="card"><h3>🔒 ${esc(t('about.privacy'))}</h3><p>${esc(a.privacy)}</p></section>
     <section class="card warn"><p>${esc(a.disclaimer)}</p></section>
     <p class="credit"><a href="https://github.com/${REPO}" target="_blank" rel="noopener">github.com/${REPO}</a> · <a href="https://teacherrg.github.io/Helper-soifer/" target="_blank" rel="noopener">teacherrg.github.io/Helper-soifer</a></p>`;
@@ -1894,6 +2059,7 @@ function viewSettings() {
       <label>${esc(t('set.microEvery'))}<select name="microEvery">${[20, 30, 40].map((n) => `<option value="${n}" ${Number(s.microEvery) === n ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
       <p class="muted">${esc(t('set.microNote'))}</p>
     </section>`,
+    portal: portalSettingsCard(),
     study: `<section class="card">
       <h3>${esc(t('set.study'))}</h3>
       <label class="sw"><input type="checkbox" name="studyOn" ${s.studyOn ? 'checked' : ''}> ${esc(t('set.studyOn'))}</label>
@@ -1976,6 +2142,7 @@ const SECTIONS = [
   { id: 'calendar', icon: '🕯', cards: ['calendar'] },
   { id: 'health', icon: '💪', cards: ['program'] },
   { id: 'works', icon: '✍️', cards: ['due', 'checklist'] },
+  { id: 'portal', icon: '🏷', cards: ['portal'] },
   { id: 'study', icon: '📖', cards: ['study'] },
   { id: 'data', icon: '💾', cards: ['archive', 'backup'] },
 ];
@@ -1990,6 +2157,7 @@ function secSummary(id) {
       return t('sec.healthSum', { n: programView(S.program).filter((x) => x.on).length, size: t(`prog.${S.program?.size ?? 'normal'}`).split(' — ')[0] });
     }
     case 'works': return `${t('set.due')}: ${on(s.dueOn !== false)} · ${t('sec.recheck')}: ${on(s.recheckOn !== false)} · ${t('chk.title')}: ${on(s.checkOn !== false)}`;
+    case 'portal': return portal.data?.sofer ? t('pt.sumOn', { name: portal.data.sofer.name, n: portal.data.items.length }) : t('pt.sumOff');
     case 'study': return s.studyOn ? t('sec.studySum', { time: s.studyTime }) : t('sec.off');
     case 'data': return S.lastArchive ? t('set.archiveLast', { date: shortDate(S.lastArchive) }) : t('set.archiveNever');
   }
@@ -2049,6 +2217,7 @@ document.addEventListener('click', async (e) => {
   }
   if (d.photoOpen) return viewPhoto(d.photoOpen);
   if (d.sess) return startWriting(d.sess);
+  if (d.copy) return navigator.clipboard?.writeText(d.copy).then(() => toast(t('pt.copied'))).catch(() => {});
   if (d.chklearn) return chkLearn([Number(d.chklearn)]);
   if (d.filter) {
     workFilter = d.filter;
@@ -2162,6 +2331,11 @@ document.addEventListener('click', async (e) => {
   }
   const day = (S.days[iso] ??= {});
   switch (d.act) {
+    case 'portal-req': return portalRequests();
+    case 'portal-connect': return portalConnect();
+    case 'portal-disconnect': return portalDisconnect();
+    case 'portal-publish': return portalPublish();
+    case 'portal-remove': return portalRemove();
     case 'sess-pause': return sessPause();
     case 'sess-resume': return sessResume();
     case 'sess-note': return sessNote();
@@ -2389,6 +2563,7 @@ async function start() {
     save(S);
   }
   settleNow();
+  loadPortal();
   await refreshPhotos();
   applyLang();
   listen(
@@ -2408,6 +2583,7 @@ async function start() {
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState !== 'visible') return;
     settleNow();
+    loadPortal();
     commit(true);
     // экран проверки не перерисовываем: приложение возвращается из камеры, и выбранный снимок потерялся бы
     if (!(checkOpen && tab === 'works')) render();

@@ -1,239 +1,614 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="ru" dir="ltr">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <!-- Адрес общего портала (Cloudflare Worker). Пусто — данные берутся у программы софера, открывшей эту страницу. -->
   <meta name="portal-api" content="" />
-  <title>Портал изделий — Паспорта • מגיה • Продажа</title>
-  <!-- Tailwind CSS: стили собраны заранее и вшиты в страницу, чтобы портал работал и без интернета -->
-  <style>*,:after,:before{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgba(59,130,246,.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }::backdrop{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgba(59,130,246,.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }/*! tailwindcss v3.4.19 | MIT License | https://tailwindcss.com*/*,:after,:before{box-sizing:border-box;border:0 solid #e5e7eb}:after,:before{--tw-content:""}:host,html{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;-o-tab-size:4;tab-size:4;font-family:ui-sans-serif,system-ui,sans-serif,Apple Color Emoji,Segoe UI Emoji,Segoe UI Symbol,Noto Color Emoji;font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,pre,samp{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,Liberation Mono,Courier New,monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}:-moz-focusring{outline:auto}:-moz-ui-invalid{box-shadow:none}progress{vertical-align:baseline}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dd,dl,figure,h1,h2,h3,h4,h5,h6,hr,p,pre{margin:0}fieldset{margin:0}fieldset,legend{padding:0}menu,ol,ul{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::-moz-placeholder,textarea::-moz-placeholder{opacity:1;color:#9ca3af}input::placeholder,textarea::placeholder{opacity:1;color:#9ca3af}[role=button],button{cursor:pointer}:disabled{cursor:default}audio,canvas,embed,iframe,img,object,svg,video{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]:where(:not([hidden=until-found])){display:none}.fixed{position:fixed}.sticky{position:sticky}.inset-0{inset:0}.inset-x-0{left:0;right:0}.bottom-0{bottom:0}.bottom-20{bottom:5rem}.right-6{right:1.5rem}.top-0{top:0}.z-40{z-index:40}.z-50{z-index:50}.mx-auto{margin-left:auto;margin-right:auto}.my-2{margin-top:.5rem;margin-bottom:.5rem}.mb-1{margin-bottom:.25rem}.mb-2{margin-bottom:.5rem}.mb-3{margin-bottom:.75rem}.mb-4{margin-bottom:1rem}.mt-0\.5{margin-top:.125rem}.mt-1{margin-top:.25rem}.mt-2{margin-top:.5rem}.mt-4{margin-top:1rem}.mt-5{margin-top:1.25rem}.block{display:block}.flex{display:flex}.grid{display:grid}.hidden{display:none}.h-36{height:9rem}.h-9{height:2.25rem}.max-h-72{max-height:18rem}.max-h-96{max-height:24rem}.max-h-\[90vh\]{max-height:90vh}.min-h-screen{min-height:100vh}.w-9{width:2.25rem}.w-auto{width:auto}.w-full{width:100%}.min-w-0{min-width:0}.max-w-7xl{max-width:80rem}.max-w-lg{max-width:32rem}.max-w-md{max-width:28rem}.flex-1{flex:1 1 0%}.cursor-pointer{cursor:pointer}.grid-cols-1{grid-template-columns:repeat(1,minmax(0,1fr))}.flex-col{flex-direction:column}.flex-wrap{flex-wrap:wrap}.items-start{align-items:flex-start}.items-center{align-items:center}.justify-center{justify-content:center}.justify-between{justify-content:space-between}.gap-1{gap:.25rem}.gap-2{gap:.5rem}.gap-2\.5{gap:.625rem}.gap-3{gap:.75rem}.gap-4{gap:1rem}.gap-5{gap:1.25rem}.space-y-1>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.25rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.25rem*var(--tw-space-y-reverse))}.space-y-1\.5>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.375rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.375rem*var(--tw-space-y-reverse))}.space-y-2>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.5rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.5rem*var(--tw-space-y-reverse))}.space-y-2\.5>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.625rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.625rem*var(--tw-space-y-reverse))}.space-y-3>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.75rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.75rem*var(--tw-space-y-reverse))}.space-y-4>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1rem*var(--tw-space-y-reverse))}.space-y-5>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1.25rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1.25rem*var(--tw-space-y-reverse))}.overflow-x-auto{overflow-x:auto}.overflow-y-auto{overflow-y:auto}.whitespace-nowrap{white-space:nowrap}.whitespace-pre-wrap{white-space:pre-wrap}.break-words{overflow-wrap:break-word}.rounded-2xl{border-radius:1rem}.rounded-full{border-radius:9999px}.rounded-lg{border-radius:.5rem}.rounded-xl{border-radius:.75rem}.border{border-width:1px}.border-b{border-bottom-width:1px}.border-t{border-top-width:1px}.border-stone-200{--tw-border-opacity:1;border-color:rgb(231 229 228/var(--tw-border-opacity,1))}.border-stone-300{--tw-border-opacity:1;border-color:rgb(214 211 209/var(--tw-border-opacity,1))}.bg-amber-100{--tw-bg-opacity:1;background-color:rgb(254 243 199/var(--tw-bg-opacity,1))}.bg-amber-700{--tw-bg-opacity:1;background-color:rgb(180 83 9/var(--tw-bg-opacity,1))}.bg-emerald-100{--tw-bg-opacity:1;background-color:rgb(209 250 229/var(--tw-bg-opacity,1))}.bg-slate-200{--tw-bg-opacity:1;background-color:rgb(226 232 240/var(--tw-bg-opacity,1))}.bg-slate-900{--tw-bg-opacity:1;background-color:rgb(15 23 42/var(--tw-bg-opacity,1))}.bg-slate-900\/50{background-color:rgba(15,23,42,.5)}.bg-stone-100{--tw-bg-opacity:1;background-color:rgb(245 245 244/var(--tw-bg-opacity,1))}.bg-stone-50{--tw-bg-opacity:1;background-color:rgb(250 250 249/var(--tw-bg-opacity,1))}.bg-white{--tw-bg-opacity:1;background-color:rgb(255 255 255/var(--tw-bg-opacity,1))}.bg-white\/90{background-color:hsla(0,0%,100%,.9)}.bg-white\/95{background-color:hsla(0,0%,100%,.95)}.object-contain{-o-object-fit:contain;object-fit:contain}.object-cover{-o-object-fit:cover;object-fit:cover}.p-3{padding:.75rem}.p-4{padding:1rem}.p-5{padding:1.25rem}.p-6{padding:1.5rem}.px-1{padding-left:.25rem;padding-right:.25rem}.px-2{padding-left:.5rem;padding-right:.5rem}.px-3{padding-left:.75rem;padding-right:.75rem}.px-3\.5{padding-left:.875rem;padding-right:.875rem}.px-4{padding-left:1rem;padding-right:1rem}.py-0\.5{padding-top:.125rem;padding-bottom:.125rem}.py-1{padding-top:.25rem;padding-bottom:.25rem}.py-1\.5{padding-top:.375rem;padding-bottom:.375rem}.py-2{padding-top:.5rem;padding-bottom:.5rem}.py-2\.5{padding-top:.625rem;padding-bottom:.625rem}.py-3{padding-top:.75rem;padding-bottom:.75rem}.py-5{padding-top:1.25rem;padding-bottom:1.25rem}.pb-24{padding-bottom:6rem}.pb-4{padding-bottom:1rem}.pt-2{padding-top:.5rem}.pt-3{padding-top:.75rem}.pt-4{padding-top:1rem}.text-left{text-align:left}.font-sans{font-family:ui-sans-serif,system-ui,sans-serif,Apple Color Emoji,Segoe UI Emoji,Segoe UI Symbol,Noto Color Emoji}.text-\[11px\]{font-size:11px}.text-base{font-size:1rem;line-height:1.5rem}.text-lg{font-size:1.125rem;line-height:1.75rem}.text-sm{font-size:.875rem;line-height:1.25rem}.text-xl{font-size:1.25rem;line-height:1.75rem}.text-xs{font-size:.75rem;line-height:1rem}.font-bold{font-weight:700}.font-medium{font-weight:500}.font-semibold{font-weight:600}.uppercase{text-transform:uppercase}.leading-none{line-height:1}.leading-tight{line-height:1.25}.tracking-wider{letter-spacing:.05em}.text-amber-700{--tw-text-opacity:1;color:rgb(180 83 9/var(--tw-text-opacity,1))}.text-amber-800{--tw-text-opacity:1;color:rgb(146 64 14/var(--tw-text-opacity,1))}.text-emerald-800{--tw-text-opacity:1;color:rgb(6 95 70/var(--tw-text-opacity,1))}.text-slate-400{--tw-text-opacity:1;color:rgb(148 163 184/var(--tw-text-opacity,1))}.text-slate-500{--tw-text-opacity:1;color:rgb(100 116 139/var(--tw-text-opacity,1))}.text-slate-600{--tw-text-opacity:1;color:rgb(71 85 105/var(--tw-text-opacity,1))}.text-slate-700{--tw-text-opacity:1;color:rgb(51 65 85/var(--tw-text-opacity,1))}.text-slate-900{--tw-text-opacity:1;color:rgb(15 23 42/var(--tw-text-opacity,1))}.text-white{--tw-text-opacity:1;color:rgb(255 255 255/var(--tw-text-opacity,1))}.antialiased{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}.accent-amber-700{accent-color:#b45309}.shadow-lg{--tw-shadow:0 10px 15px -3px rgba(0,0,0,.1),0 4px 6px -4px rgba(0,0,0,.1);--tw-shadow-colored:0 10px 15px -3px var(--tw-shadow-color),0 4px 6px -4px var(--tw-shadow-color)}.shadow-lg,.shadow-sm{box-shadow:var(--tw-ring-offset-shadow,0 0 #0000),var(--tw-ring-shadow,0 0 #0000),var(--tw-shadow)}.shadow-sm{--tw-shadow:0 1px 2px 0 rgba(0,0,0,.05);--tw-shadow-colored:0 1px 2px 0 var(--tw-shadow-color)}.shadow-xl{--tw-shadow:0 20px 25px -5px rgba(0,0,0,.1),0 8px 10px -6px rgba(0,0,0,.1);--tw-shadow-colored:0 20px 25px -5px var(--tw-shadow-color),0 8px 10px -6px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow,0 0 #0000),var(--tw-ring-shadow,0 0 #0000),var(--tw-shadow)}.blur{--tw-blur:blur(8px)}.blur,.filter{filter:var(--tw-blur) var(--tw-brightness) var(--tw-contrast) var(--tw-grayscale) var(--tw-hue-rotate) var(--tw-invert) var(--tw-saturate) var(--tw-sepia) var(--tw-drop-shadow)}.backdrop-blur{--tw-backdrop-blur:blur(8px)}.backdrop-blur,.backdrop-blur-sm{-webkit-backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia)}.backdrop-blur-sm{--tw-backdrop-blur:blur(4px)}.backdrop-filter{-webkit-backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia)}.transition{transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,-webkit-backdrop-filter;transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,backdrop-filter;transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,backdrop-filter,-webkit-backdrop-filter;transition-timing-function:cubic-bezier(.4,0,.2,1);transition-duration:.15s}.transition-all{transition-property:all;transition-timing-function:cubic-bezier(.4,0,.2,1);transition-duration:.15s}.duration-300{transition-duration:.3s}.file\:mr-3::file-selector-button{margin-right:.75rem}.file\:rounded-lg::file-selector-button{border-radius:.5rem}.file\:border-0::file-selector-button{border-width:0}.file\:bg-stone-200::file-selector-button{--tw-bg-opacity:1;background-color:rgb(231 229 228/var(--tw-bg-opacity,1))}.file\:px-3::file-selector-button{padding-left:.75rem;padding-right:.75rem}.file\:py-2::file-selector-button{padding-top:.5rem;padding-bottom:.5rem}.file\:text-xs::file-selector-button{font-size:.75rem;line-height:1rem}.file\:font-medium::file-selector-button{font-weight:500}.file\:text-slate-800::file-selector-button{--tw-text-opacity:1;color:rgb(30 41 59/var(--tw-text-opacity,1))}.hover\:bg-amber-800:hover{--tw-bg-opacity:1;background-color:rgb(146 64 14/var(--tw-bg-opacity,1))}.hover\:bg-slate-800:hover{--tw-bg-opacity:1;background-color:rgb(30 41 59/var(--tw-bg-opacity,1))}.hover\:bg-stone-100:hover{--tw-bg-opacity:1;background-color:rgb(245 245 244/var(--tw-bg-opacity,1))}.hover\:bg-stone-50:hover{--tw-bg-opacity:1;background-color:rgb(250 250 249/var(--tw-bg-opacity,1))}.hover\:text-slate-600:hover{--tw-text-opacity:1;color:rgb(71 85 105/var(--tw-text-opacity,1))}.hover\:file\:bg-stone-300::file-selector-button:hover{--tw-bg-opacity:1;background-color:rgb(214 211 209/var(--tw-bg-opacity,1))}@media (min-width:640px){.sm\:col-span-2{grid-column:span 2/span 2}.sm\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}}@media (min-width:768px){.md\:bottom-6{bottom:1.5rem}.md\:col-span-2{grid-column:span 2/span 2}.md\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}}@media (min-width:1024px){.lg\:col-span-3{grid-column:span 3/span 3}.lg\:col-span-9{grid-column:span 9/span 9}.lg\:block{display:block}.lg\:hidden{display:none}.lg\:grid-cols-12{grid-template-columns:repeat(12,minmax(0,1fr))}.lg\:pb-10{padding-bottom:2.5rem}}@media (prefers-color-scheme:dark){.dark\:border-slate-700{--tw-border-opacity:1;border-color:rgb(51 65 85/var(--tw-border-opacity,1))}.dark\:border-slate-800{--tw-border-opacity:1;border-color:rgb(30 41 59/var(--tw-border-opacity,1))}.dark\:bg-slate-800{--tw-bg-opacity:1;background-color:rgb(30 41 59/var(--tw-bg-opacity,1))}.dark\:bg-slate-900{--tw-bg-opacity:1;background-color:rgb(15 23 42/var(--tw-bg-opacity,1))}.dark\:bg-slate-900\/90{background-color:rgba(15,23,42,.9)}.dark\:bg-slate-900\/95{background-color:rgba(15,23,42,.95)}.dark\:text-slate-300{--tw-text-opacity:1;color:rgb(203 213 225/var(--tw-text-opacity,1))}.dark\:file\:bg-slate-700::file-selector-button{--tw-bg-opacity:1;background-color:rgb(51 65 85/var(--tw-bg-opacity,1))}.dark\:file\:text-slate-100::file-selector-button{--tw-text-opacity:1;color:rgb(241 245 249/var(--tw-text-opacity,1))}.dark\:hover\:bg-slate-800:hover{--tw-bg-opacity:1;background-color:rgb(30 41 59/var(--tw-bg-opacity,1))}.dark\:hover\:bg-slate-800\/60:hover{background-color:rgba(30,41,59,.6)}}</style>
+  <meta name="theme-color" content="#3B2A1A" />
+  <title>Портал изделий СТаМ — мезузы, тфилин, свитки с паспортом</title>
+  <!-- Стили вшиты в страницу: портал работает и без интернета. Оформление — как у «Дня софера»: PORTAL_DESIGN.md -->
   <style>
-    html { scroll-behavior: smooth; }
-    .tab-active {
-      background-color: #1e293b;
-      color: #f8fafc;
-    }
-    .glass-card {
-      background: rgba(255, 255, 255, 0.94);
-      backdrop-filter: blur(8px);
+    :root {
+      --bg: #F4EEE4; --card: #FFFDF8; --ink: #2B2118; --muted: #7A6A5A; --line: #E4D8C6; --head: #3B2A1A; --head-ink: #FBF3E4;
+      --accent: #B4530F; --accent-ink: #fff; --soft: #F8F1E5; --ok: #2E7D5B; --ok-bg: #E2F1E8; --wait: #9A6A00; --wait-bg: #FBEFCB;
+      --sold: #6B6258; --sold-bg: #E9E2D8; --shadow: 0 1px 2px rgba(59,42,26,.06), 0 6px 18px rgba(59,42,26,.06);
+      --he: 'Frank Ruhl Libre', 'SBL Hebrew', 'Ezra SIL', 'Times New Roman', serif; --on: #3B2A1A; --on-ink: #FBF3E4;
     }
     @media (prefers-color-scheme: dark) {
-      body { background-color: #0f172a; color: #f1f5f9; }
-      .glass-card { background: rgba(30, 41, 59, 0.94); border-color: #334155; }
-      .muted-text { color: #94a3b8; }
-      .surface-alt { background-color: #1e293b; border-color: #334155; }
+      :root { --bg: #17120D; --card: #221B14; --ink: #F1E8DA; --muted: #A9998A; --line: #3A2F24; --head: #120D09; --accent: #E07A2F; --accent-ink: #1B1209;
+        --soft: #2A2119; --ok: #9BE3A5; --ok-bg: #1F3A22; --wait: #F0CF7A; --wait-bg: #3D2A12; --sold: #B9AC9C; --sold-bg: #33291F; --shadow: 0 1px 2px rgba(0,0,0,.4); --on: #E07A2F; --on-ink: #1B1209; }
     }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+    body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.45 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; min-height: 100vh; }
+    [hidden], .hidden { display: none !important; }
+    a { color: var(--accent); }
+    h1, h2, h3, p { margin: 0; }
+    code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .9em; background: var(--soft); border-radius: 6px; padding: 1px 5px; overflow-wrap: anywhere; }
+    .he { font-family: var(--he); }
+    .wrap { max-width: 1080px; margin: 0 auto; padding: 0 16px; }
+    .muted { color: var(--muted); }
+    .small { font-size: 13px; }
+
+    /* шапка и переходы между страницами софера */
+    header.top { background: var(--head); color: var(--head-ink); position: sticky; top: 0; z-index: 30; }
+    header.top .wrap { display: flex; align-items: center; gap: 12px; padding-top: 10px; padding-bottom: 10px; }
+    .logo { width: 40px; height: 40px; border-radius: 12px; background: var(--accent); color: #fff; display: grid; place-items: center; font: 700 24px/1 var(--he); flex: none; }
+    .brand { min-width: 0; flex: 1; text-decoration: none; color: inherit; }
+    .brand b { display: block; font-size: 17px; line-height: 1.2; }
+    .brand small { color: #D9C9B2; font-size: 12px; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sites { background: var(--card); border-bottom: 1px solid var(--line); }
+    .sites .wrap { display: flex; gap: 6px; padding-top: 6px; padding-bottom: 6px; overflow-x: auto; }
+    .sites a { white-space: nowrap; text-decoration: none; color: var(--muted); font-size: 14px; font-weight: 600; padding: 7px 12px; border-radius: 999px; }
+    .sites a.on { background: var(--soft); color: var(--ink); }
+    .sites a:hover { color: var(--accent); }
+    .langs { margin-inline-start: auto; display: flex; gap: 2px; flex: none; }
+    .langs button { min-height: 36px; min-width: 36px; padding: 2px 8px; border-radius: 999px; font-size: 13px; border-color: transparent; background: none; color: #D9C9B2; }
+    .langs button.on { background: var(--accent); color: #fff; }
+    @media (max-width: 480px) { .brand small { display: none; } }
+    /* в иврите подсказка на иврите рядом с ивритским словом не нужна */
+    html[lang=he] label small.he, html[lang=he] dt .he, html[lang=he] .magia b .he { display: none; }
+    html[dir=rtl] .hero::after { inset-inline-end: auto; inset-inline-start: -6px; }
+
+    button, .btn { font: inherit; font-weight: 600; min-height: 44px; padding: 8px 16px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--ink); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; text-decoration: none; }
+    button:hover, .btn:hover { border-color: var(--accent); }
+    button.primary, .btn.primary { background: var(--accent); border-color: transparent; color: var(--accent-ink); }
+    button.ghost { background: transparent; }
+    button.small, .btn.small { min-height: 36px; padding: 4px 12px; font-size: 14px; }
+    button.danger { color: #B3261E; }
+    header.top button { background: transparent; color: var(--head-ink); border-color: #6B5540; }
+    :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 18px; box-shadow: var(--shadow); }
+    main { padding: 18px 0 110px; display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
+    main > *, .bar > * { min-width: 0; }
+    .note { background: var(--wait-bg); color: var(--ink); border-radius: 12px; padding: 10px 14px; font-size: 14px; }
+
+    /* витрина для покупателя */
+    .hero { padding: 26px 22px; background: linear-gradient(135deg, var(--card), var(--soft)); position: relative; overflow: hidden; }
+    .hero::after { content: 'סת״ם'; position: absolute; inset-inline-end: -6px; bottom: -34px; font: 700 120px/1 var(--he); color: var(--accent); opacity: .08; pointer-events: none; }
+    .hero h1 { font-size: clamp(24px, 5vw, 34px); line-height: 1.15; max-width: 18em; }
+    .hero p { margin-top: 8px; color: var(--muted); max-width: 40em; }
+    .steps { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; padding: 0; list-style: none; }
+    .steps li { background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px 6px 6px; font-size: 14px; display: flex; align-items: center; gap: 8px; }
+    .steps i { font-style: normal; width: 26px; height: 26px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); display: grid; place-items: center; font-weight: 700; font-size: 13px; }
+
+    /* кабинет софера */
+    .dash h1 { font-size: 22px; }
+    .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 14px; }
+    .tile { background: var(--soft); border-radius: 14px; padding: 10px 6px; text-align: center; border: 0; min-height: 0; flex-direction: column; gap: 0; }
+    .tile b { font-size: 26px; line-height: 1.1; }
+    .tile span { font-size: 12px; color: var(--muted); font-weight: 500; }
+    .tile.hot b { color: var(--accent); }
+    .mypage { margin-top: 14px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .mypage code { flex: 1 1 220px; padding: 9px 12px; border-radius: 10px; }
+    .tabs { display: flex; gap: 6px; overflow-x: auto; }
+    .tabs button { border-radius: 999px; white-space: nowrap; min-height: 40px; }
+    .tabs button.on { background: var(--on); color: var(--on-ink); border-color: var(--on); }
+    .badge-n { background: var(--accent); color: var(--accent-ink); border-radius: 999px; font-size: 12px; padding: 1px 8px; }
+
+    /* каталог */
+    .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .bar h2 { font-size: 20px; flex: 1 1 100%; }
+    input, select, textarea { font: inherit; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; min-height: 44px; width: 100%; }
+    textarea { min-height: 88px; resize: vertical; }
+    .bar input[type=search] { flex: 1 1 200px; width: auto; }
+    .bar select { width: auto; flex: 0 1 auto; }
+    .chips { display: flex; gap: 6px; overflow-x: auto; flex: 1 1 100%; padding-bottom: 2px; }
+    .chips button { border-radius: 999px; min-height: 38px; padding: 4px 14px; font-size: 14px; white-space: nowrap; font-weight: 500; }
+    .chips button.on { background: var(--on); color: var(--on-ink); border-color: var(--on); }
+    .chips button small { opacity: .7; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 14px; margin-top: 14px; }
+    .item { background: var(--card); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; display: flex; flex-direction: column; cursor: pointer; text-align: start; padding: 0; min-height: 0; font-weight: 400; align-items: stretch; transition: transform .15s, box-shadow .15s; }
+    .item:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
+    .pic { aspect-ratio: 4 / 3; background: linear-gradient(135deg, #EADBC4, #D9C2A0); position: relative; display: grid; place-items: center; }
+    .pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .pic .ph { font: 700 76px/1 var(--he); color: #8A5A2B; opacity: .55; }
+    .st { font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px; white-space: nowrap; }
+    .st.ready { background: var(--ok-bg); color: var(--ok); } .st.magia { background: var(--wait-bg); color: var(--wait); } .st.sold { background: var(--sold-bg); color: var(--sold); }
+    .pic .st { position: absolute; top: 10px; inset-inline-start: 10px; box-shadow: 0 1px 4px rgba(0,0,0,.15); }
+    .item .body { padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 4px; flex: 1; }
+    .item h3 { font-size: 17px; line-height: 1.25; overflow-wrap: anywhere; }
+    .item .sum { font-size: 14px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .item .foot { margin-top: auto; padding-top: 10px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .item .foot b { font-size: 15px; }
+    .item .foot span { color: var(--accent); font-weight: 600; font-size: 14px; }
+    .empty { text-align: center; padding: 34px 12px; color: var(--muted); }
+    .empty .he { font-size: 54px; display: block; opacity: .4; }
+
+    /* паспорт */
+    .pass-top { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+    .pass { display: grid; gap: 18px; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); align-items: start; }
+    .pass .pic { border-radius: 14px; overflow: hidden; border: 1px solid var(--line); }
+    .pass .pic img { object-fit: contain; background: var(--soft); cursor: zoom-in; }
+    .pass h2 { font-size: 26px; line-height: 1.2; overflow-wrap: anywhere; margin-top: 8px; }
+    .kicker { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); }
+    dl.facts { margin: 14px 0 0; display: grid; grid-template-columns: auto 1fr; gap: 8px 14px; font-size: 15px; }
+    dl.facts dt { color: var(--muted); } dl.facts dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+    .magia { margin-top: 14px; background: var(--ok-bg); border-radius: 14px; padding: 12px 14px; }
+    .magia.wait { background: var(--wait-bg); }
+    .magia b { display: block; font-size: 13px; text-transform: uppercase; letter-spacing: .04em; margin-bottom: 2px; }
+    .cta { margin-top: 16px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .cta .primary { flex: 1 1 220px; min-height: 52px; font-size: 17px; }
+    .owner-box { margin-top: 16px; padding-top: 14px; border-top: 1px dashed var(--line); display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .owner-box select { width: auto; flex: 1 1 180px; }
+
+    /* заявки, форма, подключение */
+    .req { border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; display: grid; gap: 4px; }
+    .req.new { border-color: var(--accent); background: var(--soft); }
+    .req .who { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
+    .list { display: grid; gap: 10px; margin-top: 12px; }
+    form.fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+    form.fields label { display: grid; gap: 4px; font-size: 14px; font-weight: 600; }
+    form.fields label small { font-weight: 400; color: var(--muted); }
+    form.fields .full { grid-column: 1 / -1; }
+    .types { display: flex; flex-wrap: wrap; gap: 6px; }
+    .types button { min-height: 36px; padding: 4px 12px; font-size: 14px; border-radius: 999px; font-weight: 500; }
+    pre { background: var(--soft); border: 1px solid var(--line); border-radius: 12px; padding: 12px; font-size: 12px; overflow: auto; max-height: 360px; }
+    details > summary { cursor: pointer; font-weight: 600; padding: 6px 0; }
+
+    /* окна */
+    .modal { position: fixed; inset: 0; z-index: 50; background: rgba(27,18,9,.55); display: grid; place-items: center; padding: 16px; }
+    .modal > div { background: var(--card); border-radius: 18px; padding: 20px; width: 100%; max-width: 460px; max-height: 90vh; overflow: auto; display: grid; gap: 12px; }
+    .modal .x { min-height: 36px; padding: 0 10px; border: 0; font-size: 22px; background: none; color: var(--muted); }
+    .modal .h { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+    .modal.zoom > div { max-width: 96vw; padding: 6px; background: none; }
+    .modal.zoom img { max-width: 100%; max-height: 88vh; border-radius: 10px; display: block; margin: auto; }
+    .steps-list label { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; cursor: pointer; font-size: 15px; }
+    .steps-list input { width: 20px; height: 20px; min-height: 0; flex: none; margin-top: 2px; accent-color: var(--accent); }
+    #toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: 24px; z-index: 60; background: var(--head); color: var(--head-ink); padding: 12px 18px; border-radius: 12px; font-weight: 600; font-size: 15px; box-shadow: var(--shadow); max-width: 92vw; text-align: center; }
+    footer { text-align: center; color: var(--muted); font-size: 13px; padding: 0 16px 28px; }
+    footer a { color: inherit; }
+
+    @media (max-width: 720px) {
+      .pass { grid-template-columns: 1fr; }
+      .tiles { grid-template-columns: repeat(2, 1fr); }
+      form.fields { grid-template-columns: 1fr; }
+      .card { padding: 14px; border-radius: 16px; }
+      .hero { padding: 20px 16px; }
+      /* заявка всегда под рукой */
+      .cta.sticky { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; margin: 0; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: var(--card); border-top: 1px solid var(--line); }
+      .cta.sticky .extra { display: none; }
+      body:has(.cta.sticky) footer { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+    }
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
   </style>
 </head>
-<body class="bg-stone-100 text-slate-900 min-h-screen font-sans antialiased">
+<body>
+  <div id="toast" class="hidden" role="status" aria-live="polite"></div>
 
-  <!-- Уведомление-тост (вместо alert/confirm) -->
-  <div id="toast" class="fixed bottom-20 md:bottom-6 right-6 z-50 hidden px-4 py-3 rounded-xl shadow-lg bg-slate-900 text-white text-sm font-medium transition-all duration-300"></div>
-
-  <!-- Верхняя панель -->
-  <header class="sticky top-0 z-40 border-b border-stone-200 dark:border-slate-800 bg-white/90 dark:bg-slate-900/90 backdrop-blur">
-    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-center gap-3">
-        <div class="w-9 h-9 rounded-xl bg-amber-700 text-white flex items-center justify-center font-bold text-lg shadow-sm">
-          ס
-        </div>
-        <div>
-          <h1 class="text-base font-bold leading-tight">Портал изделий</h1>
-          <p class="text-xs text-slate-500 muted-text">Каталог • Статус מגיה • Паспорт • Продажа</p>
-        </div>
-      </div>
-
-      <div class="flex items-center gap-2 flex-wrap">
-        <button id="onboardingBtn" class="text-xs font-medium px-3 py-1.5 rounded-lg border border-stone-300 dark:border-slate-700 hover:bg-stone-100 dark:hover:bg-slate-800 transition">
-          Быстрый старт
-        </button>
-        <button id="logoutBtn" class="hidden text-xs font-medium px-3 py-1.5 rounded-lg border border-stone-300 dark:border-slate-700 hover:bg-stone-100 dark:hover:bg-slate-800 transition">
-          Выйти
-        </button>
-        <button id="exportJsonBtn" class="text-xs font-medium px-3 py-1.5 rounded-lg bg-amber-700 hover:bg-amber-800 text-white transition">
-          Экспорт JSON
-        </button>
-      </div>
+  <header class="top">
+    <div class="wrap">
+      <a class="brand" href="?" id="homeLink" style="display:flex;align-items:center;gap:12px">
+        <span class="logo" aria-hidden="true">ס</span>
+        <span style="min-width:0"><b>Портал изделий СТаМ</b><small>Мезузы · тфилин · свитки — с паспортом и проверкой магиа</small></span>
+      </a>
+      <span id="langs" class="langs" role="group" aria-label="Язык / שפה / Language" data-notr></span>
+      <button id="logoutBtn" class="small hidden">Выйти</button>
     </div>
   </header>
+  <!-- три страницы софера связаны между собой -->
+  <nav class="sites" aria-label="Страницы софера"><div class="wrap">
+    <a class="on" href="?" id="navPortal">🏷 Портал изделий</a>
+    <a href="app/" id="navApp">✍️ День софера</a>
+    <a href="stam/" id="navStam"><span class="he">א</span> Навигатор по буквам</a>
+  </div></nav>
 
-  <div class="max-w-7xl mx-auto px-4 py-5 grid grid-cols-1 lg:grid-cols-12 gap-5 pb-24 lg:pb-10">
+  <main class="wrap">
+    <p id="modeNote" class="note hidden"></p>
 
-    <!-- Левое меню навигации (десктоп) -->
-    <aside class="hidden lg:block lg:col-span-3 space-y-4">
-      <nav class="glass-card border border-stone-200 rounded-2xl p-3 space-y-1 shadow-sm" aria-label="Навигация">
-        <p class="px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Портал изделий</p>
-        <button data-tab="catalog" class="nav-btn tab-active w-full text-left px-3 py-2 rounded-xl text-sm font-medium transition">Каталог изделий</button>
-        <button data-tab="passport" class="nav-btn w-full text-left px-3 py-2 rounded-xl text-sm font-medium hover:bg-stone-100 dark:hover:bg-slate-800 transition">Паспорт изделия</button>
-        <button data-tab="requests" class="nav-btn w-full text-left px-3 py-2 rounded-xl text-sm font-medium hover:bg-stone-100 dark:hover:bg-slate-800 transition">Заявки покупателей</button>
-        <button data-tab="add" class="nav-btn w-full text-left px-3 py-2 rounded-xl text-sm font-medium hover:bg-stone-100 dark:hover:bg-slate-800 transition">Добавить изделие</button>
-        <div class="my-2 border-t border-stone-200 dark:border-slate-700"></div>
-        <button data-tab="api" class="nav-btn w-full text-left px-3 py-2 rounded-xl text-sm font-medium hover:bg-stone-100 dark:hover:bg-slate-800 transition">Подключение API</button>
-      </nav>
-    </aside>
+    <!-- витрина: что это за место и как купить -->
+    <section id="hero" class="card hero hidden">
+      <h1 id="heroTitle"></h1>
+      <p id="heroText"></p>
+      <ol class="steps" id="heroSteps">
+        <li><i>1</i>Выберите изделие</li><li><i>2</i>Откройте его паспорт</li><li><i>3</i>Оставьте заявку соферу</li>
+      </ol>
+      <p id="heroBack" class="hidden" style="margin-top:14px"><button class="small" data-sofer="">← Все соферы</button></p>
+      <p id="heroOffer" class="small" style="margin-top:14px"><span>Соферам: первые 50 соферов, зарегистрировавшихся на портале, получают приложение «День софера» и портал бесплатно.</span> <a href="#" data-terms>Возможности и условия</a></p>
+    </section>
 
-    <!-- Основное содержимое -->
-    <main class="lg:col-span-9 space-y-5">
-
-      <!-- 1. КАТАЛОГ ИЗДЕЛИЙ -->
-      <section id="tab-catalog" class="tab-panel space-y-4">
-        <div class="glass-card border border-stone-200 rounded-2xl p-5 shadow-sm">
-          <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
-            <div>
-              <h2 id="catalogTitle" class="text-lg font-bold">Каталог изделий</h2>
-              <p class="text-sm text-slate-500 muted-text">Свитки, тфилин, мезузы и их текущий статус проверки מגיה</p>
-            </div>
-            <div class="flex flex-wrap items-center gap-2">
-            <select id="soferFilter" class="hidden text-xs font-medium rounded-lg border border-stone-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2"></select>
-            <select id="statusFilter" class="text-xs font-medium rounded-lg border border-stone-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2">
-              <option value="all">Все статусы</option>
-              <option value="ready">Готово к продаже</option>
-              <option value="magia">На проверке מגיה</option>
-              <option value="sold">Передано / Продано</option>
-            </select>
-            </div>
-          </div>
-          <div id="catalogGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
-        </div>
-      </section>
-
-      <!-- 2. ПАСПОРТ ИЗДЕЛИЯ -->
-      <section id="tab-passport" class="tab-panel hidden space-y-4">
-        <div id="passportView" class="glass-card border border-stone-200 rounded-2xl p-6 shadow-sm"></div>
-      </section>
-
-      <!-- 2.5 ЗАЯВКИ ПОКУПАТЕЛЕЙ -->
-      <section id="tab-requests" class="tab-panel hidden space-y-4">
-        <div class="glass-card border border-stone-200 rounded-2xl p-5 shadow-sm">
-          <h2 class="text-lg font-bold mb-1">Заявки покупателей</h2>
-          <p class="text-sm text-slate-500 muted-text mb-4">Обращения клиентов с витрины, которые забирает ваше приложение через API.</p>
-          <div id="requestsList" class="space-y-3"></div>
-        </div>
-      </section>
-
-      <!-- 3. ДОБАВИТЬ ИЗДЕЛИЕ (публикация из приложения) -->
-      <section id="tab-add" class="tab-panel hidden space-y-4">
-        <div class="glass-card border border-stone-200 rounded-2xl p-5 shadow-sm">
-          <h2 class="text-lg font-bold mb-1">Новое изделие</h2>
-          <p class="text-sm text-slate-500 muted-text mb-4">Ручное добавление карточки или публикация через JSON API из приложения сойфера.</p>
-
-          <form id="itemForm" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <input type="text" id="itemTitle" placeholder="Название (напр. Мезуза 15 см)" required class="rounded-lg border border-stone-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm" />
-            <input type="text" id="itemType" placeholder="Тип (Сефер Тора / Тфилин / Мезуза)" required class="rounded-lg border border-stone-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm" />
-            <input type="text" id="itemKlaf" placeholder="Партия קלף" required class="rounded-lg border border-stone-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm" />
-            <input type="text" id="itemDio" placeholder="Партия דיו" required class="rounded-lg border border-stone-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm" />
-            <input type="text" id="itemPrice" placeholder="Цена / условия (напр. По запросу)" class="rounded-lg border border-stone-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm" />
-            <select id="itemStatus" class="rounded-lg border border-stone-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm">
-              <option value="magia">На проверке מגיה</option>
-              <option value="ready">Готово к продаже</option>
-              <option value="sold">Передано / Продано</option>
-            </select>
-            <input type="text" id="itemMagiaSummary" placeholder="Краткая сводка מגיה" required class="sm:col-span-2 rounded-lg border border-stone-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm" />
-            <div class="sm:col-span-2 space-y-2">
-              <label class="block text-xs font-medium text-slate-600 dark:text-slate-300">Пример фото изделия (необязательно)</label>
-              <input type="file" id="itemPhotoInput" accept="image/*" class="block w-full text-xs text-slate-500 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-medium file:bg-stone-200 file:text-slate-800 hover:file:bg-stone-300 dark:file:bg-slate-700 dark:file:text-slate-100" />
-              <div id="itemPhotoPreviewWrap" class="hidden">
-                <img id="itemPhotoPreview" src="" alt="Предпросмотр фото изделия" class="h-36 w-auto rounded-xl border border-stone-200 dark:border-slate-700 object-cover" />
-              </div>
-            </div>
-            <button type="submit" class="sm:col-span-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-sm font-medium px-4 py-2.5 transition">
-              Опубликовать изделие
-            </button>
-          </form>
-        </div>
-      </section>
-
-      <!-- 4. ПОДКЛЮЧЕНИЕ API -->
-      <section id="tab-api" class="tab-panel hidden space-y-4">
-        <div class="glass-card border border-stone-200 rounded-2xl p-5 shadow-sm space-y-3">
-          <h2 class="text-lg font-bold">Подключение приложения (изделия + заявки)</h2>
-          <p class="text-sm text-slate-500 muted-text">Приложение сойфера публикует на портале карточки изделий и забирает заявки покупателей по JSON API. Формат обмена — тот же, что в «Экспорт JSON»: <code>items</code> + <code>requests</code>.</p>
-          <div class="surface-alt bg-stone-50 border border-stone-200 rounded-xl p-4 text-xs space-y-1.5">
-            <p><code>GET /api/portal</code> — изделия (на общем портале — всех соферов, <code>?sofer=…</code> — одного); с ключом — свои изделия и заявки</p>
-            <p><code>POST /api/portal/items?key=…</code> — опубликовать или обновить изделие</p>
-            <p><code>POST /api/portal/requests</code> — заявка покупателя</p>
-            <p id="apiCentralOnly" class="hidden"><code>DELETE /api/portal/items/&lt;id&gt;?key=…</code> — снять своё изделие с портала</p>
-          </div>
-          <p id="apiStatus" class="text-xs font-medium"></p>
-          <pre id="jsonPreview" class="surface-alt bg-stone-50 border border-stone-200 rounded-xl p-4 text-xs overflow-x-auto max-h-96"></pre>
-        </div>
-      </section>
-
-    </main>
-  </div>
-
-  <!-- Нижняя навигация (телефон) -->
-  <nav class="lg:hidden fixed bottom-0 inset-x-0 z-40 border-t border-stone-200 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 backdrop-blur" aria-label="Навигация">
-    <div class="max-w-7xl mx-auto px-2 py-2 flex gap-1 overflow-x-auto">
-      <button data-tab="catalog" class="nav-btn tab-active flex-1 whitespace-nowrap px-3 py-2 rounded-xl text-xs font-medium transition">Каталог</button>
-      <button data-tab="passport" class="nav-btn flex-1 whitespace-nowrap px-3 py-2 rounded-xl text-xs font-medium transition">Паспорт</button>
-      <button data-tab="requests" class="nav-btn flex-1 whitespace-nowrap px-3 py-2 rounded-xl text-xs font-medium transition">Заявки</button>
-      <button data-tab="add" class="nav-btn flex-1 whitespace-nowrap px-3 py-2 rounded-xl text-xs font-medium transition">Добавить</button>
-      <button data-tab="api" class="nav-btn flex-1 whitespace-nowrap px-3 py-2 rounded-xl text-xs font-medium transition">API</button>
-    </div>
-  </nav>
-
-  <!-- Модальное окно заявки покупателя -->
-  <div id="orderModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white dark:bg-slate-900 border border-stone-200 dark:border-slate-700 rounded-2xl p-5 w-full max-w-md shadow-xl max-h-[90vh] overflow-y-auto">
-      <div class="flex items-start justify-between gap-3 mb-3">
-        <div>
-          <span class="text-[11px] font-semibold uppercase tracking-wider text-amber-700">Заявка на изделие</span>
-          <h3 id="orderModalItemTitle" class="text-lg font-bold"></h3>
-        </div>
-        <button id="closeOrderModal" class="text-slate-400 hover:text-slate-600 text-xl leading-none px-1" aria-label="Закрыть">&times;</button>
+    <!-- кабинет софера -->
+    <section id="dash" class="card dash hidden">
+      <p class="kicker">Кабинет софера</p>
+      <h1 id="dashTitle"></h1>
+      <div class="tiles">
+        <button class="tile" data-go="catalog" data-status="all"><b id="nAll">0</b><span>изделий</span></button>
+        <button class="tile" data-go="catalog" data-status="ready"><b id="nReady">0</b><span>готово к продаже</span></button>
+        <button class="tile" data-go="catalog" data-status="magia"><b id="nMagia">0</b><span>на проверке</span></button>
+        <button class="tile" data-go="requests" id="tileReq"><b id="nReq">0</b><span id="nReqLabel">заявок</span></button>
       </div>
-      <form id="orderForm" class="space-y-3">
-        <input type="text" id="buyerName" placeholder="Ваше имя" required maxlength="100" class="w-full rounded-lg border border-stone-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm" />
-        <input type="text" id="buyerContact" placeholder="Телефон или e-mail" required maxlength="120" class="w-full rounded-lg border border-stone-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm" />
-        <textarea id="buyerComment" rows="3" placeholder="Комментарий (необязательно)" maxlength="1000" class="w-full rounded-lg border border-stone-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm"></textarea>
-        <button type="submit" class="w-full rounded-lg bg-amber-700 hover:bg-amber-800 text-white text-sm font-medium px-4 py-2.5 transition">Отправить заявку</button>
+      <div class="mypage" id="myPage">
+        <span class="small muted" style="flex:1 1 100%">Ваша страница для покупателей — этой ссылкой можно делиться:</span>
+        <code id="myPageUrl"></code>
+        <button class="small" id="copyPage">Скопировать</button>
+        <button class="small" id="sharePage">Поделиться</button>
+      </div>
+      <div class="mypage">
+        <a class="btn primary" id="workLink" href="app/">✍️ Открыть «День софера»</a>
+        <button id="onboardingBtn">Быстрый старт</button>
+      </div>
+    </section>
+
+    <nav id="tabs" class="tabs hidden" aria-label="Разделы кабинета">
+      <button data-tab="catalog" class="nav-btn on">Изделия</button>
+      <button data-tab="requests" class="nav-btn">Заявки <span class="badge-n hidden" id="reqBadge"></span></button>
+      <button data-tab="add" class="nav-btn">＋ Добавить</button>
+      <button data-tab="api" class="nav-btn">Подключение</button>
+    </nav>
+
+    <!-- 1. КАТАЛОГ -->
+    <section id="tab-catalog" class="tab-panel card">
+      <div class="bar">
+        <h2 id="catalogTitle">Каталог изделий</h2>
+        <input type="search" id="search" placeholder="Поиск: мезуза, тфилин, софер…" aria-label="Поиск по изделиям" />
+        <select id="soferFilter" class="hidden" aria-label="Софер"></select>
+        <div class="chips" id="statusChips" role="group" aria-label="Статус"></div>
+      </div>
+      <div id="catalogGrid" class="grid"></div>
+    </section>
+
+    <!-- 2. ПАСПОРТ -->
+    <section id="tab-passport" class="tab-panel card hidden">
+      <div id="passportView"></div>
+    </section>
+
+    <!-- 3. ЗАЯВКИ -->
+    <section id="tab-requests" class="tab-panel card hidden">
+      <h2 style="font-size:20px">Заявки покупателей</h2>
+      <p class="muted small">Покупатель оставил имя и контакт — свяжитесь с ним сами. Заявки видите только вы.</p>
+      <div id="requestsList" class="list"></div>
+    </section>
+
+    <!-- 4. ДОБАВИТЬ -->
+    <section id="tab-add" class="tab-panel card hidden">
+      <h2 style="font-size:20px" id="formTitle">Новое изделие</h2>
+      <p class="muted small">Заполните то, что увидит покупатель. Обязательны только название и вид.</p>
+      <form id="itemForm" class="fields">
+        <label class="full">Название
+          <input type="text" id="itemTitle" placeholder="Мезуза 15 см, ктав Аризаль" required maxlength="120" /></label>
+        <label class="full">Вид изделия
+          <span class="types" id="typeChips"></span>
+          <input type="text" id="itemType" placeholder="Мезуза / Тфилин / Сефер Тора…" required maxlength="80" /></label>
+        <label>Статус
+          <select id="itemStatus">
+            <option value="magia">На проверке מגיה</option>
+            <option value="ready">Готово к продаже</option>
+            <option value="sold">Передано / Продано</option>
+          </select></label>
+        <label>Цена или условия
+          <input type="text" id="itemPrice" placeholder="По запросу" maxlength="80" /></label>
+        <label>Пергамент <small class="he">קלף</small>
+          <input type="text" id="itemKlaf" placeholder="Партия или мастер" maxlength="80" /></label>
+        <label>Чернила <small class="he">דיו</small>
+          <input type="text" id="itemDio" placeholder="Партия или вид" maxlength="80" /></label>
+        <label class="full">Проверка <small class="he">מגיה</small> — коротко
+          <input type="text" id="itemMagiaSummary" placeholder="Проверено полностью, без замечаний" maxlength="500" /></label>
+        <label class="full">Фото <small>до 1 МБ, необязательно</small>
+          <input type="file" id="itemPhotoInput" accept="image/*" /></label>
+        <div id="itemPhotoPreviewWrap" class="full hidden"><img id="itemPhotoPreview" alt="Предпросмотр фото" style="max-height:170px;border-radius:12px;border:1px solid var(--line)" /></div>
+        <button type="submit" class="primary full" style="min-height:52px;font-size:17px">Опубликовать изделие</button>
       </form>
-    </div>
-  </div>
+    </section>
 
-  <!-- Модальное окно онбординга для сойфера -->
-  <div id="onboardingModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white dark:bg-slate-900 border border-stone-200 dark:border-slate-700 rounded-2xl p-5 w-full max-w-lg shadow-xl max-h-[90vh] overflow-y-auto">
-      <div class="flex items-start justify-between gap-3 mb-3">
-        <div>
-          <span class="text-[11px] font-semibold uppercase tracking-wider text-amber-700">Онбординг для сойфера</span>
-          <h3 class="text-lg font-bold">Быстрый старт на портале изделий</h3>
+    <!-- 5. ПОДКЛЮЧЕНИЕ -->
+    <section id="tab-api" class="tab-panel card hidden">
+      <h2 style="font-size:20px">Подключение</h2>
+      <p class="muted small" style="margin-bottom:10px">Изделия попадают сюда тремя путями: с этой страницы («Добавить»), из приложения «День софера» (страница работы → «Портал») и из программы-помощника на компьютере.</p>
+      <p id="apiStatus" class="small" style="font-weight:600"></p>
+      <p style="margin:12px 0"><button id="exportJsonBtn" class="small">⬇ Скачать копию (JSON)</button></p>
+      <details><summary>Для программиста: формат обмена</summary>
+        <div class="small" style="display:grid;gap:6px;margin:8px 0">
+          <p><code>GET /api/portal</code> — изделия (всех соферов, <code>?sofer=…</code> — одного); с ключом — свои изделия и заявки</p>
+          <p><code>POST /api/portal/items?key=…</code> — опубликовать или обновить изделие</p>
+          <p><code>POST /api/portal/requests</code> — заявка покупателя</p>
+          <p id="apiCentralOnly" class="hidden"><code>DELETE /api/portal/items/&lt;id&gt;?key=…</code> — снять своё изделие с портала</p>
         </div>
-        <button id="closeOnboardingModal" class="text-slate-400 hover:text-slate-600 text-xl leading-none px-1">&times;</button>
-      </div>
-      <p class="text-xs text-slate-500 muted-text mb-4">
-        На портал уходят только подтверждённые карточки изделий — ваш дневной архив, заметки и черновики остаются только у вас.
-      </p>
-      <div id="onboardingSteps" class="space-y-2.5 text-sm">
-        <label class="flex items-start gap-2.5 p-3 rounded-xl border border-stone-200 dark:border-slate-700 cursor-pointer hover:bg-stone-50 dark:hover:bg-slate-800/60">
-          <input type="checkbox" data-step="step1" class="onboarding-check mt-0.5 accent-amber-700" />
-          <span><strong>1. Подключение API / JSON:</strong> откройте «Подключение API» и проверьте формат обмена (<code>items</code> + <code>requests</code>).</span>
-        </label>
-        <label class="flex items-start gap-2.5 p-3 rounded-xl border border-stone-200 dark:border-slate-700 cursor-pointer hover:bg-stone-50 dark:hover:bg-slate-800/60">
-          <input type="checkbox" data-step="step2" class="onboarding-check mt-0.5 accent-amber-700" />
-          <span><strong>2. Публикация изделия:</strong> добавьте первую карточку с партиями <code>קלף</code>, <code>דיו</code> и статусом проверки <code>מגיה</code>.</span>
-        </label>
-        <label class="flex items-start gap-2.5 p-3 rounded-xl border border-stone-200 dark:border-slate-700 cursor-pointer hover:bg-stone-50 dark:hover:bg-slate-800/60">
-          <input type="checkbox" data-step="step3" class="onboarding-check mt-0.5 accent-amber-700" />
-          <span><strong>3. Проверка паспорта:</strong> откройте карточку в «Паспорт изделия» глазами покупателя и проверьте кнопку заявки.</span>
-        </label>
-        <label class="flex items-start gap-2.5 p-3 rounded-xl border border-stone-200 dark:border-slate-700 cursor-pointer hover:bg-stone-50 dark:hover:bg-slate-800/60">
-          <input type="checkbox" data-step="step4" class="onboarding-check mt-0.5 accent-amber-700" />
-          <span><strong>4. Работа с заявками:</strong> убедитесь, что обращения попадают во вкладку «Заявки покупателей».</span>
-        </label>
-      </div>
-      <div class="mt-4 pt-3 border-t border-stone-200 dark:border-slate-700 flex items-center justify-between gap-2">
-        <span id="onboardingProgress" class="text-xs font-medium text-slate-500 muted-text">Выполнено: 0 из 4</span>
-        <button id="onboardingGoAdd" class="rounded-lg bg-amber-700 hover:bg-amber-800 text-white text-xs font-medium px-3.5 py-2 transition">
-          Добавить изделие
-        </button>
-      </div>
+        <pre id="jsonPreview"></pre>
+      </details>
+    </section>
+  </main>
+
+  <footer>
+    <a href="?">Портал изделий</a> · <a href="app/" id="footApp">День софера</a> · <a href="stam/" id="footStam">Навигатор по буквам</a> · <a href="#" data-terms>Возможности и условия</a>
+  </footer>
+
+  <!-- Заявка покупателя -->
+  <div id="orderModal" class="modal hidden"><div>
+    <div class="h"><div><p class="kicker">Заявка на изделие</p><h3 id="orderModalItemTitle" style="font-size:20px"></h3></div>
+      <button id="closeOrderModal" class="x" aria-label="Закрыть">&times;</button></div>
+    <p class="muted small">Софер получит ваши имя и контакт и свяжется с вами. Оплата на портале не проводится.</p>
+    <form id="orderForm" style="display:grid;gap:10px">
+      <input type="text" id="buyerName" placeholder="Ваше имя" required maxlength="100" autocomplete="name" />
+      <input type="text" id="buyerContact" placeholder="Телефон или e-mail" required maxlength="120" />
+      <textarea id="buyerComment" rows="3" placeholder="Комментарий (необязательно)" maxlength="1000"></textarea>
+      <button type="submit" class="primary" style="min-height:52px;font-size:17px">Отправить заявку</button>
+    </form>
+  </div></div>
+
+  <!-- Быстрый старт для софера -->
+  <div id="onboardingModal" class="modal hidden"><div style="max-width:520px">
+    <div class="h"><div><p class="kicker">Для софера</p><h3 style="font-size:20px">Быстрый старт</h3></div>
+      <button id="closeOnboardingModal" class="x" aria-label="Закрыть">&times;</button></div>
+    <p class="muted small">На портал уходят только карточки, которые вы сами опубликовали. Рабочий архив, заметки и черновики остаются у вас.</p>
+    <p class="small">🎁 Первые 50 соферов, зарегистрировавшихся на портале, получают приложение «День софера» и портал изделий бесплатно. <a href="#" data-terms>Возможности и условия</a></p>
+    <div id="onboardingSteps" class="steps-list" style="display:grid;gap:8px">
+      <label><input type="checkbox" data-step="step1" class="onboarding-check" /><span><b>1. Добавьте первое изделие</b> — с фото, пергаментом, чернилами и статусом проверки.</span></label>
+      <label><input type="checkbox" data-step="step2" class="onboarding-check" /><span><b>2. Посмотрите паспорт глазами покупателя</b> — откройте карточку и проверьте кнопку заявки.</span></label>
+      <label><input type="checkbox" data-step="step3" class="onboarding-check" /><span><b>3. Поделитесь своей страницей</b> — ссылка в кабинете, её можно отправить покупателю.</span></label>
+      <label><input type="checkbox" data-step="step4" class="onboarding-check" /><span><b>4. Следите за заявками</b> — новые видны в кабинете и в приложении «День софера».</span></label>
     </div>
-  </div>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+      <span id="onboardingProgress" class="muted small">Выполнено: 0 из 4</span>
+      <button id="onboardingGoAdd" class="primary small">Добавить изделие</button>
+    </div>
+  </div></div>
+
+  <!-- Возможности и условия использования -->
+  <div id="termsModal" class="modal hidden"><div style="max-width:560px">
+    <div class="h"><h3 style="font-size:20px">Возможности и условия использования</h3>
+      <button class="x" data-close="termsModal" aria-label="Закрыть">&times;</button></div>
+    <p class="note">🎁 <b>Первые 50 соферов, зарегистрировавшихся на портале, получают приложение «День софера» и портал изделий бесплатно.</b></p>
+    <p class="kicker">Возможности</p>
+    <ul style="margin:0;padding-inline-start:20px;display:grid;gap:4px">
+      <li><b>Покупателю:</b> каталог изделий, паспорт каждого (софер, пергамент, чернила, проверка), заявка соферу.</li>
+      <li><b>Соферу:</b> своя страница для покупателей, публикация и правка изделий, статусы, заявки покупателей.</li>
+      <li><b>«День софера»:</b> учёт работ с фото и сроками, рабочие сессии, перерывы и упражнения, учёба, проверка по фото; работа публикуется на портал одной кнопкой.</li>
+      <li><b>Навигатор по буквам:</b> разборы сомнительных букв по букве и виду дефекта.</li>
+    </ul>
+    <p class="kicker">Условия</p>
+    <ul style="margin:0;padding-inline-start:20px;display:grid;gap:4px">
+      <li>Первые 50 соферов, зарегистрировавшихся на портале, получают приложение «День софера» и портал изделий бесплатно.</li>
+      <li>Софер регистрируется у администратора портала и получает личный ключ. Ключ никому не передают: по нему публикуют от имени софера.</li>
+      <li>На портале видно только то, что софер опубликовал сам; снять изделие можно в любой момент.</li>
+      <li>Оплата на портале не проводится. Покупатель оставляет заявку, о цене и передаче договаривается с софером напрямую.</li>
+      <li>Имя и контакт из заявки видит только софер, которому она адресована.</li>
+      <li>Сведения об изделии и его проверке даёт софер. Кашрут изделия определяет магиа или рав.</li>
+    </ul>
+  </div></div>
+
+  <div id="zoomModal" class="modal zoom hidden"><div><img id="zoomImg" alt="" /></div></div>
 
   <script>
+    const $ = id => document.getElementById(id);
+    // --- языки: русский (исходный текст страницы), иврит, английский --------------------------
+    // Ключ словаря — русская строка; значение — [иврит, английский]. Чего нет в словаре, остаётся по-русски.
+    const DICT = {
+      "Портал изделий СТаМ — мезузы, тфилин, свитки с паспортом": ["פורטל מוצרי סת״ם — מזוזות, תפילין וספרים עם דרכון", "STaM items portal — mezuzot, tefillin and scrolls with a passport"],
+      "Портал изделий СТаМ": ["פורטל מוצרי סת״ם", "STaM items portal"],
+      "Мезузы · тфилин · свитки — с паспортом и проверкой магиа": ["מזוזות · תפילין · ספרים — עם דרכון והגהה", "Mezuzot · tefillin · scrolls — with a passport and a magiah check"],
+      "Выйти": ["יציאה", "Log out"],
+      "🏷 Портал изделий": ["🏷 פורטל המוצרים", "🏷 Items portal"],
+      "✍️ День софера": ["✍️ יום הסופר", "✍️ Sofer’s Day"],
+      "Навигатор по буквам": ["מורה דרך לאותיות", "Letters navigator"],
+      "Портал изделий": ["פורטל המוצרים", "Items portal"],
+      "День софера": ["יום הסופר", "Sofer’s Day"],
+      "🖥 Открыть программу софера": ["🖥 לפתוח את תוכנת הסופר", "🖥 Open the sofer’s program"],
+      "🖥 Программа софера": ["🖥 תוכנת הסופר", "🖥 Sofer’s program"],
+      "Программа софера": ["תוכנת הסופר", "Sofer’s program"],
+      "Выберите изделие": ["בחרו מוצר", "Choose an item"],
+      "Откройте его паспорт": ["פתחו את הדרכון שלו", "Open its passport"],
+      "Оставьте заявку соферу": ["השאירו פנייה לסופר", "Leave a request for the sofer"],
+      "← Все соферы": ["→ כל הסופרים", "← All sofrim"],
+      "Соферам: первые 50 соферов, зарегистрировавшихся на портале, получают приложение «День софера» и портал бесплатно.": ["לסופרים: 50 הסופרים הראשונים שיירשמו בפורטל מקבלים את האפליקציה ״יום הסופר״ ואת הפורטל בחינם.", "For sofrim: the first 50 sofrim who register on the portal get the “Sofer’s Day” app and the portal free of charge."],
+      "Возможности и условия": ["אפשרויות ותנאים", "Features and terms"],
+      "Кабинет софера": ["האזור האישי של הסופר", "Sofer’s dashboard"],
+      "изделий": ["מוצרים", "items"],
+      "готово к продаже": ["מוכנים למכירה", "ready for sale"],
+      "на проверке": ["בהגהה", "being checked"],
+      "заявок": ["פניות", "requests"],
+      "новых заявок": ["פניות חדשות", "new requests"],
+      "Ваша страница для покупателей — этой ссылкой можно делиться:": ["הדף שלך לקונים — אפשר לשתף את הקישור הזה:", "Your page for buyers — you can share this link:"],
+      "Скопировать": ["להעתיק", "Copy"],
+      "Поделиться": ["לשתף", "Share"],
+      "✍️ Открыть «День софера»": ["✍️ לפתוח את ״יום הסופר״", "✍️ Open “Sofer’s Day”"],
+      "Быстрый старт": ["התחלה מהירה", "Quick start"],
+      "Изделия": ["מוצרים", "Items"],
+      "Заявки": ["פניות", "Requests"],
+      "＋ Добавить": ["＋ להוסיף", "＋ Add"],
+      "Подключение": ["חיבור", "Connection"],
+      "Каталог изделий": ["קטלוג המוצרים", "Items catalogue"],
+      "Мои изделия": ["המוצרים שלי", "My items"],
+      "Изделия софера": ["מוצרי הסופר", "The sofer’s items"],
+      "Заявки покупателей": ["פניות הקונים", "Buyers’ requests"],
+      "Покупатель оставил имя и контакт — свяжитесь с ним сами. Заявки видите только вы.": ["הקונה השאיר שם ופרטי קשר — צרו איתו קשר בעצמכם. את הפניות רואה רק אתה.", "The buyer left a name and a contact — get in touch yourself. Only you can see the requests."],
+      "Новое изделие": ["מוצר חדש", "New item"],
+      "Изменить изделие": ["עריכת מוצר", "Edit the item"],
+      "Заполните то, что увидит покупатель. Обязательны только название и вид.": ["מלאו את מה שיראה הקונה. חובה רק שם וסוג.", "Fill in what the buyer will see. Only the title and the kind are required."],
+      "Название": ["שם", "Title"],
+      "Вид изделия": ["סוג המוצר", "Kind of item"],
+      "Статус": ["סטטוס", "Status"],
+      "На проверке מגיה": ["בהגהה", "Being checked by a magiah"],
+      "Готово к продаже": ["מוכן למכירה", "Ready for sale"],
+      "Передано / Продано": ["נמסר / נמכר", "Delivered / Sold"],
+      "Все": ["הכול", "All"],
+      "Цена или условия": ["מחיר או תנאים", "Price or terms"],
+      "Пергамент": ["קלף", "Parchment"],
+      "Чернила": ["דיו", "Ink"],
+      "Проверка": ["הגהה", "Check"],
+      "— коротко": ["— בקצרה", "— in brief"],
+      "Фото": ["תמונה", "Photo"],
+      "до 1 МБ, необязательно": ["עד 1MB, לא חובה", "up to 1 MB, optional"],
+      "Опубликовать изделие": ["לפרסם את המוצר", "Publish the item"],
+      "Сохранить изменения": ["לשמור שינויים", "Save changes"],
+      "Изделия попадают сюда тремя путями: с этой страницы («Добавить»), из приложения «День софера» (страница работы → «Портал») и из программы-помощника на компьютере.": ["מוצרים מגיעים לכאן בשלוש דרכים: מהדף הזה (״להוסיף״), מהאפליקציה ״יום הסופר״ (דף העבודה ← ״פורטל״) ומתוכנת העזר במחשב.", "Items get here in three ways: from this page (“Add”), from the “Sofer’s Day” app (work page → “Portal”) and from the helper program on a computer."],
+      "⬇ Скачать копию (JSON)": ["⬇ להוריד עותק (JSON)", "⬇ Download a copy (JSON)"],
+      "Для программиста: формат обмена": ["למתכנת: פורמט הנתונים", "For developers: exchange format"],
+      "— изделия (всех соферов,": ["— מוצרים (של כל הסופרים,", "— items (of all sofrim,"],
+      "— одного); с ключом — свои изделия и заявки": ["— של אחד); עם מפתח — המוצרים והפניות שלך", "— of one); with a key — your own items and requests"],
+      "— опубликовать или обновить изделие": ["— לפרסם או לעדכן מוצר", "— publish or update an item"],
+      "— заявка покупателя": ["— פניית קונה", "— a buyer’s request"],
+      "— снять своё изделие с портала": ["— להסיר מוצר שלך מהפורטל", "— remove your own item from the portal"],
+      "Заявка на изделие": ["פנייה על מוצר", "Request for an item"],
+      "Софер получит ваши имя и контакт и свяжется с вами. Оплата на портале не проводится.": ["הסופר יקבל את שמך ופרטי הקשר ויחזור אליך. בפורטל אין תשלום.", "The sofer will get your name and contact and get back to you. No payments are made on the portal."],
+      "Отправить заявку": ["לשלוח פנייה", "Send the request"],
+      "Для софера": ["לסופר", "For the sofer"],
+      "На портал уходят только карточки, которые вы сами опубликовали. Рабочий архив, заметки и черновики остаются у вас.": ["לפורטל נשלחים רק הכרטיסים שפרסמת בעצמך. ארכיון העבודה, ההערות והטיוטות נשארים אצלך.", "Only the cards you publish yourself go to the portal. Your working archive, notes and drafts stay with you."],
+      "🎁 Первые 50 соферов, зарегистрировавшихся на портале, получают приложение «День софера» и портал изделий бесплатно.": ["🎁 50 הסופרים הראשונים שיירשמו בפורטל מקבלים את האפליקציה ״יום הסופר״ ואת פורטל המוצרים בחינם.", "🎁 The first 50 sofrim who register on the portal get the “Sofer’s Day” app and the items portal free of charge."],
+      "Первые 50 соферов, зарегистрировавшихся на портале, получают приложение «День софера» и портал изделий бесплатно.": ["50 הסופרים הראשונים שיירשמו בפורטל מקבלים את האפליקציה ״יום הסופר״ ואת פורטל המוצרים בחינם.", "The first 50 sofrim who register on the portal get the “Sofer’s Day” app and the items portal free of charge."],
+      "1. Добавьте первое изделие": ["1. הוסיפו מוצר ראשון", "1. Add your first item"],
+      "— с фото, пергаментом, чернилами и статусом проверки.": ["— עם תמונה, קלף, דיו וסטטוס ההגהה.", "— with a photo, parchment, ink and the check status."],
+      "2. Посмотрите паспорт глазами покупателя": ["2. הביטו בדרכון בעיני הקונה", "2. Look at the passport as a buyer would"],
+      "— откройте карточку и проверьте кнопку заявки.": ["— פתחו את הכרטיס ובדקו את כפתור הפנייה.", "— open the card and try the request button."],
+      "3. Поделитесь своей страницей": ["3. שתפו את הדף שלכם", "3. Share your page"],
+      "— ссылка в кабинете, её можно отправить покупателю.": ["— הקישור באזור האישי, אפשר לשלוח אותו לקונה.", "— the link is in the dashboard; send it to a buyer."],
+      "4. Следите за заявками": ["4. עקבו אחר הפניות", "4. Keep an eye on requests"],
+      "— новые видны в кабинете и в приложении «День софера».": ["— החדשות נראות באזור האישי ובאפליקציה ״יום הסופר״.", "— new ones show in the dashboard and in the “Sofer’s Day” app."],
+      "Выполнено: {n} из 4": ["בוצעו: {n} מתוך 4", "Done: {n} of 4"],
+      "Выполнено: 0 из 4": ["בוצעו: 0 מתוך 4", "Done: 0 of 4"],
+      "Добавить изделие": ["להוסיף מוצר", "Add an item"],
+      "Возможности и условия использования": ["אפשרויות ותנאי שימוש", "Features and terms of use"],
+      "Возможности": ["אפשרויות", "Features"],
+      "Покупателю:": ["לקונה:", "For buyers:"],
+      "каталог изделий, паспорт каждого (софер, пергамент, чернила, проверка), заявка соферу.": ["קטלוג מוצרים, דרכון לכל מוצר (סופר, קלף, דיו, הגהה), פנייה לסופר.", "a catalogue of items, a passport for each (sofer, parchment, ink, check), a request to the sofer."],
+      "Соферу:": ["לסופר:", "For sofrim:"],
+      "своя страница для покупателей, публикация и правка изделий, статусы, заявки покупателей.": ["דף אישי לקונים, פרסום ועריכת מוצרים, סטטוסים, פניות קונים.", "your own page for buyers, publishing and editing items, statuses, buyers’ requests."],
+      "«День софера»:": ["״יום הסופר״:", "“Sofer’s Day”:"],
+      "учёт работ с фото и сроками, рабочие сессии, перерывы и упражнения, учёба, проверка по фото; работа публикуется на портал одной кнопкой.": ["מעקב עבודות עם תמונות ומועדים, זמני כתיבה, הפסקות ותרגילים, לימוד, בדיקה לפי תמונה; עבודה מתפרסמת בפורטל בלחיצה אחת.", "tracking works with photos and due dates, writing sessions, breaks and exercises, study, photo checking; a work is published on the portal with one button."],
+      "Навигатор по буквам:": ["מורה דרך לאותיות:", "Letters navigator:"],
+      "разборы сомнительных букв по букве и виду дефекта.": ["דיונים באותיות מסופקות לפי אות וסוג הפגם.", "discussions of doubtful letters by letter and kind of defect."],
+      "Условия": ["תנאים", "Terms"],
+      "Софер регистрируется у администратора портала и получает личный ключ. Ключ никому не передают: по нему публикуют от имени софера.": ["הסופר נרשם אצל מנהל הפורטל ומקבל מפתח אישי. אין למסור את המפתח לאיש: בעזרתו מפרסמים בשם הסופר.", "A sofer registers with the portal administrator and gets a personal key. The key must not be shared: it lets others publish in the sofer’s name."],
+      "На портале видно только то, что софер опубликовал сам; снять изделие можно в любой момент.": ["בפורטל נראה רק מה שהסופר פרסם בעצמו; אפשר להסיר מוצר בכל רגע.", "The portal shows only what the sofer published himself; an item can be removed at any time."],
+      "Оплата на портале не проводится. Покупатель оставляет заявку, о цене и передаче договаривается с софером напрямую.": ["בפורטל אין תשלום. הקונה משאיר פנייה ומסכם עם הסופר ישירות על המחיר והמסירה.", "No payments are made on the portal. The buyer leaves a request and agrees on price and delivery with the sofer directly."],
+      "Имя и контакт из заявки видит только софер, которому она адресована.": ["את השם ופרטי הקשר שבפנייה רואה רק הסופר שאליו היא נשלחה.", "The name and contact in a request are seen only by the sofer it is addressed to."],
+      "Сведения об изделии и его проверке даёт софер. Кашрут изделия определяет магиа или рав.": ["את פרטי המוצר וההגהה מוסר הסופר. את כשרות המוצר קובע מגיה או רב.", "Information about the item and its check comes from the sofer. The kashrut of the item is decided by a magiah or a rav."],
+      "Страницы софера": ["דפי הסופר", "Sofer’s pages"],
+      "Разделы кабинета": ["חלקי האזור האישי", "Dashboard sections"],
+      "Поиск: мезуза, тфилин, софер…": ["חיפוש: מזוזה, תפילין, סופר…", "Search: mezuzah, tefillin, sofer…"],
+      "Поиск по изделиям": ["חיפוש במוצרים", "Search items"],
+      "Софер": ["סופר", "Sofer"],
+      "Мезуза 15 см, ктав Аризаль": ["מזוזה 15 ס״מ, כתב האר״י", "Mezuzah 15 cm, ktav Arizal"],
+      "Мезуза / Тфилин / Сефер Тора…": ["מזוזה / תפילין / ספר תורה…", "Mezuzah / Tefillin / Sefer Torah…"],
+      "По запросу": ["לפי פנייה", "On request"],
+      "Партия или мастер": ["אצווה או יצרן", "Batch or maker"],
+      "Партия или вид": ["אצווה או סוג", "Batch or kind"],
+      "Проверено полностью, без замечаний": ["נבדק במלואו, ללא הערות", "Fully checked, no remarks"],
+      "Предпросмотр фото": ["תצוגה מקדימה", "Photo preview"],
+      "Закрыть": ["סגור", "Close"],
+      "Ваше имя": ["שמך", "Your name"],
+      "Телефон или e-mail": ["טלפון או דוא״ל", "Phone or e-mail"],
+      "Комментарий (необязательно)": ["הערה (לא חובה)", "Comment (optional)"],
+      "Мезуза": ["מזוזה", "Mezuzah"], "Тфилин": ["תפילין", "Tefillin"], "Сефер Тора": ["ספר תורה", "Sefer Torah"], "Мегила": ["מגילה", "Megillah"],
+      // динамические
+      "Ключ софера не подошёл: вход отменён. Обратитесь к администратору портала.": ["מפתח הסופר לא התאים: הכניסה בוטלה. פנו למנהל הפורטל.", "The sofer key did not work: login cancelled. Contact the portal administrator."],
+      "Портал сейчас недоступен. Обновите страницу чуть позже.": ["הפורטל אינו זמין כעת. רעננו את הדף מעט מאוחר יותר.", "The portal is unavailable right now. Reload the page a little later."],
+      "ошибка {n}": ["שגיאה {n}", "error {n}"],
+      "Скопируйте ссылку:": ["העתיקו את הקישור:", "Copy the link:"],
+      "Ссылка скопирована": ["הקישור הועתק", "Link copied"],
+      "Шалом, {name}": ["שלום, {name}", "Shalom, {name}"],
+      "Софер {name}": ["הסופר {name}", "Sofer {name}"],
+      "Мезузы, тфилин и свитки — напрямую от софера": ["מזוזות, תפילין וספרים — ישירות מהסופר", "Mezuzot, tefillin and scrolls — straight from the sofer"],
+      "Изделий на портале: {n}. У каждого — паспорт: пергамент, чернила и проверка магиа.": ["מוצרים בפורטל: {n}. לכל אחד דרכון: קלף, דיו והגהה.", "Items on the portal: {n}. Each has a passport: parchment, ink and the magiah check."],
+      "У каждого изделия — паспорт: кто писал, какой пергамент и чернила, что показала проверка магиа. Заявка уходит прямо соферу.": ["לכל מוצר דרכון: מי כתב, איזה קלף ודיו, ומה העלתה ההגהה. הפנייה נשלחת ישירות לסופר.", "Every item has a passport: who wrote it, which parchment and ink, and what the magiah check showed. Your request goes straight to the sofer."],
+      "Все соферы": ["כל הסופרים", "All sofrim"],
+      "Страница открыта без приложения софера: данные хранятся только в этом браузере, изделия ниже — примеры.": ["הדף נפתח בלי תוכנת הסופר: הנתונים נשמרים רק בדפדפן הזה, והמוצרים למטה הם דוגמאות.", "The page is open without the sofer’s program: data is kept only in this browser, and the items below are examples."],
+      "Режим владельца: видны заявки покупателей, можно публиковать изделия.": ["מצב בעלים: פניות הקונים גלויות ואפשר לפרסם מוצרים.", "Owner mode: buyers’ requests are visible and you can publish items."],
+      "По этому запросу ничего нет.": ["לא נמצא דבר.", "Nothing matches."],
+      "Вы ещё ничего не опубликовали.": ["עוד לא פרסמת דבר.", "You have not published anything yet."],
+      "На портале пока нет изделий.": ["עדיין אין מוצרים בפורטל.", "There are no items on the portal yet."],
+      "＋ Добавить первое изделие": ["＋ להוסיף מוצר ראשון", "＋ Add the first item"],
+      "софер {name}": ["הסופר {name}", "sofer {name}"],
+      "Паспорт →": ["דרכון ←", "Passport →"],
+      "Нет опубликованных изделий.": ["אין מוצרים שפורסמו.", "No published items."],
+      "← К каталогу": ["→ לקטלוג", "← Back to the catalogue"],
+      "Ссылка": ["קישור", "Link"],
+      "Паспорт изделия": ["דרכון המוצר", "Item passport"],
+      "Вид": ["סוג", "Kind"],
+      "Цена": ["מחיר", "Price"],
+      "Обновлено": ["עודכן", "Updated"],
+      "Сведений о проверке пока нет.": ["עדיין אין פרטים על ההגהה.", "No check details yet."],
+      "Видно только вам": ["גלוי רק לך", "Visible only to you"],
+      " · заявок на это изделие: {n}": [" · פניות על המוצר: {n}", " · requests for this item: {n}"],
+      "Изменить": ["לערוך", "Edit"],
+      "Снять с портала": ["להסיר מהפורטל", "Remove from the portal"],
+      "Это изделие уже передано. Посмотрите другие работы софера.": ["המוצר הזה כבר נמסר. ראו עבודות אחרות של הסופר.", "This item has already been delivered. Have a look at the sofer’s other works."],
+      "Оставить заявку": ["להשאיר פנייה", "Leave a request"],
+      "Софер свяжется с вами сам. Оплата на портале не проводится.": ["הסופר יחזור אליך בעצמו. בפורטל אין תשלום.", "The sofer will contact you himself. No payments are made on the portal."],
+      "№ паспорта:": ["מס׳ דרכון:", "Passport no.:"],
+      "Заявок пока нет. Они появятся здесь, когда покупатель нажмёт «Оставить заявку» в паспорте изделия.": ["אין עדיין פניות. הן יופיעו כאן כשקונה ילחץ ״להשאיר פנייה״ בדרכון המוצר.", "No requests yet. They will appear here when a buyer presses “Leave a request” in an item passport."],
+      "Контакт скопирован": ["פרטי הקשר הועתקו", "Contact copied"],
+      "Копировать": ["להעתיק", "Copy"],
+      "Изделие:": ["מוצר:", "Item:"],
+      "(картинка, {n} КБ)": ["(תמונה, {n}KB)", "(picture, {n} KB)"],
+      "Общий портал подключён: {url}": ["הפורטל המשותף מחובר: {url}", "Shared portal connected: {url}"],
+      "Общий портал {url} не отвечает.": ["הפורטל המשותף {url} אינו עונה.", "The shared portal {url} does not respond."],
+      "Программа софера подключена: {url}": ["תוכנת הסופר מחוברת: {url}", "Sofer’s program connected: {url}"],
+      "Программа софера не подключена — страница открыта как файл.": ["תוכנת הסופר אינה מחוברת — הדף נפתח כקובץ.", "The sofer’s program is not connected — the page is open as a file."],
+      "Вы вышли: портал открыт как для покупателя": ["יצאת: הפורטל מוצג כמו לקונה", "Logged out: the portal is shown as for a buyer"],
+      "Ссылка на вашу страницу скопирована": ["הקישור לדף שלך הועתק", "The link to your page is copied"],
+      "Статус: {s}": ["סטטוס: {s}", "Status: {s}"],
+      "Статус не изменён: {why}": ["הסטטוס לא שונה: {why}", "Status not changed: {why}"],
+      "Снять «{title}» с портала? Покупатели перестанут его видеть.": ["להסיר את ״{title}״ מהפורטל? הקונים לא יראו אותו.", "Remove “{title}” from the portal? Buyers will no longer see it."],
+      "Изделие снято с портала": ["המוצר הוסר מהפורטל", "The item is removed from the portal"],
+      "Не снято: {why}": ["לא הוסר: {why}", "Not removed: {why}"],
+      "Заявка отправлена — софер свяжется с вами": ["הפנייה נשלחה — הסופר יחזור אליך", "Request sent — the sofer will contact you"],
+      "Заявка не отправлена: {why}": ["הפנייה לא נשלחה: {why}", "Request not sent: {why}"],
+      "Фото больше 1 МБ — уменьшите его": ["התמונה גדולה מ־1MB — הקטינו אותה", "The photo is over 1 MB — make it smaller"],
+      "Нужна картинка png, jpeg, webp или gif": ["נדרשת תמונה png, jpeg, webp או gif", "A png, jpeg, webp or gif picture is needed"],
+      "Изменения сохранены": ["השינויים נשמרו", "Changes saved"],
+      "Изделие опубликовано на портале": ["המוצר פורסם בפורטל", "The item is published on the portal"],
+      "Не опубликовано: {why}": ["לא פורסם: {why}", "Not published: {why}"],
+      "Копия портала скачана": ["עותק הפורטל הורד", "A copy of the portal is downloaded"],
+    };
+    const LANGS = { ru: "Рус", he: "עב", en: "EN" };
+    const LANG_KEY = "sofer_portal_lang_v1";
+    let lang = (() => {
+      const q = new URLSearchParams(location.search).get("lang");
+      let s = "";
+      try { s = localStorage.getItem(LANG_KEY) || ""; } catch { /* без хранилища — по языку телефона */ }
+      const nav = (navigator.language || "ru").slice(0, 2).toLowerCase();
+      const pick = q || s || (["ru", "uk", "be", "kk"].includes(nav) ? "ru" : nav === "he" || nav === "iw" ? "he" : "en");
+      if (q && LANGS[q]) try { localStorage.setItem(LANG_KEY, q); } catch { /* язык из ссылки не запомнится */ }
+      return LANGS[pick] ? pick : "ru";
+    })();
+    /** перевод русской строки; {имя} подставляется из v */
+    function T(s, v) {
+      const d = DICT[s];
+      let out = lang === "ru" || !d ? s : d[lang === "he" ? 0 : 1];
+      if (v) for (const [k, x] of Object.entries(v)) out = out.replaceAll(`{${k}}`, x);
+      return out;
+    }
+    // неизменные тексты страницы: запоминаем русский оригинал каждого узла и подставляем перевод
+    const STATIC = [];
+    (function collectStatic() {
+      const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      let n;
+      while ((n = w.nextNode())) {
+        if (n.parentElement.closest("script, style, [data-notr]")) continue;
+        const m = n.nodeValue.match(/^(\s*)([\s\S]*?)(\s*)$/);
+        const src = m[2].replace(/\s+/g, " ");
+        if (/[А-Яа-яЁё]/.test(src)) STATIC.push({ n, pre: m[1] ? " " : "", post: m[3] ? " " : "", src });
+      }
+      for (const el of document.querySelectorAll("[placeholder],[aria-label],[alt],[title]"))
+        for (const a of ["placeholder", "aria-label", "alt", "title"]) {
+          const src = el.getAttribute(a);
+          if (src && /[А-Яа-яЁё]/.test(src)) STATIC.push({ el, a, src });
+        }
+    })();
+    const TITLE_RU = "Портал изделий СТаМ — мезузы, тфилин, свитки с паспортом";
+    function applyLang() {
+      document.documentElement.lang = lang;
+      document.documentElement.dir = lang === "he" ? "rtl" : "ltr";
+      document.title = T(TITLE_RU);
+      for (const s of STATIC) {
+        if (s.n) s.n.nodeValue = s.pre + T(s.src) + s.post;
+        else s.el.setAttribute(s.a, T(s.src));
+      }
+      document.querySelectorAll("#langs button").forEach(b => b.classList.toggle("on", b.dataset.lang === lang));
+    }
+    function setLang(l) {
+      if (!LANGS[l]) return;
+      lang = l;
+      try { localStorage.setItem(LANG_KEY, l); } catch { /* язык не запомнится */ }
+      applyLang();
+      $("typeChips").innerHTML = ["Мезуза", "Тфилин", "Сефер Тора", "Мегила"].map(x => `<button type="button" data-type="${T(x)}">${T(x)}</button>`).join("");
+      if (editId) { $("formTitle").textContent = T("Изменить изделие"); $("itemForm").querySelector("button[type=submit]").textContent = T("Сохранить изменения"); } else resetFormTexts();
+      applyMode();
+      renderAll();
+    }
+
     const STATUS_META = {
       ready: { label: "Готово к продаже", cls: "bg-emerald-100 text-emerald-800" },
       magia: { label: "На проверке מגיה", cls: "bg-amber-100 text-amber-800" },
@@ -283,14 +658,13 @@
     let pendingPhotoDataUrl = "";
     let currentTab = "catalog";
 
-    const $ = id => document.getElementById(id);
     // Всё, что ввели люди, вставляется в страницу только как текст
     const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
     const safePhoto = s => /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+\/=]+$/.test(s || "") ? s : "";
     const withKey = url => KEY ? `${url}${url.includes("?") ? "&" : "?"}key=${encodeURIComponent(KEY)}` : url;
     // Время заявки: на общем портале — ISO в UTC, показываем по часам посетителя
     const fmtTime = s => /^\d{4}-\d\d-\d\dT/.test(s || "")
-      ? new Date(s).toLocaleString("ru-RU", { dateStyle: "short", timeStyle: "short" }) : (s || "");
+      ? new Date(s).toLocaleString(lang === "he" ? "he-IL" : lang === "en" ? "en-GB" : "ru-RU", { dateStyle: "short", timeStyle: "short" }) : (s || "");
     const soferName = slug => sofers.find(x => x.slug === slug)?.name || slug;
 
     function loadLocal(key, fallback) {
@@ -319,7 +693,7 @@
         if (CENTRAL && KEY && r.status === 403) {
           // ключ отозван или отключён — дальше как покупатель
           logout(false);
-          loadError = "Ключ софера не подошёл: вход отменён. Обратитесь к администратору портала.";
+          loadError = T("Ключ софера не подошёл: вход отменён. Обратитесь к администратору портала.");
           r = await fetch(API + (soferSlug ? `?sofer=${encodeURIComponent(soferSlug)}` : ""), { cache: "no-store" });
         }
         if (!r.ok) throw new Error(r.status);
@@ -338,7 +712,7 @@
           owner = false;
           items = [];
           requests = [];
-          loadError = "Портал сейчас недоступен. Обновите страницу чуть позже.";
+          loadError = T("Портал сейчас недоступен. Обновите страницу чуть позже.");
         } else {
           owner = true;
           items = loadLocal(STORAGE_KEY, DEMO_ITEMS);
@@ -359,7 +733,7 @@
       // text/plain — простой запрос без предварительной проверки CORS; сервер всё равно читает JSON
       const r = await fetch(url, { method: "POST", headers: { "Content-Type": CENTRAL ? "text/plain;charset=UTF-8" : "application/json" }, body: JSON.stringify(body) });
       const d = await r.json().catch(() => ({}));
-      if (!r.ok) throw new Error(d.reason || `ошибка ${r.status}`);
+      if (!r.ok) throw new Error(d.reason || T("ошибка {n}", { n: r.status }));
       return d;
     }
 
@@ -368,38 +742,98 @@
       el.textContent = msg;
       el.classList.remove("hidden");
       clearTimeout(window.__toastTimer);
-      window.__toastTimer = setTimeout(() => el.classList.add("hidden"), 3000);
+      window.__toastTimer = setTimeout(() => el.classList.add("hidden"), 3200);
     }
 
+    // --- связь страниц софера: портал ↔ «День софера» ↔ навигатор по буквам -------------------
+    const SITE = "https://teacherrg.github.io/Helper-soifer/";
+    (function siteLinks() {
+      if (CENTRAL) return;                       // на общем портале ссылки относительные: app/ и stam/
+      const local = location.protocol !== "file:";
+      for (const id of ["navApp", "footApp", "workLink"]) {
+        const a = $(id);
+        a.href = local ? "/" : SITE + "app/";
+        if (local) { const s = STATIC.find(x => x.n && x.n.parentElement === a); if (s) s.src = id === "workLink" ? "🖥 Открыть программу софера" : id === "navApp" ? "🖥 Программа софера" : "Программа софера"; }
+      }
+      for (const id of ["navStam", "footStam"]) { $(id).href = SITE + "stam/"; $(id).target = "_blank"; $(id).rel = "noopener"; }
+    })();
+
+    const STATUS_RU = { ready: "Готово к продаже", magia: "На проверке מגיה", sold: "Передано / Продано" };
+    const stLabel = s => T(STATUS_RU[s] || STATUS_RU.magia);
+    const priceOf = i => (!i.price || i.price === "По запросу" ? T("По запросу") : i.price);
+    const stBadge = s => `<span class="st ${STATUS_RU[s] ? s : "magia"}">${stLabel(s)}</span>`;
+    // буква-заглушка вместо фото: по виду изделия
+    const letterOf = i => { const s = `${i.type} ${i.title}`.toLowerCase(); return /мезуз|מזוז|mezuz/.test(s) ? "מ" : /тфил|תפיל|tefil/.test(s) ? "ת" : /мегил|מגיל|megil/.test(s) ? "א" : "ס"; };
+    const picHtml = (item, cls = "") => { const p = safePhoto(item.photo_data); return p ? `<img src="${p}" alt="${esc(item.title)}" ${cls} loading="lazy" />` : `<span class="ph" aria-hidden="true">${letterOf(item)}</span>`; };
+    const pageUrl = q => { const u = new URL(location.href); u.search = ""; u.hash = ""; for (const [k, v] of Object.entries(q)) if (v) u.searchParams.set(k, v); return u.toString(); };
+    async function copyText(text, okMsg) {
+      try { await navigator.clipboard.writeText(text); showToast(okMsg); }
+      catch { prompt(T("Скопируйте ссылку:"), text); }
+    }
+    async function share(title, url) {
+      if (navigator.share) { try { await navigator.share({ title, url }); } catch { /* передумал */ } }
+      else copyText(url, T("Ссылка скопирована"));
+    }
+
+    // новые заявки — те, что пришли после последнего просмотра раздела «Заявки»
+    const SEEN_KEY = "sofer_portal_seen_req_v1";
+    const seenAt = () => { try { return localStorage.getItem(SEEN_KEY) || ""; } catch { return ""; } };
+    const newRequests = () => { const s = seenAt(); return requests.filter(r => String(r.created_at) > s); };
+    function markSeen() {
+      const last = requests.map(r => String(r.created_at)).sort().pop();
+      if (last) try { localStorage.setItem(SEEN_KEY, last); } catch { /* без хранилища отметка не запомнится */ }
+    }
+
+    let statusFilter = "all";
+    let query = "";
+    let editId = "";
+
     function applyMode() {
-      document.querySelectorAll('[data-tab="requests"], [data-tab="add"], [data-tab="api"], #exportJsonBtn, #onboardingBtn')
-        .forEach(el => el.classList.toggle("hidden", !owner));
+      const isOwner = owner;
+      $("tabs").classList.toggle("hidden", !isOwner);
+      $("dash").classList.toggle("hidden", !isOwner);
+      $("hero").classList.toggle("hidden", isOwner || currentTab !== "catalog");
       $("logoutBtn").classList.toggle("hidden", !(CENTRAL && owner));
       $("apiCentralOnly").classList.toggle("hidden", !CENTRAL);
+      // кабинет
+      $("dashTitle").textContent = me ? T("Шалом, {name}", { name: me.name }) : T("Мои изделия");
+      $("nAll").textContent = items.length;
+      $("nReady").textContent = items.filter(i => i.status === "ready").length;
+      $("nMagia").textContent = items.filter(i => i.status === "magia").length;
+      const fresh = newRequests().length;
+      $("nReq").textContent = fresh || requests.length;
+      $("nReqLabel").textContent = T(fresh ? "новых заявок" : "заявок");
+      $("tileReq").classList.toggle("hot", !!fresh);
+      $("reqBadge").textContent = fresh;
+      $("reqBadge").classList.toggle("hidden", !fresh);
+      const my = me?.page || "";
+      $("myPage").classList.toggle("hidden", !my);
+      $("myPageUrl").textContent = my;
+      $("sharePage").classList.toggle("hidden", !navigator.share);
+      // витрина
+      const one = soferSlug && !isOwner;
+      $("heroTitle").textContent = one ? T("Софер {name}", { name: soferName(soferSlug) }) : T("Мезузы, тфилин и свитки — напрямую от софера");
+      $("heroText").textContent = one
+        ? T("Изделий на портале: {n}. У каждого — паспорт: пергамент, чернила и проверка магиа.", { n: items.length })
+        : T("У каждого изделия — паспорт: кто писал, какой пергамент и чернила, что показала проверка магиа. Заявка уходит прямо соферу.");
+      $("heroSteps").classList.toggle("hidden", !!one);
+      $("heroBack").classList.toggle("hidden", !one);
       // фильтр по соферу — на общем портале для покупателя
       const sel = $("soferFilter");
-      const showSofers = CENTRAL && online && !owner && sofers.length > 0;
+      const showSofers = CENTRAL && online && !owner && sofers.length > 1;
       sel.classList.toggle("hidden", !showSofers);
       if (showSofers) {
         const known = sofers.some(x => x.slug === soferSlug);
-        sel.innerHTML = `<option value="">Все соферы</option>` + sofers.map(x =>
+        sel.innerHTML = `<option value="">${T("Все соферы")}</option>` + sofers.map(x =>
           `<option value="${esc(x.slug)}">${esc(x.name)}</option>`).join("") +
           (soferSlug && !known ? `<option value="${esc(soferSlug)}">${esc(soferSlug)}</option>` : "");
         sel.value = soferSlug;
       }
-      $("catalogTitle").textContent = owner && me ? `Мои изделия — ${me.name}`
-        : soferSlug ? `Изделия софера: ${soferName(soferSlug)}` : "Каталог изделий";
-      let note = $("modeNote");
-      if (!note) {
-        note = document.createElement("p");
-        note.id = "modeNote";
-        note.className = "text-xs font-medium px-3 py-2 rounded-xl border border-stone-200 dark:border-slate-700 surface-alt bg-stone-50";
-        document.querySelector("main").prepend(note);
-      }
+      $("catalogTitle").textContent = T(owner ? "Мои изделия" : soferSlug ? "Изделия софера" : "Каталог изделий");
+      const note = $("modeNote");
       note.textContent = loadError ? loadError
-        : !online ? "Страница открыта без приложения софера: данные хранятся только в этом браузере, изделия ниже — примеры."
-        : owner && me ? `Вы вошли как софер «${me.name}»: видны ваши изделия и заявки на них. Ваша страница для покупателей: ${me.page}`
-        : owner ? "Режим владельца: видны заявки покупателей, можно публиковать изделия." : "";
+        : !online ? T("Страница открыта без приложения софера: данные хранятся только в этом браузере, изделия ниже — примеры.")
+        : owner && !me ? T("Режим владельца: видны заявки покупателей, можно публиковать изделия.") : "";
       note.classList.toggle("hidden", !note.textContent);
     }
 
@@ -408,141 +842,147 @@
       currentTab = tabName;
       document.querySelectorAll(".tab-panel").forEach(p => p.classList.add("hidden"));
       $(`tab-${tabName}`)?.classList.remove("hidden");
-      document.querySelectorAll(".nav-btn").forEach(btn => {
-        btn.classList.toggle("tab-active", btn.dataset.tab === tabName);
-      });
+      document.querySelectorAll(".nav-btn").forEach(btn => btn.classList.toggle("on", btn.dataset.tab === tabName || (tabName === "passport" && btn.dataset.tab === "catalog")));
+      $("hero").classList.toggle("hidden", owner || tabName !== "catalog");
       if (tabName === "api") renderApi();
-      if (tabName === "requests") renderRequests();
+      if (tabName === "requests") { renderRequests(); markSeen(); setTimeout(applyMode, 1500); }
+      if (tabName !== "add" && editId) resetForm();
     }
+    document.querySelectorAll(".nav-btn").forEach(btn => btn.addEventListener("click", () => { setUrl({}); switchTab(btn.dataset.tab); }));
+    document.querySelectorAll("[data-go]").forEach(btn => btn.addEventListener("click", () => {
+      if (btn.dataset.status) { statusFilter = btn.dataset.status; renderCatalog(); }
+      setUrl({});
+      switchTab(btn.dataset.go);
+    }));
 
-    document.querySelectorAll(".nav-btn").forEach(btn => {
-      btn.addEventListener("click", () => switchTab(btn.dataset.tab));
-    });
-
-    function openPassport(id) {
+    // адрес страницы хранит открытое изделие и софера: работает кнопка «Назад» и ссылкой можно поделиться
+    function setUrl(q, push = false) {
+      const url = pageUrl({ sofer: soferSlug, ...q });
+      if (url === location.href) return;
+      history[push ? "pushState" : "replaceState"](null, "", url);
+    }
+    function openPassport(id, push = true) {
       selectedId = id;
       renderPassport();
       switchTab("passport");
+      setUrl({ item: id }, push);
+      scrollTo(0, 0);
     }
+    function backToCatalog() {
+      setUrl({});
+      switchTab("catalog");
+    }
+    addEventListener("popstate", () => {
+      const q = new URLSearchParams(location.search);
+      const id = q.get("item");
+      if ((q.get("sofer") || "") !== soferSlug) { soferSlug = q.get("sofer") || ""; refresh().then(() => (id && items.some(i => i.id === id) ? openPassport(id, false) : switchTab("catalog"))); return; }
+      if (id && items.some(i => i.id === id)) openPassport(id, false); else switchTab("catalog");
+    });
 
     function renderCatalog() {
-      const filter = $("statusFilter").value;
-      const list = filter === "all" ? items : items.filter(i => i.status === filter);
+      const count = s => (s === "all" ? items.length : items.filter(i => i.status === s).length);
+      $("statusChips").innerHTML = ["all", "ready", "magia", "sold"].filter(s => s === "all" || count(s)).map(s =>
+        `<button type="button" data-status="${s}" class="${statusFilter === s ? "on" : ""}">${s === "all" ? T("Все") : stLabel(s)} <small>${count(s)}</small></button>`).join("");
+      $("search").classList.toggle("hidden", items.length < 4);
+      const q = query.trim().toLowerCase();
+      const list = items.filter(i => (statusFilter === "all" || i.status === statusFilter) &&
+        (!q || [i.title, i.type, i.sofer_name, i.magia_summary, i.price].some(v => String(v || "").toLowerCase().includes(q))));
       const grid = $("catalogGrid");
       if (!list.length) {
-        grid.innerHTML = `<p class="text-sm text-slate-500 muted-text">${items.length ? "Нет изделий с таким статусом." : "На портале пока нет изделий."}</p>`;
+        grid.innerHTML = `<div class="empty" style="grid-column:1/-1"><span class="he">ס</span>${T(items.length ? "По этому запросу ничего нет." : owner ? "Вы ещё ничего не опубликовали." : "На портале пока нет изделий.")}
+          ${owner && !items.length ? `<p style="margin-top:12px"><button class="primary" data-tabgo="add">${T("＋ Добавить первое изделие")}</button></p>` : ""}</div>`;
         return;
       }
-      grid.innerHTML = list.map(item => {
-        const meta = STATUS_META[item.status] || STATUS_META.magia;
-        const photo = safePhoto(item.photo_data);
-        const photoHtml = photo
-          ? `<img src="${photo}" alt="${esc(item.title)}" class="w-full h-36 object-cover rounded-lg mb-2 border border-stone-200 dark:border-slate-700" />`
-          : "";
-        return `
-          <div class="surface-alt bg-stone-50 border border-stone-200 rounded-xl p-4 flex flex-col justify-between gap-3">
-            <div>
-              ${photoHtml}
-              <div class="flex items-start justify-between gap-2">
-                <h3 class="text-sm font-bold min-w-0 break-words">${esc(item.title)}</h3>
-                <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full whitespace-nowrap ${meta.cls}">${meta.label}</span>
-              </div>
-              <p class="text-xs text-slate-500 muted-text mt-1">${esc(item.type)}</p>
-              ${item.sofer_name && !owner ? `<p class="text-xs mt-1">Софер: <button data-sofer="${esc(item.sofer_slug)}" class="font-semibold text-amber-700">${esc(item.sofer_name)}</button></p>` : ""}
-              <p class="text-xs mt-2">${esc(item.magia_summary)}</p>
-            </div>
-            <div class="flex items-center justify-between pt-2 border-t border-stone-200 dark:border-slate-700">
-              <span class="text-xs font-medium text-slate-600 dark:text-slate-300">${esc(item.price || "По запросу")}</span>
-              <button data-open="${esc(item.id)}" class="text-xs font-medium px-3 py-1.5 rounded-lg bg-slate-900 text-white hover:bg-slate-800 transition">
-                Паспорт
-              </button>
-            </div>
-          </div>
-        `;
-      }).join("");
+      grid.innerHTML = list.map(item => `
+        <button type="button" class="item" data-open="${esc(item.id)}">
+          <span class="pic">${picHtml(item)}${stBadge(item.status)}</span>
+          <span class="body">
+            <h3>${esc(item.title)}</h3>
+            <span class="muted small">${esc(item.type)}${item.sofer_name && !owner && !soferSlug ? ` · ${T("софер {name}", { name: esc(item.sofer_name) })}` : ""}</span>
+            ${item.magia_summary ? `<span class="sum">${esc(item.magia_summary)}</span>` : ""}
+            <span class="foot"><b>${esc(priceOf(item))}</b><span>${T("Паспорт →")}</span></span>
+          </span>
+        </button>`).join("");
     }
 
     function renderPassport() {
       const item = items.find(i => i.id === selectedId) || items[0];
       const box = $("passportView");
-      if (!item) {
-        box.innerHTML = `<p class="text-sm text-slate-500">Нет опубликованных изделий.</p>`;
-        return;
-      }
-      const meta = STATUS_META[item.status] || STATUS_META.magia;
-      const photo = safePhoto(item.photo_data);
-      const passportPhotoHtml = photo
-        ? `<div class="mb-4"><img src="${photo}" alt="${esc(item.title)}" class="w-full max-h-72 object-contain rounded-xl border border-stone-200 dark:border-slate-700 bg-white dark:bg-slate-800" /></div>`
-        : "";
+      if (!item) { box.innerHTML = `<div class="empty">${T("Нет опубликованных изделий.")}</div>`; return; }
+      const link = pageUrl({ item: item.id });
+      const sold = item.status === "sold";
+      const reqN = requests.filter(r => r.item_id === item.id).length;
       box.innerHTML = `
-        <div class="flex flex-wrap items-start justify-between gap-3 border-b border-stone-200 dark:border-slate-700 pb-4 mb-4">
+        <div class="pass-top">
+          <button class="small" data-back>${T("← К каталогу")}</button>
+          <span style="display:flex;gap:6px"><button class="small" data-copy="${esc(link)}">${T("Ссылка")}</button>${navigator.share ? `<button class="small" data-share="${esc(link)}">${T("Поделиться")}</button>` : ""}</span>
+        </div>
+        <div class="pass">
+          <div class="pic">${picHtml(item, "data-zoom")}</div>
           <div>
-            <span class="text-xs font-semibold uppercase tracking-wider text-amber-700">Паспорт изделия</span>
-            <h2 class="text-xl font-bold mt-1 break-words">${esc(item.title)}</h2>
-            <p class="text-xs text-slate-500 muted-text mt-0.5">ID: <code>${esc(item.id)}</code> • Обновлено: ${esc(item.updated_at)}</p>
+            <p class="kicker">${T("Паспорт изделия")}</p>
+            <h2>${esc(item.title)}</h2>
+            <p style="margin-top:8px">${stBadge(item.status)}</p>
+            <dl class="facts">
+              <dt>${T("Вид")}</dt><dd>${esc(item.type)}</dd>
+              ${item.sofer_name ? `<dt>${T("Софер")}</dt><dd><a href="${esc(pageUrl({ sofer: item.sofer_slug }))}" data-sofer="${esc(item.sofer_slug)}">${esc(item.sofer_name)}</a></dd>` : ""}
+              <dt>${T("Пергамент")} <span class="he">קלף</span></dt><dd>${esc(item.klaf_batch_id) || "—"}</dd>
+              <dt>${T("Чернила")} <span class="he">דיו</span></dt><dd>${esc(item.dio_batch_id) || "—"}</dd>
+              <dt>${T("Цена")}</dt><dd>${esc(priceOf(item))}</dd>
+              <dt>${T("Обновлено")}</dt><dd>${esc(item.updated_at)}</dd>
+            </dl>
+            <div class="magia ${item.status === "magia" ? "wait" : ""}"><b>${T("Проверка")} <span class="he">מגיה</span></b>${esc(item.magia_summary) || T("Сведений о проверке пока нет.")}</div>
+            ${owner ? `
+              <div class="owner-box">
+                <span class="small muted" style="flex:1 1 100%">${T("Видно только вам")}${reqN ? T(" · заявок на это изделие: {n}", { n: reqN }) : ""}</span>
+                <select data-setstatus="${esc(item.id)}" aria-label="${T("Статус")}">${Object.keys(STATUS_RU).map(k => `<option value="${k}" ${item.status === k ? "selected" : ""}>${stLabel(k)}</option>`).join("")}</select>
+                <button class="small" data-edit="${esc(item.id)}">${T("Изменить")}</button>
+                ${CENTRAL || !online ? `<button class="small danger" data-del="${esc(item.id)}">${T("Снять с портала")}</button>` : ""}
+              </div>` : `
+              <div class="cta sticky">
+                ${sold ? `<span class="muted">${T("Это изделие уже передано. Посмотрите другие работы софера.")}</span>`
+                  : `<button class="primary" data-order="${esc(item.id)}">${T("Оставить заявку")}</button>
+                     <span class="muted small extra">${T("Софер свяжется с вами сам. Оплата на портале не проводится.")}</span>`}
+              </div>`}
+            <p class="muted small" style="margin-top:12px">${T("№ паспорта:")} <code>${esc(item.id)}</code></p>
           </div>
-          <span class="text-xs font-semibold px-3 py-1 rounded-full ${meta.cls}">${meta.label}</span>
-        </div>
-
-        ${passportPhotoHtml}
-
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
-          <div class="surface-alt bg-stone-50 border border-stone-200 rounded-xl p-4 space-y-1.5">
-            <h3 class="font-bold">Характеристики</h3>
-            <p>Тип: ${esc(item.type)}</p>
-            ${item.sofer_name ? `<p>Софер: <button data-sofer="${esc(item.sofer_slug)}" class="font-semibold text-amber-700">${esc(item.sofer_name)}</button></p>` : ""}
-            <p>Условия / цена: <strong>${esc(item.price || "По запросу")}</strong></p>
-          </div>
-          <div class="surface-alt bg-stone-50 border border-stone-200 rounded-xl p-4 space-y-1.5">
-            <h3 class="font-bold">Материалы</h3>
-            <p>Пергамент (קלף): <code>${esc(item.klaf_batch_id) || "—"}</code></p>
-            <p>Чернила (דיו): <code>${esc(item.dio_batch_id) || "—"}</code></p>
-          </div>
-          <div class="surface-alt bg-stone-50 border border-stone-200 rounded-xl p-4 space-y-1.5 md:col-span-2">
-            <h3 class="font-bold">Сводка проверки מגיה</h3>
-            <p>${esc(item.magia_summary) || "—"}</p>
-          </div>
-        </div>
-
-        <div class="mt-5 pt-4 border-t border-stone-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-3">
-          <p class="text-xs text-slate-500 muted-text">Интересует это изделие? Оставьте заявку — продавец свяжется с вами.</p>
-          <button data-order="${esc(item.id)}" class="rounded-lg bg-amber-700 hover:bg-amber-800 text-white text-sm font-medium px-4 py-2 transition">
-            Оставить заявку / Купить
-          </button>
-        </div>
-      `;
+        </div>`;
     }
 
+    const contactLink = c => {
+      const s = String(c || "").trim();
+      if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s)) return `<a href="mailto:${esc(s)}">${esc(s)}</a>`;
+      const tel = s.replace(/[^\d+]/g, "");
+      return /^\+?\d{7,15}$/.test(tel) ? `<a href="tel:${esc(tel)}">${esc(s)}</a>` : esc(s);
+    };
     function renderRequests() {
       const list = $("requestsList");
       if (!requests.length) {
-        list.innerHTML = `<p class="text-sm text-slate-500 muted-text">Заявок пока нет. Они появятся здесь, когда покупатель нажмёт «Оставить заявку / Купить» в паспорте изделия.</p>`;
+        list.innerHTML = `<div class="empty">${T("Заявок пока нет. Они появятся здесь, когда покупатель нажмёт «Оставить заявку» в паспорте изделия.")}</div>`;
         return;
       }
+      const seen = seenAt();
       list.innerHTML = requests.map(r => `
-        <div class="surface-alt bg-stone-50 border border-stone-200 rounded-xl p-4 text-sm space-y-1">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <strong class="min-w-0 break-words">${esc(r.item_title)}</strong>
-            <span class="text-xs text-slate-500 muted-text">${esc(fmtTime(r.created_at))}</span>
-          </div>
-          <p class="text-xs break-words">Покупатель: <strong>${esc(r.buyer_name)}</strong> (${esc(r.contact)})</p>
-          ${r.comment ? `<p class="text-xs text-slate-600 dark:text-slate-300 mt-1 whitespace-pre-wrap">${esc(r.comment)}</p>` : ""}
-        </div>
-      `).join("");
+        <div class="req ${String(r.created_at) > seen ? "new" : ""}">
+          <div class="who"><b>${esc(r.buyer_name)}</b>${contactLink(r.contact)}
+            <button class="small" data-copy="${esc(r.contact)}" data-msg="${T("Контакт скопирован")}">${T("Копировать")}</button>
+            <span class="muted small" style="margin-inline-start:auto">${esc(fmtTime(r.created_at))}</span></div>
+          <p class="small">${T("Изделие:")} ${items.some(i => i.id === r.item_id) ? `<a href="${esc(pageUrl({ item: r.item_id }))}" data-open="${esc(r.item_id)}">${esc(r.item_title)}</a>` : esc(r.item_title)}</p>
+          ${r.comment ? `<p style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(r.comment)}</p>` : ""}
+        </div>`).join("");
     }
 
     function exchangeData(short) {
       return {
-        items: items.map(i => short && i.photo_data ? { ...i, photo_data: `(картинка, ${Math.round(i.photo_data.length / 1024)} КБ)` } : i),
+        items: items.map(i => short && i.photo_data ? { ...i, photo_data: T("(картинка, {n} КБ)", { n: Math.round(i.photo_data.length / 1024) }) } : i),
         requests
       };
     }
-
     function renderApi() {
       $("apiStatus").textContent = CENTRAL
-        ? (online ? `Общий портал: ${API_BASE}. Программа софера публикует сюда со своим ключом.` : `Общий портал ${API_BASE} не отвечает.`)
-        : online ? `Приложение софера подключено: ${location.origin}`
-        : "Приложение софера не подключено — страница открыта как файл.";
+        ? T(online ? "Общий портал подключён: {url}" : "Общий портал {url} не отвечает.", { url: API_BASE })
+        : online ? T("Программа софера подключена: {url}", { url: location.origin })
+        : T("Программа софера не подключена — страница открыта как файл.");
       $("jsonPreview").textContent = JSON.stringify(exchangeData(true), null, 2);
     }
 
@@ -552,7 +992,6 @@
       renderRequests();
       if (currentTab === "api") renderApi();
     }
-
     async function refresh() {
       await loadData();
       applyMode();
@@ -561,28 +1000,102 @@
 
     function showSofer(slug) {
       soferSlug = slug || "";
-      const q = new URLSearchParams(location.search);
-      if (soferSlug) q.set("sofer", soferSlug); else q.delete("sofer");
-      q.delete("item");
-      history.replaceState(null, "", location.pathname + (q.toString() ? `?${q}` : ""));
+      history.pushState(null, "", pageUrl({ sofer: soferSlug }));
+      statusFilter = "all";
       switchTab("catalog");
       refresh();
+      scrollTo(0, 0);
     }
 
-    $("catalogGrid").addEventListener("click", e => {
-      const btn = e.target.closest("[data-open]");
-      if (btn) openPassport(btn.dataset.open);
-      const s = e.target.closest("[data-sofer]");
-      if (s) showSofer(s.dataset.sofer);
+    // --- действия ---------------------------------------------------------------------------
+    document.addEventListener("click", e => {
+      const el = e.target.closest("[data-open],[data-sofer],[data-back],[data-copy],[data-share],[data-order],[data-edit],[data-del],[data-zoom],[data-tabgo],#statusChips [data-status]");
+      if (!el) return;
+      const d = el.dataset;
+      if ("open" in d) { e.preventDefault(); return openPassport(d.open); }
+      if ("sofer" in d) { e.preventDefault(); return showSofer(d.sofer); }
+      if ("back" in d) return backToCatalog();
+      if ("copy" in d) return copyText(d.copy, d.msg || T("Ссылка скопирована"));
+      if ("share" in d) return share(document.title, d.share);
+      if ("order" in d) return openOrderModal(d.order);
+      if ("edit" in d) return editItem(d.edit);
+      if ("del" in d) return removeItem(d.del);
+      if ("tabgo" in d) return switchTab(d.tabgo);
+      if ("zoom" in d) { $("zoomImg").src = el.src; return $("zoomModal").classList.remove("hidden"); }
+      if ("status" in d) { statusFilter = d.status; return renderCatalog(); }
     });
+    document.addEventListener("change", e => {
+      const el = e.target.closest("[data-setstatus]");
+      if (el) setStatus(el.dataset.setstatus, el.value);
+    });
+    $("zoomModal").addEventListener("click", () => $("zoomModal").classList.add("hidden"));
+    document.addEventListener("click", e => {
+      if (e.target.closest("[data-terms]")) { e.preventDefault(); $("termsModal").classList.remove("hidden"); }
+      const c = e.target.closest("[data-close]");
+      if (c || e.target.id === "termsModal") $(c ? c.dataset.close : "termsModal").classList.add("hidden");
+    });
+    $("search").addEventListener("input", e => { query = e.target.value; renderCatalog(); });
     $("soferFilter").addEventListener("change", e => showSofer(e.target.value));
-    $("logoutBtn").addEventListener("click", () => { logout(); showToast("Вы вышли: портал открыт как для покупателя"); });
-    $("passportView").addEventListener("click", e => {
-      const btn = e.target.closest("[data-order]");
-      if (btn) openOrderModal(btn.dataset.order);
-      const s = e.target.closest("[data-sofer]");
-      if (s) showSofer(s.dataset.sofer);
+    $("logoutBtn").addEventListener("click", () => { logout(); showToast(T("Вы вышли: портал открыт как для покупателя")); });
+    $("copyPage").addEventListener("click", () => copyText(me?.page || "", T("Ссылка на вашу страницу скопирована")));
+    $("sharePage").addEventListener("click", () => share(T("Софер {name}", { name: me?.name || "" }), me?.page || ""));
+    $("homeLink").addEventListener("click", e => { e.preventDefault(); soferSlug && !owner ? showSofer("") : backToCatalog(); });
+    $("navPortal").addEventListener("click", e => { e.preventDefault(); $("homeLink").click(); });
+    document.addEventListener("keydown", e => {
+      if (e.key !== "Escape") return;
+      for (const id of ["zoomModal", "orderModal", "onboardingModal", "termsModal"]) $(id).classList.add("hidden");
     });
+
+    // поля изделия без фото: фото сервер оставляет прежним, если его не прислать
+    const fieldsOf = i => ({ id: i.id, title: i.title, type: i.type, status: i.status, klaf_batch_id: i.klaf_batch_id || "", dio_batch_id: i.dio_batch_id || "", magia_summary: i.magia_summary || "", price: i.price || "" });
+    async function setStatus(id, status) {
+      const item = items.find(i => i.id === id);
+      if (!item || item.status === status) return;
+      try {
+        if (online) { await send(withKey(`${API}/items`), { ...fieldsOf(item), status }); await refresh(); }
+        else { item.status = status; saveLocal(); applyMode(); renderAll(); }
+        showToast(T("Статус: {s}", { s: stLabel(status) }));
+      } catch (err) { showToast(T("Статус не изменён: {why}", { why: err.message })); renderPassport(); }
+    }
+    async function removeItem(id) {
+      const item = items.find(i => i.id === id);
+      if (!item || !confirm(T("Снять «{title}» с портала? Покупатели перестанут его видеть.", { title: item.title }))) return;
+      try {
+        if (online) {
+          const r = await fetch(withKey(`${API}/items/${encodeURIComponent(id)}`), { method: "DELETE" });
+          if (!r.ok) throw new Error((await r.json().catch(() => ({}))).reason || T("ошибка {n}", { n: r.status }));
+          await refresh();
+        } else { items = items.filter(i => i.id !== id); saveLocal(); applyMode(); renderAll(); }
+        backToCatalog();
+        showToast(T("Изделие снято с портала"));
+      } catch (err) { showToast(T("Не снято: {why}", { why: err.message })); }
+    }
+    function editItem(id) {
+      const item = items.find(i => i.id === id);
+      if (!item) return;
+      switchTab("add");
+      editId = id;
+      $("formTitle").textContent = T("Изменить изделие");
+      $("itemTitle").value = item.title; $("itemType").value = item.type; $("itemStatus").value = item.status;
+      $("itemPrice").value = item.price || ""; $("itemKlaf").value = item.klaf_batch_id || ""; $("itemDio").value = item.dio_batch_id || "";
+      $("itemMagiaSummary").value = item.magia_summary || "";
+      $("itemForm").querySelector("button[type=submit]").textContent = T("Сохранить изменения");
+      scrollTo(0, 0);
+    }
+    function resetForm() {
+      editId = "";
+      $("itemForm").reset();
+      pendingPhotoDataUrl = "";
+      $("itemPhotoPreviewWrap").classList.add("hidden");
+      $("itemPhotoPreview").removeAttribute("src");
+      resetFormTexts();
+    }
+    function resetFormTexts() {
+      $("formTitle").textContent = T("Новое изделие");
+      $("itemForm").querySelector("button[type=submit]").textContent = T("Опубликовать изделие");
+    }
+    $("typeChips").innerHTML = ["Мезуза", "Тфилин", "Сефер Тора", "Мегила"].map(x => `<button type="button" data-type="${T(x)}">${T(x)}</button>`).join("");
+    $("typeChips").addEventListener("click", e => { const b = e.target.closest("[data-type]"); if (b) { e.preventDefault(); $("itemType").value = b.dataset.type; } });
 
     function openOrderModal(id) {
       const item = items.find(i => i.id === id);
@@ -590,17 +1103,14 @@
       orderTargetId = id;
       $("orderModalItemTitle").textContent = item.title;
       $("orderModal").classList.remove("hidden");
+      $("buyerName").focus();
     }
-
     function closeOrderModal() {
       $("orderModal").classList.add("hidden");
       orderTargetId = null;
     }
-
     $("closeOrderModal").addEventListener("click", closeOrderModal);
-    $("orderModal").addEventListener("click", e => {
-      if (e.target.id === "orderModal") closeOrderModal();
-    });
+    $("orderModal").addEventListener("click", e => { if (e.target.id === "orderModal") closeOrderModal(); });
 
     $("orderForm").addEventListener("submit", async e => {
       e.preventDefault();
@@ -620,17 +1130,16 @@
           requests.unshift({ id: `req_${Date.now()}`, item_title: item.title,
                              created_at: new Date().toISOString().slice(0, 16).replace("T", " "), ...req });
           saveLocal();
+          applyMode();
           renderRequests();
         }
         e.target.reset();
         closeOrderModal();
-        showToast("Заявка отправлена");
+        showToast(T("Заявка отправлена — софер свяжется с вами"));
       } catch (err) {
-        showToast(`Заявка не отправлена: ${err.message}`);
+        showToast(T("Заявка не отправлена: {why}", { why: err.message }));
       }
     });
-
-    $("statusFilter").addEventListener("change", renderCatalog);
 
     $("itemPhotoInput").addEventListener("change", e => {
       const file = e.target.files?.[0];
@@ -641,13 +1150,13 @@
       if (file.size > 1000000) {
         e.target.value = "";
         clear();
-        showToast("Фото больше 1 МБ — уменьшите его");
+        showToast(T("Фото больше 1 МБ — уменьшите его"));
         return;
       }
       const reader = new FileReader();
       reader.onload = ev => {
         pendingPhotoDataUrl = safePhoto(ev.target?.result);
-        if (!pendingPhotoDataUrl) { e.target.value = ""; clear(); showToast("Нужна картинка png, jpeg, webp или gif"); return; }
+        if (!pendingPhotoDataUrl) { e.target.value = ""; clear(); showToast(T("Нужна картинка png, jpeg, webp или gif")); return; }
         preview.src = pendingPhotoDataUrl;
         wrap.classList.remove("hidden");
       };
@@ -664,29 +1173,33 @@
         price: $("itemPrice").value.trim() || "По запросу",
         status: $("itemStatus").value,
         magia_summary: $("itemMagiaSummary").value.trim(),
-        photo_data: pendingPhotoDataUrl || ""
       };
+      const editing = editId;
+      if (editing) newItem.id = editing;
+      if (!editing || pendingPhotoDataUrl) newItem.photo_data = pendingPhotoDataUrl || "";   // при правке без нового фото остаётся прежнее
       try {
         if (online) {
           const saved = await send(withKey(`${API}/items`), newItem);
           selectedId = saved.id;
           await refresh();
         } else {
-          newItem.id = `item_${Date.now()}`;
-          newItem.updated_at = new Date().toISOString().slice(0, 10);
-          items.unshift(newItem);
+          const old = items.find(i => i.id === editing);
+          if (old) Object.assign(old, newItem, { updated_at: new Date().toISOString().slice(0, 10) });
+          else {
+            newItem.id = `item_${Date.now()}`;
+            newItem.updated_at = new Date().toISOString().slice(0, 10);
+            items.unshift(newItem);
+          }
           selectedId = newItem.id;
           saveLocal();
+          applyMode();
           renderAll();
         }
-        e.target.reset();
-        pendingPhotoDataUrl = "";
-        $("itemPhotoPreviewWrap").classList.add("hidden");
-        $("itemPhotoPreview").removeAttribute("src");
-        switchTab("catalog");
-        showToast("Изделие опубликовано на портале");
+        resetForm();
+        openPassport(selectedId);
+        showToast(T(editing ? "Изменения сохранены" : "Изделие опубликовано на портале"));
       } catch (err) {
-        showToast(`Не опубликовано: ${err.message}`);
+        showToast(T("Не опубликовано: {why}", { why: err.message }));
       }
     });
 
@@ -698,21 +1211,15 @@
       a.download = `sofer_portal_${new Date().toISOString().slice(0, 10)}.json`;
       a.click();
       URL.revokeObjectURL(url);
-      showToast("JSON портала скачан");
+      showToast(T("Копия портала скачана"));
     });
 
-    // Онбординг для сойфера
+    // Быстрый старт для софера
     const ONBOARDING_KEY = "sofer_onboarding_v1";
     const onboardingModal = $("onboardingModal");
-
     function loadOnboarding() {
-      try {
-        return JSON.parse(localStorage.getItem(ONBOARDING_KEY)) || {};
-      } catch {
-        return {};
-      }
+      try { return JSON.parse(localStorage.getItem(ONBOARDING_KEY)) || {}; } catch { return {}; }
     }
-
     function updateOnboardingUI() {
       const state = loadOnboarding();
       let done = 0;
@@ -720,22 +1227,11 @@
         cb.checked = !!state[cb.dataset.step];
         if (cb.checked) done++;
       });
-      $("onboardingProgress").textContent = `Выполнено: ${done} из 4`;
+      $("onboardingProgress").textContent = T("Выполнено: {n} из 4", { n: done });
     }
-
-    $("onboardingBtn").addEventListener("click", () => {
-      updateOnboardingUI();
-      onboardingModal.classList.remove("hidden");
-    });
-
-    $("closeOnboardingModal").addEventListener("click", () => {
-      onboardingModal.classList.add("hidden");
-    });
-
-    onboardingModal.addEventListener("click", e => {
-      if (e.target.id === "onboardingModal") onboardingModal.classList.add("hidden");
-    });
-
+    $("onboardingBtn").addEventListener("click", () => { updateOnboardingUI(); onboardingModal.classList.remove("hidden"); });
+    $("closeOnboardingModal").addEventListener("click", () => onboardingModal.classList.add("hidden"));
+    onboardingModal.addEventListener("click", e => { if (e.target.id === "onboardingModal") onboardingModal.classList.add("hidden"); });
     document.querySelectorAll(".onboarding-check").forEach(cb => {
       cb.addEventListener("change", () => {
         const state = loadOnboarding();
@@ -744,19 +1240,19 @@
         updateOnboardingUI();
       });
     });
+    $("onboardingGoAdd").addEventListener("click", () => { onboardingModal.classList.add("hidden"); switchTab("add"); });
 
-    $("onboardingGoAdd").addEventListener("click", () => {
-      onboardingModal.classList.add("hidden");
-      switchTab("add");
-    });
-
+    $("langs").innerHTML = Object.entries(LANGS).map(([k, v]) => `<button type="button" data-lang="${k}">${v}</button>`).join("");
+    $("langs").addEventListener("click", e => { const b = e.target.closest("[data-lang]"); if (b) setLang(b.dataset.lang); });
+    applyLang();
     (async () => {
       await refresh();
       const wanted = PARAMS.get("item");
-      if (wanted && items.some(i => i.id === wanted)) openPassport(wanted);
+      if (wanted && items.some(i => i.id === wanted)) openPassport(wanted, false);
+      else if (owner && ["requests", "add", "api"].includes(PARAMS.get("tab"))) switchTab(PARAMS.get("tab"));
       // владелец видит новые заявки без перезагрузки страницы
       setInterval(() => {
-        const busy = !$("orderModal").classList.contains("hidden") || currentTab === "add";
+        const busy = !$("orderModal").classList.contains("hidden") || currentTab === "add" || document.activeElement?.matches?.("input, select, textarea");
         if (online && owner && !document.hidden && !busy) refresh();
       }, 20000);
     })();
