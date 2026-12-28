@@ -52,7 +52,7 @@ export const HELP = {
       authorTitle: 'Автор',
       author: [
         '«День софера» создал софер Реувен Гринберг — софер СТаМ с многолетним стажем.',
-        'Сдал экзамены на софера и на магиа у рава Моше Вайнера. Учился в онлайн-академии «Шинантам», где также получил сертификаты софера и прошёл обучение магиа.',
+        'Сдал экзамены на софера и на магиа у рава Моше Вайнера. Учился в онлайн-махоне — ешиве «Вешинантам» (ושננתם), где также получил сертификаты софера и прошёл обучение магиа.',
         'Написал много мезуз и тфилин, писал свитки Торы, проверял и исправлял Торы — большой опыт во всех областях СТаМ. Приложение выросло из его ежедневной работы за столом софера.',
       ],
       link: 'Все страницы проекта',
@@ -122,7 +122,7 @@ export const HELP = {
       authorTitle: 'המחבר',
       author: [
         'את ״יום סופר סת״ם״ יצר הסופר ראובן גרינברג — סופר סת״ם בעל ותק של שנים רבות.',
-        'עבר מבחני סופר ומגיה אצל הרב משה וינר. למד באקדמיה המקוונת ״שינאנתם״, ושם גם קיבל תעודות סופר ולמד הגהה.',
+        'עבר מבחני סופר ומגיה אצל הרב משה וינר. למד במכון־ישיבה המקוון ״ושננתם״, ושם גם קיבל תעודות סופר ולמד הגהה.',
         'כתב מזוזות ותפילין רבים, כתב ספרי תורה, בדק ותיקן ספרי תורה — ניסיון רב בכל תחומי הסת״ם. האפליקציה צמחה מתוך עבודתו היומיומית ליד שולחן הסופר.',
       ],
       link: 'כל דפי הפרויקט',
@@ -192,7 +192,7 @@ export const HELP = {
       authorTitle: 'Author',
       author: [
         'Sofer’s Day was created by Reuven Grinberg — a STaM sofer with many years of experience.',
-        'He passed the sofer and magiah exams with Rabbi Moshe Weiner, and studied at the Shinantam online academy, where he also received sofer certificates and trained as a magiah.',
+        'He passed the sofer and magiah exams with Rabbi Moshe Weiner, and studied at Veshinantam (ושננתם), an online machon and yeshiva, where he also received sofer certificates and trained as a magiah.',
         'He has written many mezuzot and tefillin, written Sifrei Torah, and checked and repaired Torah scrolls — broad experience in every area of STaM. The app grew out of his daily work at the sofer’s desk.',
       ],
       link: 'All project pages',
