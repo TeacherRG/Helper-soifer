@@ -43,6 +43,19 @@ export const portalCached = () => cache?.data ?? null;
 let places = null;
 /** бесплатные места для соферов {total, taken, left}; без ключа спрашиваем общий список. null — сервер не ответил */
 export const portalPlaces = () => places;
+/** заявка софера на регистрацию: её одобряет администратор портала и присылает ссылку для входа */
+export async function portalApply(app) {
+  let r;
+  try {
+    r = await fetch(`${PORTAL_API}/api/portal/applications`, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=UTF-8' }, body: JSON.stringify(app) });
+  } catch {
+    throw Object.assign(new Error('net'), { code: 'net' });
+  }
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.reason || String(r.status));
+  if (d.places) places = d.places;
+  return d;
+}
 let placesAsked = 0;
 export async function loadPlaces() {
   if (places || Date.now() - placesAsked < 60000) return places;

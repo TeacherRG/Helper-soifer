@@ -14,6 +14,11 @@
 //   POST /api/admin/sofers                    {slug, name} → новый софер и его ключ (показывается один раз)
 //   POST /api/admin/sofers/<slug>/key         выдать новый ключ (старый перестаёт работать)
 //   POST /api/admin/sofers/<slug>/active      {active: true|false} — включить или отключить софера
+//   GET  /api/admin/applications              заявки соферов на регистрацию
+//   POST /api/admin/applications/<id>/approve {slug, name?} → софер создан, ключ и ссылка-приглашение
+//   POST /api/admin/applications/<id>/reject  отклонить заявку
+// Без ключа:
+//   POST /api/portal/applications             {name, contact, about?, lang?} — заявка софера на регистрацию
 //
 // Заявки — чужие имена и телефоны: каждый софер видит только заявки на свои изделия.
 // Ключи хранятся только в виде SHA-256.
@@ -221,6 +226,64 @@ async function addRequest(env, request) {
   return json({ id: req.id, item_id: req.item_id, created_at: req.created_at });
 }
 
+// --- заявка софера на регистрацию -----------------------------------------------------------------
+
+const MAX_APPLICATIONS_PER_IP_DAY = 3;
+const MAX_NEW_APPLICATIONS = 300;   // неразобранных заявок одновременно: защита от засорения
+
+async function addApplication(env, request) {
+  const raw = await readJson(request, 10_000);
+  const app = {
+    name: text(raw, "name", 80, { required: true }),
+    contact: text(raw, "contact", 120, { required: true }),
+    about: text(raw, "about", 1000, { multiline: true }),
+    lang: ["ru", "he", "en"].includes(raw.lang) ? raw.lang : "",
+  };
+  const now = Date.now();
+  const ipHash = await sha256(`${request.headers.get("CF-Connecting-IP") || ""}|${new Date().toISOString().slice(0, 10)}`);
+  const mine = await env.DB.prepare("SELECT COUNT(*) AS n FROM applications WHERE ip_hash = ? AND created_ts > ?")
+    .bind(ipHash, now - 86_400_000).first();
+  if (mine.n >= MAX_APPLICATIONS_PER_IP_DAY) throw new HttpError(429, "заявка уже отправлена — дождитесь ответа администратора");
+  const waiting = await env.DB.prepare("SELECT COUNT(*) AS n FROM applications WHERE status = 'new'").first();
+  if (waiting.n >= MAX_NEW_APPLICATIONS) throw new HttpError(429, "сейчас слишком много заявок — попробуйте позже");
+  const r = await env.DB.prepare(
+    "INSERT INTO applications (name, contact, about, lang, status, created_at, created_ts, ip_hash) VALUES (?,?,?,?,'new',?,?,?)"
+  ).bind(app.name, app.contact, app.about, app.lang, new Date(now).toISOString(), now, ipHash).run();
+  return json({ id: r.meta.last_row_id, places: await places(env) }, 201);
+}
+
+async function adminApplications(env) {
+  const r = await env.DB.prepare(
+    "SELECT id, name, contact, about, lang, status, slug, created_at FROM applications ORDER BY (status = 'new') DESC, created_ts DESC LIMIT 500"
+  ).all();
+  return json({ applications: r.results, places: await places(env) });
+}
+
+async function adminApprove(env, request, id) {
+  const raw = await readJson(request, 2000);
+  const app = await env.DB.prepare("SELECT id, name, status FROM applications WHERE id = ?").bind(id).first();
+  if (!app) throw new HttpError(404, "нет такой заявки");
+  if (app.status === "approved") throw new HttpError(409, "заявка уже одобрена — новый ключ выдаётся командой rekey");
+  const slug = String(raw.slug || "").trim().toLowerCase();
+  if (!SLUG_RE.test(slug)) throw new HttpError(400, "slug: 2–40 латинских букв, цифр и дефисов, например ivan-petrov");
+  const name = text(raw, "name", 80) || app.name;
+  const key = newKey();
+  try {
+    await env.DB.prepare("INSERT INTO sofers (slug, name, key_hash, active, created_at) VALUES (?,?,?,1,?)")
+      .bind(slug, name, await sha256(key), new Date().toISOString()).run();
+  } catch {
+    throw new HttpError(409, "софер с таким slug уже есть");
+  }
+  await env.DB.prepare("UPDATE applications SET status = 'approved', slug = ? WHERE id = ?").bind(slug, id).run();
+  return json({ ...invite(env, { slug, name }, key), application: id, places: await places(env) }, 201);
+}
+
+async function adminReject(env, id) {
+  const r = await env.DB.prepare("UPDATE applications SET status = 'rejected' WHERE id = ? AND status = 'new'").bind(id).run();
+  if (!r.meta.changes) throw new HttpError(404, "нет такой новой заявки");
+  return json({ id, status: "rejected" });
+}
+
 // --- администратор -----------------------------------------------------------------------------
 
 async function adminList(env) {
@@ -286,6 +349,7 @@ async function route(request, env) {
   let r = p.match(/^\/api\/portal\/items\/([A-Za-z0-9_\-]{1,64})$/);
   if (r && m === "DELETE") return deleteItem(env, request, url, r[1]);
   if (p === "/api/portal/requests" && m === "POST") return addRequest(env, request);
+  if (p === "/api/portal/applications" && m === "POST") return addApplication(env, request);
 
   if (p.startsWith("/api/admin/")) {
     await requireAdmin(env, request, url);
@@ -293,6 +357,9 @@ async function route(request, env) {
     if (p === "/api/admin/sofers" && m === "POST") return adminCreate(env, request);
     r = p.match(/^\/api\/admin\/sofers\/([a-z0-9\-]{2,40})\/(key|active)$/);
     if (r && m === "POST") return r[2] === "key" ? adminRekey(env, r[1]) : adminActive(env, request, r[1]);
+    if (p === "/api/admin/applications" && m === "GET") return adminApplications(env);
+    r = p.match(/^\/api\/admin\/applications\/(\d{1,9})\/(approve|reject)$/);
+    if (r && m === "POST") return r[2] === "approve" ? adminApprove(env, request, Number(r[1])) : adminReject(env, Number(r[1]));
   }
   throw new HttpError(404, "нет такого адреса");
 }

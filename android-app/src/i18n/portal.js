@@ -1,13 +1,14 @@
 // Тексты связи с порталом изделий и переходов между страницами софера.
 export const PORTAL = {
   ru: {
+    'pt.apply': 'Стать софером портала', 'pt.applyTitle': 'Заявка на регистрацию', 'pt.applyHelp': 'Оставьте имя и контакт. Администратор портала свяжется с вами и пришлёт личную ссылку для входа — её вставляют в поле ключа. Пароль и почта не нужны.', 'pt.applyName': 'Имя — так его увидят покупатели', 'pt.applyContact': 'Телефон, WhatsApp или e-mail', 'pt.applyAbout': 'Пара слов о себе (необязательно)', 'pt.applySend': 'Отправить заявку', 'pt.applyDone': 'Заявка отправлена. Администратор свяжется с вами.', 'pt.noKeyYet': 'Ключа ещё нет?',
     'terms.left': 'Осталось мест: {left} из {total}.', 'terms.full': 'Все {total} бесплатных мест заняты.',
     'terms.title': 'Условия использования', 'terms.offer': 'Первые 50 соферов, зарегистрировавшихся на портале, получают приложение «День софера» и портал изделий бесплатно.',
-    'terms.items': 'Приложение работает и без портала: работы, фото и статистика хранятся на вашем устройстве.|На портал уходит только то, что вы сами опубликовали; снять изделие можно в любой момент.|Ключ софера выдаёт администратор портала. Никому его не передавайте: по нему публикуют от вашего имени.|Оплата на портале не проводится: покупатель оставляет заявку, о цене и передаче вы договариваетесь сами.|Проверка по фото и упражнения — помощь, а не решение: кашрут определяет магиа или рав, при боли обратитесь к врачу.',
+    'terms.items': 'Приложение работает и без портала: работы, фото и статистика хранятся на вашем устройстве.|На портал уходит только то, что вы сами опубликовали; снять изделие можно в любой момент.|Ключ софера выдаёт администратор портала по вашей заявке («Стать софером портала»). Никому его не передавайте: по нему публикуют от вашего имени.|Оплата на портале не проводится: покупатель оставляет заявку, о цене и передаче вы договариваетесь сами.|Проверка по фото и упражнения — помощь, а не решение: кашрут определяет магиа или рав, при боли обратитесь к врачу.',
     'sec.portal': 'Портал изделий', 'pt.title': 'Портал изделий', 'pt.open': 'Портал', 'pt.nav': 'Навигатор по буквам',
     'pt.about': 'Портал — витрина ваших готовых работ: покупатель видит паспорт изделия и оставляет заявку. Подключите ключ софера — и работы можно публиковать прямо отсюда, а заявки видеть на главном экране.',
     'pt.keyLabel': 'Ключ софера или ссылка-приглашение', 'pt.keyPh': 'Вставьте ключ или ссылку', 'pt.connect': 'Подключить', 'pt.disconnect': 'Отключить',
-    'pt.noKeyHelp': 'Ключ выдаёт администратор портала. Он хранится только на этом устройстве и в архив не попадает.', 'pt.asBuyer': 'Посмотреть портал как покупатель',
+    'pt.noKeyHelp': 'Ключ выдаёт администратор портала после заявки. Он хранится только на этом устройстве и в архив не попадает.', 'pt.asBuyer': 'Посмотреть портал как покупатель',
     'pt.connected': 'Подключено: {name}', 'pt.checking': 'Проверяю ключ…', 'pt.errKey': 'Ключ не подошёл. Проверьте его или попросите новый.', 'pt.errNet': 'Портал сейчас недоступен. Ключ сохранён — попробуйте позже.',
     'pt.myPage': 'Ваша страница для покупателей:', 'pt.copy': 'Скопировать', 'pt.copied': 'Ссылка скопирована', 'pt.cabinet': 'Открыть мой кабинет', 'pt.items': 'Изделий на портале: {n}',
     'pt.sumOff': 'не подключён', 'pt.sumOn': '{name} · изделий: {n}',
@@ -21,9 +22,10 @@ export const PORTAL = {
     'h.portal': 'Опубликовано на портале', 'h.unportal': 'Снято с портала',
   },
   he: {
+    'pt.apply': 'להצטרף כסופר', 'pt.applyTitle': 'בקשת הצטרפות', 'pt.applyHelp': 'השאירו שם ופרטי קשר. מנהל הפורטל יחזור אליכם וישלח קישור אישי לכניסה — מדביקים אותו בשדה המפתח. אין צורך בסיסמה או בדוא״ל.', 'pt.applyName': 'שם — כך יראו אותו הקונים', 'pt.applyContact': 'טלפון, וואטסאפ או דוא״ל', 'pt.applyAbout': 'כמה מילים על עצמך (לא חובה)', 'pt.applySend': 'לשלוח בקשה', 'pt.applyDone': 'הבקשה נשלחה. מנהל הפורטל יחזור אליך.', 'pt.noKeyYet': 'עדיין אין מפתח?',
     'terms.left': 'נותרו מקומות: {left} מתוך {total}.', 'terms.full': 'כל {total} המקומות בחינם נתפסו.',
     'terms.title': 'תנאי שימוש', 'terms.offer': '50 הסופרים הראשונים שיירשמו בפורטל מקבלים את האפליקציה ״יום הסופר״ ואת פורטל המוצרים בחינם.',
-    'terms.items': 'האפליקציה פועלת גם בלי הפורטל: העבודות, התמונות והסטטיסטיקה נשמרות במכשיר שלך.|לפורטל נשלח רק מה שפרסמת בעצמך; אפשר להסיר מוצר בכל רגע.|את מפתח הסופר נותן מנהל הפורטל. אל תמסור אותו לאיש: בעזרתו מפרסמים בשמך.|בפורטל אין תשלום: הקונה משאיר פנייה, ועל המחיר והמסירה אתם מסכמים ביניכם.|בדיקה לפי תמונה ותרגילים הם עזרה ולא פסק: את הכשרות קובע מגיה או רב, ובכאב יש לפנות לרופא.',
+    'terms.items': 'האפליקציה פועלת גם בלי הפורטל: העבודות, התמונות והסטטיסטיקה נשמרות במכשיר שלך.|לפורטל נשלח רק מה שפרסמת בעצמך; אפשר להסיר מוצר בכל רגע.|את מפתח הסופר נותן מנהל הפורטל לאחר בקשת הצטרפות (״להצטרף כסופר״). אל תמסור אותו לאיש: בעזרתו מפרסמים בשמך.|בפורטל אין תשלום: הקונה משאיר פנייה, ועל המחיר והמסירה אתם מסכמים ביניכם.|בדיקה לפי תמונה ותרגילים הם עזרה ולא פסק: את הכשרות קובע מגיה או רב, ובכאב יש לפנות לרופא.',
     'sec.portal': 'פורטל המוצרים', 'pt.title': 'פורטל המוצרים', 'pt.open': 'פורטל', 'pt.nav': 'מורה דרך לאותיות',
     'pt.about': 'הפורטל הוא חלון הראווה של העבודות המוכנות שלך: הקונה רואה את דרכון המוצר ומשאיר פנייה. חבר את מפתח הסופר — ואפשר לפרסם עבודות מכאן ולראות פניות במסך הראשי.',
     'pt.keyLabel': 'מפתח הסופר או קישור ההזמנה', 'pt.keyPh': 'הדבק מפתח או קישור', 'pt.connect': 'לחבר', 'pt.disconnect': 'לנתק',
@@ -41,9 +43,10 @@ export const PORTAL = {
     'h.portal': 'פורסם בפורטל', 'h.unportal': 'הוסר מהפורטל',
   },
   en: {
+    'pt.apply': 'Become a portal sofer', 'pt.applyTitle': 'Application to register', 'pt.applyHelp': 'Leave your name and a contact. The portal administrator will get in touch and send you a personal login link — paste it into the key field. No password or e-mail confirmation needed.', 'pt.applyName': 'Name — as buyers will see it', 'pt.applyContact': 'Phone, WhatsApp or e-mail', 'pt.applyAbout': 'A few words about yourself (optional)', 'pt.applySend': 'Send the application', 'pt.applyDone': 'Application sent. The administrator will contact you.', 'pt.noKeyYet': 'No key yet?',
     'terms.left': 'Places left: {left} of {total}.', 'terms.full': 'All {total} free places are taken.',
     'terms.title': 'Terms of use', 'terms.offer': 'The first 50 sofrim who register on the portal get the “Sofer’s Day” app and the items portal free of charge.',
-    'terms.items': 'The app works without the portal too: works, photos and statistics are kept on your device.|Only what you publish yourself goes to the portal; you can remove an item at any time.|The sofer key is issued by the portal administrator. Do not share it: it lets others publish in your name.|No payments are made on the portal: the buyer leaves a request, and you agree on price and delivery yourselves.|Photo checking and exercises are an aid, not a ruling: kashrut is decided by a magiah or a rav; see a doctor if in pain.',
+    'terms.items': 'The app works without the portal too: works, photos and statistics are kept on your device.|Only what you publish yourself goes to the portal; you can remove an item at any time.|The sofer key is issued by the portal administrator after you apply. Do not share it: it lets others publish in your name.|No payments are made on the portal: the buyer leaves a request, and you agree on price and delivery yourselves.|Photo checking and exercises are an aid, not a ruling: kashrut is decided by a magiah or a rav; see a doctor if in pain.',
     'sec.portal': 'Items portal', 'pt.title': 'Items portal', 'pt.open': 'Portal', 'pt.nav': 'Letters navigator',
     'pt.about': 'The portal is the showcase of your finished works: a buyer sees the item passport and leaves a request. Connect your sofer key to publish works from here and see requests on the main screen.',
     'pt.keyLabel': 'Sofer key or invitation link', 'pt.keyPh': 'Paste the key or the link', 'pt.connect': 'Connect', 'pt.disconnect': 'Disconnect',

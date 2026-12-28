@@ -39,3 +39,19 @@ CREATE TABLE IF NOT EXISTS requests (
 );
 CREATE INDEX IF NOT EXISTS requests_by_sofer ON requests(sofer_id, created_ts DESC);
 CREATE INDEX IF NOT EXISTS requests_by_ip ON requests(ip_hash, created_ts);
+
+-- Заявки соферов на регистрацию: софер оставляет имя и контакт, администратор одобряет и выдаёт ключ.
+CREATE TABLE IF NOT EXISTS applications (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  name       TEXT NOT NULL,
+  contact    TEXT NOT NULL,
+  about      TEXT NOT NULL DEFAULT '',
+  lang       TEXT NOT NULL DEFAULT '',
+  status     TEXT NOT NULL DEFAULT 'new',   -- new | approved | rejected
+  slug       TEXT NOT NULL DEFAULT '',      -- страница софера после одобрения
+  created_at TEXT NOT NULL,
+  created_ts INTEGER NOT NULL,
+  ip_hash    TEXT NOT NULL DEFAULT ''        -- только для ограничения частоты заявок
+);
+CREATE INDEX IF NOT EXISTS applications_by_status ON applications(status, created_ts DESC);
+CREATE INDEX IF NOT EXISTS applications_by_ip ON applications(ip_hash, created_ts);

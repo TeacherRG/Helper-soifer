@@ -207,6 +207,7 @@
       </ol>
       <p id="heroBack" class="hidden" style="margin-top:14px"><button class="small" data-sofer="">← Все соферы</button></p>
       <p id="heroOffer" class="small" style="margin-top:14px"><span>Соферам: первые 50 соферов, зарегистрировавшихся на портале, получают приложение «День софера» и портал бесплатно.</span> <b class="places"></b> <a href="#" data-terms>Возможности и условия</a></p>
+      <p class="applyRow" style="margin-top:10px"><button class="small" data-apply>Стать софером портала</button></p>
     </section>
 
     <!-- кабинет софера -->
@@ -311,7 +312,7 @@
   </main>
 
   <footer>
-    <a href="?">Портал изделий</a> · <a href="app/" id="footApp">День софера</a> · <a href="stam/" id="footStam">Навигатор по буквам</a> · <a href="#" data-terms>Возможности и условия</a>
+    <a href="?">Портал изделий</a> · <a href="app/" id="footApp">День софера</a> · <a href="stam/" id="footStam">Навигатор по буквам</a> · <a href="#" data-terms>Возможности и условия</a><span class="adminLink hidden" data-notr> · <a href="#" data-admin>Администратор</a></span>
   </footer>
 
   <!-- Заявка покупателя -->
@@ -350,6 +351,7 @@
     <div class="h"><h3 style="font-size:20px">Возможности и условия использования</h3>
       <button class="x" data-close="termsModal" aria-label="Закрыть">&times;</button></div>
     <p class="note">🎁 <b>Первые 50 соферов, зарегистрировавшихся на портале, получают приложение «День софера» и портал изделий бесплатно.</b> <b class="places"></b></p>
+    <p class="applyRow"><button class="primary" data-apply>Стать софером портала</button></p>
     <p class="kicker">Возможности</p>
     <ul style="margin:0;padding-inline-start:20px;display:grid;gap:4px">
       <li><b>Покупателю:</b> каталог изделий, паспорт каждого (софер, пергамент, чернила, проверка), заявка соферу.</li>
@@ -360,12 +362,37 @@
     <p class="kicker">Условия</p>
     <ul style="margin:0;padding-inline-start:20px;display:grid;gap:4px">
       <li>Первые 50 соферов, зарегистрировавшихся на портале, получают приложение «День софера» и портал изделий бесплатно.</li>
-      <li>Софер регистрируется у администратора портала и получает личный ключ. Ключ никому не передают: по нему публикуют от имени софера.</li>
+      <li>Чтобы зарегистрироваться, софер оставляет заявку («Стать софером портала»). Администратор одобряет её и присылает личную ссылку для входа. Ссылку и ключ никому не передают: по ним публикуют от имени софера.</li>
       <li>На портале видно только то, что софер опубликовал сам; снять изделие можно в любой момент.</li>
       <li>Оплата на портале не проводится. Покупатель оставляет заявку, о цене и передаче договаривается с софером напрямую.</li>
       <li>Имя и контакт из заявки видит только софер, которому она адресована.</li>
       <li>Сведения об изделии и его проверке даёт софер. Кашрут изделия определяет магиа или рав.</li>
     </ul>
+  </div></div>
+
+  <!-- Заявка софера на регистрацию -->
+  <div id="applyModal" class="modal hidden"><div>
+    <div class="h"><div><p class="kicker">Заявка софера</p><h3 style="font-size:20px">Регистрация на портале</h3></div>
+      <button class="x" data-close="applyModal" aria-label="Закрыть">&times;</button></div>
+    <p class="muted small">Оставьте имя и контакт. Администратор портала свяжется с вами и пришлёт личную ссылку для входа — пароль и почта не нужны.</p>
+    <p class="small"><b class="places"></b></p>
+    <form id="applyForm" style="display:grid;gap:10px">
+      <input type="text" id="applyName" placeholder="Имя — так его увидят покупатели" required maxlength="80" autocomplete="name" />
+      <input type="text" id="applyContact" placeholder="Телефон, WhatsApp или e-mail" required maxlength="120" />
+      <textarea id="applyAbout" rows="3" placeholder="Пара слов о себе: что пишете, где учились, кто проверяет (необязательно)" maxlength="1000"></textarea>
+      <button type="submit" class="primary" style="min-height:52px;font-size:17px">Отправить заявку на регистрацию</button>
+    </form>
+    <p id="applyDone" class="note hidden">Заявка отправлена. Администратор свяжется с вами и пришлёт ссылку для входа.</p>
+  </div></div>
+
+  <!-- Администратор: заявки соферов (только по ключу администратора, по-русски) -->
+  <div id="adminModal" class="modal hidden" data-notr><div style="max-width:620px">
+    <div class="h"><div><p class="kicker">Администратор портала</p><h3 style="font-size:20px">Заявки соферов</h3></div>
+      <button class="x" data-close="adminModal" aria-label="Закрыть">&times;</button></div>
+    <p class="small" id="adminPlaces"></p>
+    <div id="adminInvite" class="note hidden"></div>
+    <div id="adminList" style="display:grid;gap:10px"></div>
+    <p class="small"><button class="small" id="adminRefresh">Обновить</button> <button class="small" id="adminForget">Забыть ключ на этом устройстве</button></p>
   </div></div>
 
   <div id="zoomModal" class="modal zoom hidden"><div><img id="zoomImg" alt="" /></div></div>
@@ -394,6 +421,16 @@
       "Соферам: первые 50 соферов, зарегистрировавшихся на портале, получают приложение «День софера» и портал бесплатно.": ["לסופרים: 50 הסופרים הראשונים שיירשמו בפורטל מקבלים את האפליקציה ״יום הסופר״ ואת הפורטל בחינם.", "For sofrim: the first 50 sofrim who register on the portal get the “Sofer’s Day” app and the portal free of charge."],
       "Осталось мест: {left} из {total}.": ["נותרו מקומות: {left} מתוך {total}.", "Places left: {left} of {total}."],
       "Все {total} бесплатных мест заняты.": ["כל {total} המקומות בחינם נתפסו.", "All {total} free places are taken."],
+      "Стать софером портала": ["להצטרף כסופר", "Become a portal sofer"],
+      "Заявка софера": ["בקשת הצטרפות של סופר", "Sofer’s application"],
+      "Регистрация на портале": ["הרשמה לפורטל", "Registering on the portal"],
+      "Оставьте имя и контакт. Администратор портала свяжется с вами и пришлёт личную ссылку для входа — пароль и почта не нужны.": ["השאירו שם ופרטי קשר. מנהל הפורטל יחזור אליכם וישלח קישור אישי לכניסה — אין צורך בסיסמה או בדוא״ל.", "Leave your name and a contact. The portal administrator will get in touch and send you a personal login link — no password or e-mail confirmation needed."],
+      "Имя — так его увидят покупатели": ["שם — כך יראו אותו הקונים", "Name — as buyers will see it"],
+      "Телефон, WhatsApp или e-mail": ["טלפון, וואטסאפ או דוא״ל", "Phone, WhatsApp or e-mail"],
+      "Пара слов о себе: что пишете, где учились, кто проверяет (необязательно)": ["כמה מילים על עצמך: מה אתה כותב, היכן למדת, מי מגיה (לא חובה)", "A few words about yourself: what you write, where you studied, who checks your work (optional)"],
+      "Отправить заявку на регистрацию": ["לשלוח בקשת הצטרפות", "Send the application"],
+      "Заявка отправлена. Администратор свяжется с вами и пришлёт ссылку для входа.": ["הבקשה נשלחה. מנהל הפורטל יחזור אליך וישלח קישור לכניסה.", "Application sent. The administrator will contact you and send a login link."],
+      "Чтобы зарегистрироваться, софер оставляет заявку («Стать софером портала»). Администратор одобряет её и присылает личную ссылку для входа. Ссылку и ключ никому не передают: по ним публикуют от имени софера.": ["כדי להירשם, הסופר משאיר בקשה (״להצטרף כסופר״). מנהל הפורטל מאשר אותה ושולח קישור אישי לכניסה. אין למסור את הקישור והמפתח לאיש: בעזרתם מפרסמים בשם הסופר.", "To register, a sofer leaves an application (“Become a portal sofer”). The administrator approves it and sends a personal login link. The link and the key must not be shared: they let others publish in the sofer’s name."],
       "Возможности и условия": ["אפשרויות ותנאים", "Features and terms"],
       "Кабинет софера": ["האזור האישי של הסופר", "Sofer’s dashboard"],
       "изделий": ["מוצרים", "items"],
@@ -471,7 +508,6 @@
       "Навигатор по буквам:": ["מורה דרך לאותיות:", "Letters navigator:"],
       "разборы сомнительных букв по букве и виду дефекта.": ["דיונים באותיות מסופקות לפי אות וסוג הפגם.", "discussions of doubtful letters by letter and kind of defect."],
       "Условия": ["תנאים", "Terms"],
-      "Софер регистрируется у администратора портала и получает личный ключ. Ключ никому не передают: по нему публикуют от имени софера.": ["הסופר נרשם אצל מנהל הפורטל ומקבל מפתח אישי. אין למסור את המפתח לאיש: בעזרתו מפרסמים בשם הסופר.", "A sofer registers with the portal administrator and gets a personal key. The key must not be shared: it lets others publish in the sofer’s name."],
       "На портале видно только то, что софер опубликовал сам; снять изделие можно в любой момент.": ["בפורטל נראה רק מה שהסופר פרסם בעצמו; אפשר להסיר מוצר בכל רגע.", "The portal shows only what the sofer published himself; an item can be removed at any time."],
       "Оплата на портале не проводится. Покупатель оставляет заявку, о цене и передаче договаривается с софером напрямую.": ["בפורטל אין תשלום. הקונה משאיר פנייה ומסכם עם הסופר ישירות על המחיר והמסירה.", "No payments are made on the portal. The buyer leaves a request and agrees on price and delivery with the sofer directly."],
       "Имя и контакт из заявки видит только софер, которому она адресована.": ["את השם ופרטי הקשר שבפנייה רואה רק הסופר שאליו היא נשלחה.", "The name and contact in a request are seen only by the sofer it is addressed to."],
@@ -1042,6 +1078,99 @@
       if (e.target.closest("[data-terms]")) { e.preventDefault(); $("termsModal").classList.remove("hidden"); }
       const c = e.target.closest("[data-close]");
       if (c || e.target.id === "termsModal") $(c ? c.dataset.close : "termsModal").classList.add("hidden");
+      if (e.target.closest("[data-apply]")) {
+        $("termsModal").classList.add("hidden");
+        $("applyForm").classList.remove("hidden"); $("applyDone").classList.add("hidden");
+        $("applyModal").classList.remove("hidden"); $("applyName").focus();
+      }
+      if (e.target.closest("[data-admin]")) { e.preventDefault(); openAdmin(); }
+    });
+    // заявка софера на регистрацию: уходит администратору портала, он одобряет и присылает ссылку
+    document.querySelectorAll(".applyRow").forEach(el => el.classList.toggle("hidden", !CENTRAL));
+    document.querySelectorAll(".adminLink").forEach(el => el.classList.toggle("hidden", !CENTRAL));
+    $("applyForm").addEventListener("submit", async e => {
+      e.preventDefault();
+      const btn = e.target.querySelector("button[type=submit]");
+      btn.disabled = true;
+      try {
+        const d = await send(`${API_BASE}/api/portal/applications`, { name: $("applyName").value, contact: $("applyContact").value, about: $("applyAbout").value, lang });
+        if (d.places) { places = d.places; renderPlaces(); }
+        e.target.reset();
+        $("applyForm").classList.add("hidden"); $("applyDone").classList.remove("hidden");
+      } catch (err) { showToast(T("Заявка не отправлена: {why}", { why: err.message })); }
+      btn.disabled = false;
+    });
+
+    // --- администратор: одобрение заявок соферов ---------------------------------------------
+    const ADMIN_STORE = "sofer_portal_admin_v1";
+    const adminKey = () => { try { return localStorage.getItem(ADMIN_STORE) || ""; } catch { return ""; } };
+    async function adminCall(method, path, body) {
+      const r = await fetch(API_BASE + path, { method, headers: { Authorization: `Bearer ${adminKey()}`, "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw Object.assign(new Error(d.reason || `ошибка ${r.status}`), { status: r.status });
+      return d;
+    }
+    const TRANSLIT = { а: "a", б: "b", в: "v", г: "g", д: "d", е: "e", ё: "e", ж: "zh", з: "z", и: "i", й: "y", к: "k", л: "l", м: "m", н: "n", о: "o", п: "p", р: "r", с: "s", т: "t", у: "u", ф: "f", х: "h", ц: "ts", ч: "ch", ш: "sh", щ: "sch", ы: "y", э: "e", ю: "yu", я: "ya", ь: "", ъ: "" };
+    const slugOf = a => {
+      const s = a.name.toLowerCase().split("").map(c => TRANSLIT[c] ?? c).join("").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40);
+      return s.length >= 2 ? s : `sofer-${a.id}`;
+    };
+    async function openAdmin() {
+      if (!adminKey()) {
+        const k = (prompt("Ключ администратора портала:") || "").trim();
+        if (!k) return;
+        try { localStorage.setItem(ADMIN_STORE, k); } catch { showToast("Браузер не даёт сохранить ключ"); return; }
+      }
+      $("adminInvite").classList.add("hidden");
+      $("adminModal").classList.remove("hidden");
+      await renderAdmin();
+    }
+    async function renderAdmin() {
+      const box = $("adminList");
+      box.innerHTML = `<p class="muted">Загружаю…</p>`;
+      let d;
+      try { d = await adminCall("GET", "/api/admin/applications"); } catch (err) {
+        if (err.status === 401 || err.status === 403) { try { localStorage.removeItem(ADMIN_STORE); } catch { /* нечего забывать */ } }
+        box.innerHTML = `<p class="warnText">Не получилось: ${esc(err.message)}</p>`;
+        return;
+      }
+      if (d.places) { places = d.places; renderPlaces(); }
+      $("adminPlaces").textContent = d.places ? `Бесплатных мест осталось: ${d.places.left} из ${d.places.total}. Занято: ${d.places.taken}.` : "";
+      const ST = { new: "новая", approved: "одобрена", rejected: "отклонена" };
+      box.innerHTML = d.applications.length ? d.applications.map(a => `
+        <div class="req ${a.status === "new" ? "new" : ""}" style="display:grid;gap:8px">
+          <div><b>№ ${a.id} · ${esc(a.name)}</b> <span class="muted small">${esc(ST[a.status] || a.status)} · ${esc(fmtTime(a.created_at))}${a.slug ? ` · ${esc(a.slug)}` : ""}</span></div>
+          <div>${contactLink(a.contact)}</div>
+          ${a.about ? `<div class="small" style="white-space:pre-wrap">${esc(a.about)}</div>` : ""}
+          ${a.status === "new" ? `<div style="display:grid;gap:6px">
+            <label class="small">Имя для покупателей<input type="text" data-aname="${a.id}" value="${esc(a.name)}" maxlength="80"></label>
+            <label class="small">Адрес страницы (латиница, цифры, дефис)<input type="text" data-aslug="${a.id}" value="${esc(slugOf(a))}" maxlength="40" autocapitalize="off" spellcheck="false" dir="ltr"></label>
+            <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="primary" data-approve="${a.id}">Одобрить и получить ссылку</button><button class="small danger" data-reject="${a.id}">Отклонить</button></div></div>` : ""}
+        </div>`).join("") : `<p class="muted">Заявок пока нет.</p>`;
+    }
+    $("adminRefresh").addEventListener("click", renderAdmin);
+    $("adminForget").addEventListener("click", () => { try { localStorage.removeItem(ADMIN_STORE); } catch { /* нечего забывать */ } $("adminModal").classList.add("hidden"); showToast("Ключ администратора забыт"); });
+    $("adminModal").addEventListener("click", async e => {
+      const ap = e.target.closest("[data-approve]"), rj = e.target.closest("[data-reject]");
+      try {
+        if (ap) {
+          const id = ap.dataset.approve;
+          const d = await adminCall("POST", `/api/admin/applications/${id}/approve`, { slug: document.querySelector(`[data-aslug="${id}"]`).value, name: document.querySelector(`[data-aname="${id}"]`).value });
+          const msg = `Шалом, ${d.name}! Вы зарегистрированы на портале изделий СТаМ. Ваша личная ссылка для входа (никому не передавайте): ${d.owner_link}`;
+          $("adminInvite").innerHTML = `<b>${esc(d.name)} зарегистрирован.</b> Ссылка для входа показывается один раз — отправьте её соферу сейчас:
+            <code style="display:block;overflow-wrap:anywhere;margin:6px 0" dir="ltr">${esc(d.owner_link)}</code>
+            <span style="display:flex;gap:8px;flex-wrap:wrap"><button class="small" data-copy="${esc(d.owner_link)}">Скопировать ссылку</button><button class="small" data-copy="${esc(msg)}" data-msg="Сообщение скопировано">Скопировать сообщение соферу</button>${navigator.share ? `<button class="small" data-sharetext="${esc(msg)}">Отправить…</button>` : ""}</span>
+            <span class="small muted" style="display:block;margin-top:6px">Страница для покупателей: ${esc(d.sofer_page)}</span>`;
+          $("adminInvite").classList.remove("hidden");
+          $("adminInvite").scrollIntoView({ block: "nearest" });
+          await renderAdmin();
+        } else if (rj && confirm("Отклонить заявку?")) {
+          await adminCall("POST", `/api/admin/applications/${rj.dataset.reject}/reject`, {});
+          await renderAdmin();
+        } else if (e.target.closest("[data-sharetext]")) {
+          await navigator.share({ text: e.target.closest("[data-sharetext]").dataset.sharetext }).catch(() => {});
+        }
+      } catch (err) { showToast(`Не получилось: ${err.message}`); }
     });
     $("search").addEventListener("input", e => { query = e.target.value; renderCatalog(); });
     $("soferFilter").addEventListener("change", e => showSofer(e.target.value));
@@ -1052,7 +1181,7 @@
     $("navPortal").addEventListener("click", e => { e.preventDefault(); $("homeLink").click(); });
     document.addEventListener("keydown", e => {
       if (e.key !== "Escape") return;
-      for (const id of ["zoomModal", "orderModal", "onboardingModal", "termsModal"]) $(id).classList.add("hidden");
+      for (const id of ["zoomModal", "orderModal", "onboardingModal", "termsModal", "applyModal", "adminModal"]) $(id).classList.add("hidden");
     });
 
     // поля изделия без фото: фото сервер оставляет прежним, если его не прислать
