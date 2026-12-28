@@ -19,6 +19,18 @@ export function letterDayOn(d, iso = todayISO()) {
   return ((n - 1) % d.count) + 1;
 }
 
+/** первый день текущего круга (дата): отметки «прочитано» до неё относятся к прошлому году */
+export function letterCycleStart(d, iso = todayISO()) {
+  if (!d?.count) return d?.start ?? iso;
+  let x = iso < d.start ? d.start : iso;
+  while (!isStudyDay(x)) x = addDays(x, 1);
+  let n = 0;
+  for (let y = d.start; y <= x; y = addDays(y, 1)) if (isStudyDay(y)) n++;
+  const first = Math.floor((n - 1) / d.count) * d.count + 1; // номер первого учебного дня этого круга
+  let k = 0;
+  for (let y = d.start; ; y = addDays(y, 1)) if (isStudyDay(y) && ++k === first) return y;
+}
+
 /** первый день каждой буквы — для перехода по алфавиту */
 export function letterIndex(d) {
   const out = [];

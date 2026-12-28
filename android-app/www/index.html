@@ -4,7 +4,21 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#3B2A1A">
-<title>День софера</title>
+<title>День софера — приложение для софера СТаМ</title>
+<meta name="description" content="Бесплатное приложение для софера СТаМ: рабочие сессии и перерывы, учёба «Кесет а-Софер» и «Буква дня», работы и сроки заказов, проверка мезузы по фото, календарь со временем зажигания свечей. Русский, иврит, английский.">
+<link rel="canonical" href="https://teacherrg.github.io/Helper-soifer/app/" id="canonical">
+<link rel="alternate" hreflang="ru" href="https://teacherrg.github.io/Helper-soifer/app/?lang=ru">
+<link rel="alternate" hreflang="he" href="https://teacherrg.github.io/Helper-soifer/app/?lang=he">
+<link rel="alternate" hreflang="en" href="https://teacherrg.github.io/Helper-soifer/app/?lang=en">
+<link rel="alternate" hreflang="x-default" href="https://teacherrg.github.io/Helper-soifer/app/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="יום סופר סת״ם">
+<meta property="og:title" content="День софера · יום סופר סת״ם">
+<meta property="og:description" content="Приложение для софера: сессии письма, учёба, заказы, проверка мезузы по фото.">
+<meta property="og:url" content="https://teacherrg.github.io/Helper-soifer/app/">
+<meta property="og:image" content="https://teacherrg.github.io/Helper-soifer/app/icons/icon-512.png">
+<meta name="twitter:card" content="summary">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"День софера","alternateName":["יום סופר סת״ם","Sofer's Day"],"applicationCategory":"LifestyleApplication","operatingSystem":"Android, Windows, macOS, Web","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"inLanguage":["ru","he","en"],"url":"https://teacherrg.github.io/Helper-soifer/app/","downloadUrl":"https://github.com/TeacherRG/Helper-soifer/releases/latest"}</script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
@@ -19,11 +33,13 @@
 html, body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.45 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
 body { padding-bottom: calc(72px + env(safe-area-inset-bottom)); }
 header.top { background: var(--head); color: #F6E7CF; padding: calc(10px + env(safe-area-inset-top)) 16px 10px; display: flex; align-items: center; gap: 10px; position: sticky; top: 0; z-index: 5; }
-header.top h1 { font-size: 19px; margin: 0; font-weight: 600; letter-spacing: .2px; }
+header.top .ttl { font-size: 19px; margin: 0; font-weight: 600; letter-spacing: .2px; }
 @font-face { font-family: 'Stam Ashkenaz CLM'; src: url(fonts/StamAshkenazCLM.ttf) format('truetype'); font-display: swap; }
 header.top .he { font-family: var(--stam); margin-inline-start: auto; font-size: 22px; line-height: 1; white-space: nowrap; flex-shrink: 0; color: #FBEFD9; }
-header.top h1.stam { font-family: var(--stam); font-size: 25px; font-weight: 400; }
-header.top h1 { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+header.top .ttl.stam { font-family: var(--stam); font-size: 25px; font-weight: 400; }
+header.top .ttl { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+header.top .hdr-h { flex: 1; min-width: 0; margin: 0; font: inherit; display: flex; }
+header.top .ttl { display: block; }
 .hdr-home { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; background: none; border: 0; padding: 0; min-height: 0; color: inherit; font: inherit; text-align: start; cursor: pointer; }
 .hdr-home:active { opacity: .7; }
 main { padding: 12px; max-width: 720px; margin: 0 auto; }
@@ -445,13 +461,13 @@ ul.tour span { font-size: 28px; } ul.tour div { display: flex; flex-direction: c
 :root[data-font=large] body { zoom: 1.15; }
 :root[data-font=xl] body { zoom: 1.3; }
 :root[data-font] header.top .he { font-size: 17px; }
-:root[data-font] header.top h1 { font-size: 16px; }
-:root[data-font] header.top h1.stam { font-size: 21px; }
+:root[data-font] header.top .ttl { font-size: 16px; }
+:root[data-font] header.top .ttl.stam { font-size: 21px; }
 :root[data-font] .hdr-home { gap: 8px; }
 :root[data-font=xl] header.top { padding-inline: 10px; gap: 6px; }
-:root[data-font=xl] header.top h1 { font-size: 15px; letter-spacing: 0; }
+:root[data-font=xl] header.top .ttl { font-size: 15px; letter-spacing: 0; }
 :root[data-font=xl] header.top .he { font-size: 15px; }
-:root[data-font] header.top h1 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+:root[data-font] header.top .ttl { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 :root[data-font] .hdr-help { margin-inline-start: auto; }
 :root[data-font=xl] .tiles { grid-template-columns: repeat(2, 1fr); }
 :root[data-font=large] nav.tabs { zoom: .92; } :root[data-font=xl] nav.tabs { zoom: .85; }
@@ -474,8 +490,8 @@ ul.secs .go { color: var(--muted); font-size: 22px; }
 </style>
 </head>
 <body>
-<header class="top"></header>
-<main id="main"></main>
+<header class="top"><h1 class="hdr-h"><span class="ttl">День софера</span></h1><span class="he">יום סופר סת״ם</span></header>
+<main id="main"><noscript><section class="card"><h2>День софера · יום סופר סת״ם</h2><p>Приложение для софера СТаМ: рабочие сессии и перерывы, учёба «Кесет а-Софер» и «Буква дня», работы и сроки заказов, проверка мезузы по фото. Для работы нужен JavaScript.</p><p lang="he" dir="rtl">אפליקציה לסופר סת״ם: זמני כתיבה והפסקות, לימוד ״קסת הסופר״ ו״אות היום״, הזמנות ומועדים, בדיקת מזוזה בתמונה.</p><p lang="en">An app for the STaM sofer: writing sessions and breaks, Keset HaSofer study, orders and due dates, mezuzah check by photo. JavaScript is required.</p><p><a href="https://github.com/TeacherRG/Helper-soifer/releases/latest">Скачать APK / Download</a></p></section></noscript></main>
 <nav class="tabs"></nav>
 <div id="break" hidden></div>
 <dialog id="dlg"></dialog>

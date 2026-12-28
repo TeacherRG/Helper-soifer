@@ -7,6 +7,26 @@
   <meta name="portal-api" content="" />
   <meta name="theme-color" content="#3B2A1A" />
   <title>Портал изделий СТаМ — мезузы, тфилин, свитки с паспортом</title>
+  <meta name="description" content="Мезузы, тфилин и свитки от соферов — у каждого изделия паспорт работы: клаф, чернила, проверка магиа. Выберите изделие и оставьте заявку соферу напрямую." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23B4530F'/%3E%3Ctext x='32' y='46' font-size='40' text-anchor='middle' fill='%23fff' font-family='serif'%3E%D7%A1%3C/text%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" href="app/icons/icon-192.png" />
+  <!-- языковые версии одной страницы: ?lang=…; без параметра — по языку браузера -->
+  <link rel="alternate" hreflang="ru" href="https://teacherrg.github.io/Helper-soifer/?lang=ru" />
+  <link rel="alternate" hreflang="he" href="https://teacherrg.github.io/Helper-soifer/?lang=he" />
+  <link rel="alternate" hreflang="en" href="https://teacherrg.github.io/Helper-soifer/?lang=en" />
+  <link rel="alternate" hreflang="x-default" href="https://teacherrg.github.io/Helper-soifer/" />
+  <link rel="canonical" href="https://teacherrg.github.io/Helper-soifer/" id="canonical" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Соферские страницы — יום סופר סת״ם" />
+  <meta property="og:title" content="Портал изделий СТаМ — мезузы, тфилин, свитки с паспортом" />
+  <meta property="og:description" content="Изделия соферов с паспортом работы и проверкой магиа. Заявка — напрямую соферу." />
+  <meta property="og:url" content="https://teacherrg.github.io/Helper-soifer/" />
+  <meta property="og:image" content="https://teacherrg.github.io/Helper-soifer/app/icons/icon-512.png" />
+  <meta property="og:locale" content="ru_RU" />
+  <meta property="og:locale:alternate" content="he_IL" />
+  <meta property="og:locale:alternate" content="en_US" />
+  <meta name="twitter:card" content="summary" />
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"Портал изделий СТаМ","alternateName":"פורטל מוצרי סת״ם","url":"https://teacherrg.github.io/Helper-soifer/","inLanguage":["ru","he","en"]}</script>
   <!-- Стили вшиты в страницу: портал работает и без интернета. Оформление — как у «Дня софера»: PORTAL_DESIGN.md -->
   <style>
     :root {
@@ -44,8 +64,9 @@
     .sites a.on { background: var(--soft); color: var(--ink); }
     .sites a:hover { color: var(--accent); }
     .langs { margin-inline-start: auto; display: flex; gap: 2px; flex: none; }
-    .langs button { min-height: 36px; min-width: 36px; padding: 2px 8px; border-radius: 999px; font-size: 13px; border-color: transparent; background: none; color: #D9C9B2; }
-    .langs button.on { background: var(--accent); color: #fff; }
+    .langs a { display: inline-grid; place-items: center; text-decoration: none; border: 1px solid transparent; }
+    .langs button, .langs a { min-height: 36px; min-width: 36px; padding: 2px 8px; border-radius: 999px; font-size: 13px; border-color: transparent; background: none; color: #D9C9B2; }
+    .langs button.on, .langs a.on { background: var(--accent); color: #fff; }
     @media (max-width: 480px) { .brand small { display: none; } }
     /* в иврите подсказка на иврите рядом с ивритским словом не нужна */
     html[lang=he] label small.he, html[lang=he] dt .he, html[lang=he] .magia b .he { display: none; }
@@ -75,7 +96,7 @@
     .steps i { font-style: normal; width: 26px; height: 26px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); display: grid; place-items: center; font-weight: 700; font-size: 13px; }
 
     /* кабинет софера */
-    .dash h1 { font-size: 22px; }
+    .dash h1, .dash .dash-title { font-size: 22px; }
     .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 14px; }
     .tile { background: var(--soft); border-radius: 14px; padding: 10px 6px; text-align: center; border: 0; min-height: 0; flex-direction: column; gap: 0; }
     .tile b { font-size: 26px; line-height: 1.1; }
@@ -100,7 +121,7 @@
     .chips button.on { background: var(--on); color: var(--on-ink); border-color: var(--on); }
     .chips button small { opacity: .7; }
     .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 14px; margin-top: 14px; }
-    .item { background: var(--card); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; display: flex; flex-direction: column; cursor: pointer; text-align: start; padding: 0; min-height: 0; font-weight: 400; align-items: stretch; transition: transform .15s, box-shadow .15s; }
+    .item { color: inherit; text-decoration: none; background: var(--card); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; display: flex; flex-direction: column; cursor: pointer; text-align: start; padding: 0; min-height: 0; font-weight: 400; align-items: stretch; transition: transform .15s, box-shadow .15s; }
     .item:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
     .pic { aspect-ratio: 4 / 3; background: linear-gradient(135deg, #EADBC4, #D9C2A0); position: relative; display: grid; place-items: center; }
     .pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -200,7 +221,7 @@
 
     <!-- витрина: что это за место и как купить -->
     <section id="hero" class="card hero hidden">
-      <h1 id="heroTitle"></h1>
+      <h1 id="heroTitle">Портал изделий СТаМ</h1>
       <p id="heroText"></p>
       <ol class="steps" id="heroSteps">
         <li><i>1</i>Выберите изделие</li><li><i>2</i>Откройте его паспорт</li><li><i>3</i>Оставьте заявку соферу</li>
@@ -211,7 +232,7 @@
     <!-- кабинет софера -->
     <section id="dash" class="card dash hidden">
       <p class="kicker">Кабинет софера</p>
-      <h1 id="dashTitle"></h1>
+      <h2 id="dashTitle" class="dash-title"></h2>
       <div class="tiles">
         <button class="tile" data-go="catalog" data-status="all"><b id="nAll">0</b><span>изделий</span></button>
         <button class="tile" data-go="catalog" data-status="ready"><b id="nReady">0</b><span>готово к продаже</span></button>
@@ -400,9 +421,9 @@
     // --- языки: русский (исходный текст страницы), иврит, английский --------------------------
     // Ключ словаря — русская строка; значение — [иврит, английский]. Чего нет в словаре, остаётся по-русски.
     const DICT = {
-      "Портал изделий СТаМ — мезузы, тфилин, свитки с паспортом": ["פורטל מוצרי סת״ם — מזוזות, תפילין וספרים עם דרכון", "STaM items portal — mezuzot, tefillin and scrolls with a passport"],
+      "Портал изделий СТаМ — мезузы, тфилин, свитки с паспортом": ["פורטל מוצרי סת״ם — מזוזות, תפילין וספרים עם תעודה", "STaM items portal — mezuzot, tefillin and scrolls with a certificate"],
       "Портал изделий СТаМ": ["פורטל מוצרי סת״ם", "STaM items portal"],
-      "Мезузы · тфилин · свитки — с паспортом и проверкой магиа": ["מזוזות · תפילין · ספרים — עם דרכון והגהה", "Mezuzot · tefillin · scrolls — with a passport and a magiah check"],
+      "Мезузы · тфилин · свитки — с паспортом и проверкой магиа": ["מזוזות · תפילין · ספרים — עם תעודה והגהה", "Mezuzot · tefillin · scrolls — with a certificate and a magiah check"],
       "Выйти": ["יציאה", "Log out"],
       "🏷 Портал изделий": ["🏷 פורטל המוצרים", "🏷 Items portal"],
       "✍️ День софера": ["✍️ יום הסופר", "✍️ Sofer’s Day"],
@@ -413,7 +434,7 @@
       "🖥 Программа софера": ["🖥 תוכנת הסופר", "🖥 Sofer’s program"],
       "Программа софера": ["תוכנת הסופר", "Sofer’s program"],
       "Выберите изделие": ["בחרו מוצר", "Choose an item"],
-      "Откройте его паспорт": ["פתחו את הדרכון שלו", "Open its passport"],
+      "Откройте его паспорт": ["פתחו את התעודה שלו", "Open its certificate"],
       "Оставьте заявку соферу": ["השאירו פנייה לסופר", "Leave a request for the sofer"],
       "← Все соферы": ["→ כל הסופרים", "← All sofrim"],
       "Осталось мест: {left} из {total}.": ["נותרו מקומות: {left} מתוך {total}.", "Places left: {left} of {total}."],
@@ -485,7 +506,7 @@
       "Первые 50 соферов, зарегистрировавшихся на портале, получают приложение «День софера» и портал изделий бесплатно.": ["50 הסופרים הראשונים שיירשמו בפורטל מקבלים את האפליקציה ״יום הסופר״ ואת פורטל המוצרים בחינם.", "The first 50 sofrim who register on the portal get the “Sofer’s Day” app and the items portal free of charge."],
       "1. Добавьте первое изделие": ["1. הוסיפו מוצר ראשון", "1. Add your first item"],
       "— с фото, пергаментом, чернилами и статусом проверки.": ["— עם תמונה, קלף, דיו וסטטוס ההגהה.", "— with a photo, parchment, ink and the check status."],
-      "2. Посмотрите паспорт глазами покупателя": ["2. הביטו בדרכון בעיני הקונה", "2. Look at the passport as a buyer would"],
+      "2. Посмотрите паспорт глазами покупателя": ["2. הביטו בתעודה בעיני הקונה", "2. Look at the certificate as a buyer would"],
       "— откройте карточку и проверьте кнопку заявки.": ["— פתחו את הכרטיס ובדקו את כפתור הפנייה.", "— open the card and try the request button."],
       "3. Поделитесь своей страницей": ["3. שתפו את הדף שלכם", "3. Share your page"],
       "— ссылка в кабинете, её можно отправить покупателю.": ["— הקישור באזור האישי, אפשר לשלוח אותו לקונה.", "— the link is in the dashboard; send it to a buyer."],
@@ -496,7 +517,7 @@
       "Добавить изделие": ["להוסיף מוצר", "Add an item"],
       "Возможности": ["אפשרויות", "Features"],
       "Покупателю:": ["לקונה:", "For buyers:"],
-      "каталог изделий, паспорт каждого (софер, пергамент, чернила, проверка), заявка соферу.": ["קטלוג מוצרים, דרכון לכל מוצר (סופר, קלף, דיו, הגהה), פנייה לסופר.", "a catalogue of items, a passport for each (sofer, parchment, ink, check), a request to the sofer."],
+      "каталог изделий, паспорт каждого (софер, пергамент, чернила, проверка), заявка соферу.": ["קטלוג מוצרים, תעודה לכל מוצר (סופר, קלף, דיו, הגהה), פנייה לסופר.", "a catalogue of items, a certificate for each (sofer, parchment, ink, check), a request to the sofer."],
       "Соферу:": ["לסופר:", "For sofrim:"],
       "своя страница для покупателей, публикация и правка изделий, статусы, заявки покупателей.": ["דף אישי לקונים, פרסום ועריכת מוצרים, סטטוסים, פניות קונים.", "your own page for buyers, publishing and editing items, statuses, buyers’ requests."],
       "«День софера»:": ["״יום הסופר״:", "“Sofer’s Day”:"],
@@ -534,8 +555,8 @@
       "Шалом, {name}": ["שלום, {name}", "Shalom, {name}"],
       "Софер {name}": ["הסופר {name}", "Sofer {name}"],
       "Мезузы, тфилин и свитки — напрямую от софера": ["מזוזות, תפילין וספרים — ישירות מהסופר", "Mezuzot, tefillin and scrolls — straight from the sofer"],
-      "Изделий на портале: {n}. У каждого — паспорт: пергамент, чернила и проверка магиа.": ["מוצרים בפורטל: {n}. לכל אחד דרכון: קלף, דיו והגהה.", "Items on the portal: {n}. Each has a passport: parchment, ink and the magiah check."],
-      "У каждого изделия — паспорт: кто писал, какой пергамент и чернила, что показала проверка магиа. Заявка уходит прямо соферу.": ["לכל מוצר דרכון: מי כתב, איזה קלף ודיו, ומה העלתה ההגהה. הפנייה נשלחת ישירות לסופר.", "Every item has a passport: who wrote it, which parchment and ink, and what the magiah check showed. Your request goes straight to the sofer."],
+      "Изделий на портале: {n}. У каждого — паспорт: пергамент, чернила и проверка магиа.": ["מוצרים בפורטל: {n}. לכל אחד תעודה: קלף, דיו והגהה.", "Items on the portal: {n}. Each has a certificate: parchment, ink and the magiah check."],
+      "У каждого изделия — паспорт: кто писал, какой пергамент и чернила, что показала проверка магиа. Заявка уходит прямо соферу.": ["לכל מוצר תעודה: מי כתב, איזה קלף ודיו, ומה העלתה ההגהה. הפנייה נשלחת ישירות לסופר.", "Every item has a certificate: who wrote it, which parchment and ink, and what the magiah check showed. Your request goes straight to the sofer."],
       "Все соферы": ["כל הסופרים", "All sofrim"],
       "Страница открыта без приложения софера: данные хранятся только в этом браузере, изделия ниже — примеры.": ["הדף נפתח בלי תוכנת הסופר: הנתונים נשמרים רק בדפדפן הזה, והמוצרים למטה הם דוגמאות.", "The page is open without the sofer’s program: data is kept only in this browser, and the items below are examples."],
       "Режим владельца: видны заявки покупателей, можно публиковать изделия.": ["מצב בעלים: פניות הקונים גלויות ואפשר לפרסם מוצרים.", "Owner mode: buyers’ requests are visible and you can publish items."],
@@ -544,11 +565,11 @@
       "На портале пока нет изделий.": ["עדיין אין מוצרים בפורטל.", "There are no items on the portal yet."],
       "＋ Добавить первое изделие": ["＋ להוסיף מוצר ראשון", "＋ Add the first item"],
       "софер {name}": ["הסופר {name}", "sofer {name}"],
-      "Паспорт →": ["דרכון ←", "Passport →"],
+      "Паспорт →": ["תעודה ←", "Certificate →"],
       "Нет опубликованных изделий.": ["אין מוצרים שפורסמו.", "No published items."],
       "← К каталогу": ["→ לקטלוג", "← Back to the catalogue"],
       "Ссылка": ["קישור", "Link"],
-      "Паспорт изделия": ["דרכון המוצר", "Item passport"],
+      "Паспорт изделия": ["תעודת המוצר", "Item certificate"],
       "Вид": ["סוג", "Kind"],
       "Цена": ["מחיר", "Price"],
       "Обновлено": ["עודכן", "Updated"],
@@ -560,8 +581,8 @@
       "Это изделие уже передано. Посмотрите другие работы софера.": ["המוצר הזה כבר נמסר. ראו עבודות אחרות של הסופר.", "This item has already been delivered. Have a look at the sofer’s other works."],
       "Оставить заявку": ["להשאיר פנייה", "Leave a request"],
       "Софер свяжется с вами сам. Оплата на портале не проводится.": ["הסופר יחזור אליך בעצמו. בפורטל אין תשלום.", "The sofer will contact you himself. No payments are made on the portal."],
-      "№ паспорта:": ["מס׳ דרכון:", "Passport no.:"],
-      "Заявок пока нет. Они появятся здесь, когда покупатель нажмёт «Оставить заявку» в паспорте изделия.": ["אין עדיין פניות. הן יופיעו כאן כשקונה ילחץ ״להשאיר פנייה״ בדרכון המוצר.", "No requests yet. They will appear here when a buyer presses “Leave a request” in an item passport."],
+      "№ паспорта:": ["מס׳ תעודה:", "Certificate no.:"],
+      "Заявок пока нет. Они появятся здесь, когда покупатель нажмёт «Оставить заявку» в паспорте изделия.": ["אין עדיין פניות. הן יופיעו כאן כשקונה ילחץ ״להשאיר פנייה״ בתעודת המוצר.", "No requests yet. They will appear here when a buyer presses “Leave a request” in an item certificate."],
       "Контакт скопирован": ["פרטי הקשר הועתקו", "Contact copied"],
       "Копировать": ["להעתיק", "Copy"],
       "Изделие:": ["מוצר:", "Item:"],
@@ -626,15 +647,25 @@
       const s = !places ? "" : places.left > 0 ? T("Осталось мест: {left} из {total}.", places) : T("Все {total} бесплатных мест заняты.", places);
       document.querySelectorAll(".places").forEach(el => { el.textContent = s; el.style.color = places && places.left > 0 ? "var(--accent)" : ""; });
     }
+    /** язык в ссылках: только если он пришёл из адреса (иначе ссылки остаются «по языку браузера») */
+    const langParam = () => (new URLSearchParams(location.search).get("lang") ? lang : "");
     function applyLang() {
       document.documentElement.lang = lang;
+      const q = new URLSearchParams(location.search);
+      const canon = $("canonical");
+      if (canon) {
+        // своя каноническая ссылка у каждой языковой версии, изделия и страницы софера
+        const u = new URL(canon.href.split("?")[0]);
+        for (const k of ["item", "sofer", "lang"]) if (q.get(k)) u.searchParams.set(k, k === "lang" ? lang : q.get(k));
+        canon.href = u.toString();
+      }
       document.documentElement.dir = lang === "he" ? "rtl" : "ltr";
       document.title = T(TITLE_RU);
       for (const s of STATIC) {
         if (s.n) s.n.nodeValue = s.pre + T(s.src) + s.post;
         else s.el.setAttribute(s.a, T(s.src));
       }
-      document.querySelectorAll("#langs button").forEach(b => b.classList.toggle("on", b.dataset.lang === lang));
+      document.querySelectorAll("#langs [data-lang]").forEach(b => { b.classList.toggle("on", b.dataset.lang === lang); b.setAttribute("aria-current", b.dataset.lang === lang ? "true" : "false"); });
     }
     function setLang(l) {
       if (!LANGS[l]) return;
@@ -898,7 +929,7 @@
 
     // адрес страницы хранит открытое изделие и софера: работает кнопка «Назад» и ссылкой можно поделиться
     function setUrl(q, push = false) {
-      const url = pageUrl({ sofer: soferSlug, ...q });
+      const url = pageUrl({ sofer: soferSlug, lang: langParam(), ...q }); // язык из адреса остаётся в адресе
       if (url === location.href) return;
       history[push ? "pushState" : "replaceState"](null, "", url);
     }
@@ -935,7 +966,7 @@
         return;
       }
       grid.innerHTML = list.map(item => `
-        <button type="button" class="item" data-open="${esc(item.id)}">
+        <a class="item" href="${esc(pageUrl({ item: item.id, sofer: soferSlug, lang: langParam() }))}" data-open="${esc(item.id)}">
           <span class="pic">${picHtml(item)}${stBadge(item.status)}</span>
           <span class="body">
             <h3>${esc(item.title)}</h3>
@@ -943,7 +974,7 @@
             ${item.magia_summary ? `<span class="sum">${esc(item.magia_summary)}</span>` : ""}
             <span class="foot"><b>${esc(priceOf(item))}</b><span>${T("Паспорт →")}</span></span>
           </span>
-        </button>`).join("");
+        </a>`).join("");
     }
 
     function renderPassport() {
@@ -1376,8 +1407,17 @@
     });
     $("onboardingGoAdd").addEventListener("click", () => { onboardingModal.classList.add("hidden"); switchTab("add"); });
 
-    $("langs").innerHTML = Object.entries(LANGS).map(([k, v]) => `<button type="button" data-lang="${k}">${v}</button>`).join("");
-    $("langs").addEventListener("click", e => { const b = e.target.closest("[data-lang]"); if (b) setLang(b.dataset.lang); });
+    // языки — ссылками (их видят поисковики), но переключаются без перезагрузки
+    $("langs").innerHTML = Object.entries(LANGS).map(([k, v]) => `<a href="?lang=${k}" hreflang="${k}" lang="${k}" data-lang="${k}">${v}</a>`).join("");
+    $("langs").addEventListener("click", e => {
+      const b = e.target.closest("[data-lang]");
+      if (!b) return;
+      e.preventDefault();
+      setLang(b.dataset.lang);
+      const u = new URL(location.href);
+      u.searchParams.set("lang", b.dataset.lang);
+      history.replaceState(history.state, "", u);
+    });
     applyLang();
     (async () => {
       await refresh();

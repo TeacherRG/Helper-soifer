@@ -71,14 +71,18 @@ console.log(`OK: ${n} проверок`);
   const now = new Date(2027, 0, 4, 7, 0).getTime(); // понедельник
   const st = { settings: { start: '09:00', end: '18:00', fridayEnd: '13:00', interval: 60, breaksOn: false, studyOn: false, microOn: false, dueOn: true }, days: {}, works: [
     { id: 'a', due: '2027-01-06', stages: { started: 1 } },           // среда: вт и ср
-    { id: 'b', due: '2027-01-10', stages: { started: 1 } },           // воскресенье: накануне Шабат — только в день срока
+    { id: 'b', due: '2027-01-10', stages: { started: 1 } },           // воскресенье: накануне Шабат — «скоро срок» в пятницу и в день срока
     { id: 'c', due: '2027-01-05', stages: { started: 1, given: 2 } }, // уже отдано — без напоминаний
     { id: 'd', due: '2027-03-30', stages: { started: 1 } },           // дальше 30 дней
   ] };
   const txt = { dueTitle: 'Срок', dueBody: (w, which) => `${w.id}:${which}` };
   const l = bs(st, txt, () => false, now);
   const got = l.map((n) => `${n.body}@${new Date(n.schedule.at).getDate()}`);
-  if (JSON.stringify(got) !== JSON.stringify(['a:tomorrow@5', 'a:today@6', 'b:today@10'])) throw new Error('сроки: ' + got);
+  if (JSON.stringify(got) !== JSON.stringify(['a:tomorrow@5', 'a:today@6', 'b:soon@8', 'b:today@10'])) throw new Error('сроки: ' + got);
+  // больше ~450 будильников Android не примет — остаются ближайшие
+  const many = { ...st, works: Array.from({ length: 400 }, (_, i) => ({ id: `m${i}`, due: '2027-01-12', stages: { started: 1 } })) };
+  const big = bs(many, txt, () => false, now);
+  if (big.length !== 450 || big.some((x, i) => i && x.schedule.at < big[i - 1].schedule.at)) throw new Error('будильников: ' + big.length);
   if (!l.every((n) => ours(n.id) && n.id >= I.DUE && n.extra.work)) throw new Error('id сроков');
   st.settings.dueOn = false;
   if (bs(st, txt, () => false, now).length) throw new Error('выключено — без напоминаний');

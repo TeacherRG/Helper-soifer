@@ -132,4 +132,30 @@ assert.equal(importText(JSON.stringify({ v: 1, works: [], session: 'мусор',
   const { importText: imp, exportText: exp } = await import('../src/store.js');
   assert.equal(imp(exp({ ...imp('{"v":1,"works":[]}'), ...st })).sessions[1].part, 'a38', 'часть переживает архив');
 }
+// сессия через полночь: время делится по дням точно (по отрезкам), и пока идёт, и после конца
+{
+  const H = 60 * MIN;
+  const d0 = new Date(2027, 0, 4).getTime(); // полночь 4.1
+  const st = { session: null, sessions: [] };
+  startSession(st, 'w', d0 - 14 * H); // 3.1 10:00
+  pauseSession(st, d0 - 6 * H); // 18:00 — 8 ч
+  resumeSession(st, d0 + 9 * H); // 4.1 09:00
+  const now = d0 + 9.5 * H;
+  assert.equal(writtenMs(st, d0, d0 + 24 * H, now), 0.5 * H, 'сегодня — полчаса');
+  assert.equal(writtenMs(st, d0 - 24 * H, d0, now), 8 * H, 'вчера — 8 часов');
+  endSession(st, now);
+  assert.equal(writtenMs(st, d0, d0 + 24 * H), 0.5 * H);
+  assert.equal(writtenMs(st, d0 - 24 * H, d0), 8 * H);
+  // «пишу после конца дня» — отрезок не обрезается
+  const s2 = { session: null, sessions: [] };
+  startSession(s2, 'w', d0 + 17 * H);
+  s2.session.overtime = d0 + 18 * H;
+  assert.equal(settleSession(s2, d0 + 18 * H, d0 + 19 * H), false);
+  assert.equal(sessionMs(s2, d0 + 19 * H), 2 * H);
+  // сессия удалённой работы и испорченный счёт не восстанавливаются из сохранения
+  const { importText: imp } = await import('../src/store.js');
+  assert.equal(imp(JSON.stringify({ v: 1, works: [], session: { workId: 'gone', start: 1, ms: 5, seg: null } })).session, null);
+  assert.equal(imp(JSON.stringify({ v: 1, works: [{ id: 'x', kind: 'other', stages: {} }], session: { workId: 'x', start: 1, seg: 2 } })).session, null);
+  assert.equal(imp(JSON.stringify({ v: 1, works: [{ id: 'x', kind: 'other', stages: {} }], session: { workId: 'x', start: 1, ms: 0, seg: 2 } })).session.workId, 'x');
+}
 console.log('session: рабочие сессии и дела дня — OK');

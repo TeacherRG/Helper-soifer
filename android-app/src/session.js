@@ -32,6 +32,8 @@ export function pauseSession(state, now = Date.now()) {
   const s = state.session;
   if (!s || s.seg == null) return s ?? null;
   s.ms += Math.max(0, now - s.seg);
+  // отрезки письма — чтобы время делилось по дням точно (сессия через полночь, паузы на ночь)
+  if (now > s.seg) (s.segs ??= []).push([s.seg, now]);
   s.seg = null;
   s.pausedAt = now;
   return s;
@@ -52,7 +54,7 @@ export function endSession(state, now = Date.now(), note = '') {
   pauseSession(state, now);
   state.session = null;
   if (s.ms < 5000) return null;
-  const rec = { id: s.id, workId: s.workId, start: s.start, end: s.pausedAt ?? now, ms: s.ms, ...(s.part ? { part: s.part } : {}) };
+  const rec = { id: s.id, workId: s.workId, start: s.start, end: s.pausedAt ?? now, ms: s.ms, ...(s.part ? { part: s.part } : {}), ...(s.segs?.length ? { segs: s.segs } : {}) };
   if (note) rec.note = note;
   (state.sessions ??= []).push(rec);
   return rec;
@@ -61,21 +63,32 @@ export function endSession(state, now = Date.now(), note = '') {
 export function settleSession(state, limit, now = Date.now()) {
   const s = state.session;
   if (!s || s.seg == null || !(limit > 0) || now <= limit || s.seg >= limit) return false;
+  if (s.overtime === limit) return false; // софер подтвердил, что пишет после конца дня
   pauseSession(state, limit);
   return true;
 }
 
 const overlap = (a0, a1, b0, b1) => Math.max(0, Math.min(a1, b1) - Math.max(a0, b0));
-/** время письма за период [from, to): законченные сессии (пропорционально пересечению) + идущая */
+/** время записи в [from, to): по отрезкам, если они есть; иначе (записи до 2.21) — пропорционально */
+function recMs(r, from, to) {
+  if (Array.isArray(r.segs) && r.segs.length) return r.segs.reduce((m, [a, b]) => m + overlap(a, b, from, to), 0);
+  const span = Math.max(1, r.end - r.start);
+  return (r.ms * overlap(r.start, r.end, from, to)) / span;
+}
+/** время письма за период [from, to): законченные сессии + идущая (её открытый отрезок — до now) */
 export function writtenMs(state, from, to, now = Date.now(), workId = null) {
   let ms = 0;
   for (const r of state.sessions ?? []) {
     if (workId && r.workId !== workId) continue;
-    const span = Math.max(1, r.end - r.start);
-    ms += (r.ms * overlap(r.start, r.end, from, to)) / span;
+    ms += recMs(r, from, to);
   }
   const s = state.session;
-  if (s && (!workId || s.workId === workId) && s.start < to && now >= from) ms += sessionMs(state, now);
+  if (s && (!workId || s.workId === workId)) {
+    if (Array.isArray(s.segs) || s.ms === 0) {
+      for (const [a, b] of s.segs ?? []) ms += overlap(a, b, from, to);
+      if (s.seg != null) ms += overlap(s.seg, now, from, to);
+    } else if (s.start < to && now >= from) ms += sessionMs(state, now); // сессия из версии без отрезков
+  }
   return Math.round(ms);
 }
 /** всё время письма над работой */

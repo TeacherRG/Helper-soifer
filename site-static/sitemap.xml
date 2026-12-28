@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- карта сайта для поисковиков: языковые версии каждой страницы — ?lang=… -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+  <url>
+    <loc>https://teacherrg.github.io/Helper-soifer/</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://teacherrg.github.io/Helper-soifer/?lang=ru"/>
+    <xhtml:link rel="alternate" hreflang="he" href="https://teacherrg.github.io/Helper-soifer/?lang=he"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://teacherrg.github.io/Helper-soifer/?lang=en"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://teacherrg.github.io/Helper-soifer/"/>
+  </url>
+  <url>
+    <loc>https://teacherrg.github.io/Helper-soifer/?lang=ru</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://teacherrg.github.io/Helper-soifer/?lang=ru"/>
+    <xhtml:link rel="alternate" hreflang="he" href="https://teacherrg.github.io/Helper-soifer/?lang=he"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://teacherrg.github.io/Helper-soifer/?lang=en"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://teacherrg.github.io/Helper-soifer/"/>
+  </url>
+  <url>
+    <loc>https://teacherrg.github.io/Helper-soifer/?lang=he</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://teacherrg.github.io/Helper-soifer/?lang=ru"/>
+    <xhtml:link rel="alternate" hreflang="he" href="https://teacherrg.github.io/Helper-soifer/?lang=he"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://teacherrg.github.io/Helper-soifer/?lang=en"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://teacherrg.github.io/Helper-soifer/"/>
+  </url>
+  <url>
+    <loc>https://teacherrg.github.io/Helper-soifer/?lang=en</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://teacherrg.github.io/Helper-soifer/?lang=ru"/>
+    <xhtml:link rel="alternate" hreflang="he" href="https://teacherrg.github.io/Helper-soifer/?lang=he"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://teacherrg.github.io/Helper-soifer/?lang=en"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://teacherrg.github.io/Helper-soifer/"/>
+  </url>
+  <url>
+    <loc>https://teacherrg.github.io/Helper-soifer/app/</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://teacherrg.github.io/Helper-soifer/app/?lang=ru"/>
+    <xhtml:link rel="alternate" hreflang="he" href="https://teacherrg.github.io/Helper-soifer/app/?lang=he"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://teacherrg.github.io/Helper-soifer/app/?lang=en"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://teacherrg.github.io/Helper-soifer/app/"/>
+  </url>
+  <url>
+    <loc>https://teacherrg.github.io/Helper-soifer/app/?lang=ru</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://teacherrg.github.io/Helper-soifer/app/?lang=ru"/>
+    <xhtml:link rel="alternate" hreflang="he" href="https://teacherrg.github.io/Helper-soifer/app/?lang=he"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://teacherrg.github.io/Helper-soifer/app/?lang=en"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://teacherrg.github.io/Helper-soifer/app/"/>
+  </url>
+  <url>
+    <loc>https://teacherrg.github.io/Helper-soifer/app/?lang=he</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://teacherrg.github.io/Helper-soifer/app/?lang=ru"/>
+    <xhtml:link rel="alternate" hreflang="he" href="https://teacherrg.github.io/Helper-soifer/app/?lang=he"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://teacherrg.github.io/Helper-soifer/app/?lang=en"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://teacherrg.github.io/Helper-soifer/app/"/>
+  </url>
+  <url>
+    <loc>https://teacherrg.github.io/Helper-soifer/app/?lang=en</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://teacherrg.github.io/Helper-soifer/app/?lang=ru"/>
+    <xhtml:link rel="alternate" hreflang="he" href="https://teacherrg.github.io/Helper-soifer/app/?lang=he"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://teacherrg.github.io/Helper-soifer/app/?lang=en"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://teacherrg.github.io/Helper-soifer/app/"/>
+  </url>
+  <url>
+    <loc>https://teacherrg.github.io/Helper-soifer/stam/</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://teacherrg.github.io/Helper-soifer/stam/?lang=ru"/>
+    <xhtml:link rel="alternate" hreflang="he" href="https://teacherrg.github.io/Helper-soifer/stam/?lang=he"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://teacherrg.github.io/Helper-soifer/stam/"/>
+  </url>
+  <url>
+    <loc>https://teacherrg.github.io/Helper-soifer/stam/?lang=ru</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://teacherrg.github.io/Helper-soifer/stam/?lang=ru"/>
+    <xhtml:link rel="alternate" hreflang="he" href="https://teacherrg.github.io/Helper-soifer/stam/?lang=he"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://teacherrg.github.io/Helper-soifer/stam/"/>
+  </url>
+  <url>
+    <loc>https://teacherrg.github.io/Helper-soifer/stam/?lang=he</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://teacherrg.github.io/Helper-soifer/stam/?lang=ru"/>
+    <xhtml:link rel="alternate" hreflang="he" href="https://teacherrg.github.io/Helper-soifer/stam/?lang=he"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://teacherrg.github.io/Helper-soifer/stam/"/>
+  </url>
+</urlset>

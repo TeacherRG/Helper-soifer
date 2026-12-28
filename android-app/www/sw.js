@@ -1,6 +1,6 @@
 // Веб-версия «Дня софера» без интернета: файлы приложения — из кэша, обновляются в фоне.
 // В приложении для Android не используется (там всё и так лежит в телефоне).
-const CACHE = 'sofer-day-v21';
+const CACHE = 'sofer-day-v22';
 const SHELL = ['./', 'index.html', 'app.js', 'manifest.webmanifest', 'data/letters.json', 'icons/icon-192.png', 'icons/icon-512.png', 'fonts/StamAshkenazCLM.ttf'];
 self.addEventListener('install', (e) => e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())));
 self.addEventListener('activate', (e) =>
@@ -9,6 +9,8 @@ self.addEventListener('fetch', (e) => {
   const u = new URL(e.request.url);
   const photo = u.hostname === 'blogger.googleusercontent.com' || u.hostname === 'files.niflaot.app';
   if (e.request.method !== 'GET' || (u.origin !== location.origin && !photo)) return;
+  // проверка по фото (~33 МБ): из сети; иначе код и база почерка из разных выпусков могли бы смешаться в кэше
+  if (u.origin === location.origin && u.pathname.includes('/check/')) return;
   e.respondWith(
     caches.open(CACHE).then(async (c) => {
       const hit = await c.match(e.request, { ignoreSearch: u.origin === location.origin });

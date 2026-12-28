@@ -1,5 +1,10 @@
 {
-  "name": "День софера · יום הסופר · Sofer's Day",
+  "name": "День софера · יום סופר סת״ם · Sofer's Day",
+  "id": "./",
+  "description": "Приложение для софера СТаМ: сессии письма, учёба, заказы, проверка мезузы по фото.",
+  "lang": "ru",
+  "dir": "auto",
+  "categories": ["lifestyle", "education", "productivity"],
   "short_name": "День софера",
   "start_url": "./",
   "scope": "./",

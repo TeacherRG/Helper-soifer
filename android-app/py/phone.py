@@ -9,6 +9,7 @@ reference.py), — Python в WebAssembly (Pyodide). Этот файл — тол
 """
 import json
 import os
+import shutil
 
 import cv2
 import numpy as np
@@ -36,11 +37,19 @@ def _db(ktav_path: str, learned) -> kc.KtavDB:
 
 
 def init(ref_path: str, ktav_path: str, learned=()) -> str:
-    """learned: [(буква, PNG)] — образцы, добавленные софером в приложении."""
+    """
+    learned: [(буква, PNG)] — образцы, добавленные софером в приложении (хранятся в телефоне, IndexedDB).
+    Файлы в LEARN_DIR — только перевалочные: после перечитывания базы их не остаётся, иначе повторное обучение
+    тем же снимком (та же метка, те же имена файлов) не дало бы «новых» файлов. Последний разбор (res) остаётся
+    на экране, но его буквы снова можно добавить.
+    """
     if S["torah"] is None:
         S["torah"] = load_reference(ref_path)
     S["db"] = _db(ktav_path, [(l, p) for l, p in learned])
-    S["res"] = None
+    shutil.rmtree(LEARN_DIR, ignore_errors=True)
+    os.makedirs(LEARN_DIR, exist_ok=True)
+    if S["res"] is not None:
+        S["res"].pop("learned", None)
     return coverage()
 
 
@@ -122,6 +131,9 @@ def learn(which, tag: str) -> str:
     тикуна, — настройка почерка по проверенной мезузе). -> [{"letter", "path"}] — новые образцы (PNG лежат по path).
     """
     which = which if which == "ok" else aligned(S["res"]) if which == "aligned" else [int(i) for i in json.loads(which)]
+    if S["res"] is None:
+        raise ValueError("no check")
+    cp.forget(LEARN_DIR, tag)      # тот же снимок второй раз: старые файлы этой метки — прочь, иначе их не видно как новые
     before = {os.path.join(d, f) for d, _, fs in os.walk(LEARN_DIR) for f in fs}
     n = cp.learn(S["res"], S["db"], LEARN_DIR, which, tag)
     new = sorted({os.path.join(d, f) for d, _, fs in os.walk(LEARN_DIR) for f in fs} - before)

@@ -67,6 +67,11 @@ assert.equal(set.added, fit.n);
 assert.equal(set.files.length, fit.n);
 assert.ok(new Set(set.files.map((f) => f.letter)).size >= 20, 'настройка: мало разных букв');
 assert.equal(JSON.parse(api.coverage()).total, cov.total + fit.n);
+// «удалить всё добавленное» (база перечитана без образцов) и тот же снимок снова — образцы добавляются заново
+init();
+const redo = JSON.parse(api.learn('aligned', 'setup-x'));
+assert.equal(redo.files.length, fit.n, 'повторная настройка тем же снимком');
+assert.equal(JSON.parse(api.coverage()).total, cov.total + fit.n);
 // почерк, совсем не похожий на встроенный, — тоже: метки берутся из тикуна, а не из сверки с базой
 py.runPython(`
 import numpy as np, collections

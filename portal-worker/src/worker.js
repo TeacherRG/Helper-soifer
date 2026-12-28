@@ -39,6 +39,7 @@ const SLUG_RE = /^[a-z0-9][a-z0-9\-]{1,39}$/;
 export const KTAVS = ["ari", "beit-yosef", "chabad", "velish"];
 const MAX_KTAV_PHOTO = 6_000_000;     // байт JPEG
 const MAX_KTAV_PER_IP_DAY = 12;
+const MAX_KTAV_PER_DAY = 1500;          // всего за сутки, со всех адресов: защита хранилища от мусора
 const SET_RE = /^[a-f0-9]{8,32}$/;
 
 class HttpError extends Error {
@@ -110,8 +111,19 @@ async function soferByKey(env, key) {
     .bind(await sha256(key)).first();
 }
 
-async function requireAdmin(env, request, url) {
-  const key = bearer(request, url);
+/**
+ * Метка адреса для ограничения частоты: хэш IP с секретом и датой. Без секрета IPv4 подбирался бы перебором,
+ * а с ним хэш нельзя связать с адресом даже по базе. Секрет — IP_SALT, иначе ключ администратора.
+ */
+function ipHashOf(env, request) {
+  const salt = env.IP_SALT || env.ADMIN_KEY || "";
+  return sha256(`${salt}|${request.headers.get("CF-Connecting-IP") || ""}|${new Date().toISOString().slice(0, 10)}`);
+}
+
+async function requireAdmin(env, request) {
+  // только заголовок: ключ в адресе остался бы в истории браузера и журналах
+  const m = (request.headers.get("Authorization") || "").match(/^Bearer\s+(.+)$/i);
+  const key = (m ? m[1] : "").trim();
   if (!env.ADMIN_KEY || !key) throw new HttpError(401, "нужен ключ администратора");
   const [a, b] = await Promise.all([sha256(key), sha256(env.ADMIN_KEY)]);
   if (a !== b) throw new HttpError(403, "неверный ключ администратора");
@@ -219,7 +231,7 @@ async function addRequest(env, request) {
   ).bind(String(raw.item_id || "")).first();
   if (!item) throw new HttpError(404, "такого изделия на портале нет");
   const now = Date.now();
-  const ipHash = await sha256(`${request.headers.get("CF-Connecting-IP") || ""}|${new Date().toISOString().slice(0, 10)}`);
+  const ipHash = await ipHashOf(env, request);
   const recent = await env.DB.prepare("SELECT COUNT(*) AS n FROM requests WHERE ip_hash = ? AND created_ts > ?")
     .bind(ipHash, now - 3600_000).first();
   if (recent.n >= MAX_REQUESTS_PER_IP_HOUR) throw new HttpError(429, "слишком много заявок подряд — попробуйте через час");
@@ -250,7 +262,7 @@ async function addApplication(env, request) {
     lang: ["ru", "he", "en"].includes(raw.lang) ? raw.lang : "",
   };
   const now = Date.now();
-  const ipHash = await sha256(`${request.headers.get("CF-Connecting-IP") || ""}|${new Date().toISOString().slice(0, 10)}`);
+  const ipHash = await ipHashOf(env, request);
   const mine = await env.DB.prepare("SELECT COUNT(*) AS n FROM applications WHERE ip_hash = ? AND created_ts > ?")
     .bind(ipHash, now - 86_400_000).first();
   if (mine.n >= MAX_APPLICATIONS_PER_IP_DAY) throw new HttpError(429, "заявка уже отправлена — дождитесь ответа администратора");
@@ -268,27 +280,52 @@ async function addKtavPhoto(env, request, url) {
   const set = url.searchParams.get("set") || "";
   const n = Number(url.searchParams.get("n") || 0);
   if (!KTAVS.includes(ktav)) throw new HttpError(400, "неизвестный ктав");
-  if (!SET_RE.test(set) || !(n >= 1 && n <= 20)) throw new HttpError(400, "неверная метка снимка");
-  const len = Number(request.headers.get("Content-Length") || 0);
-  if (len > MAX_KTAV_PHOTO) throw new HttpError(413, "снимок слишком большой");
+  if (!SET_RE.test(set) || !Number.isInteger(n) || n < 1 || n > 20) throw new HttpError(400, "неверная метка снимка");
+  const lenHdr = request.headers.get("Content-Length");
+  if (lenHdr == null) throw new HttpError(411, "нужен размер снимка (Content-Length)");
+  if (Number(lenHdr) > MAX_KTAV_PHOTO) throw new HttpError(413, "снимок слишком большой");
   const body = new Uint8Array(await request.arrayBuffer());
   if (body.length > MAX_KTAV_PHOTO) throw new HttpError(413, "снимок слишком большой");
-  if (body.length < 1000 || body[0] !== 0xff || body[1] !== 0xd8) throw new HttpError(400, "ожидается снимок JPEG");
+  if (!isJpeg(body)) throw new HttpError(400, "ожидается снимок JPEG");
   const now = Date.now();
-  const ipHash = await sha256(`${request.headers.get("CF-Connecting-IP") || ""}|${new Date().toISOString().slice(0, 10)}`);
-  const mine = await env.DB.prepare("SELECT COUNT(*) AS n FROM ktav_photos WHERE ip_hash = ? AND created_ts > ?")
+  const ipHash = await ipHashOf(env, request);
+  const counts = await env.DB.prepare(
+    "SELECT COUNT(*) AS all_n, SUM(ip_hash = ?) AS mine FROM ktav_photos WHERE created_ts > ?")
     .bind(ipHash, now - 86_400_000).first();
-  if (mine.n >= MAX_KTAV_PER_IP_DAY) throw new HttpError(429, "слишком много снимков за день — попробуйте завтра");
+  if ((counts.mine || 0) >= MAX_KTAV_PER_IP_DAY) throw new HttpError(429, "слишком много снимков за день — попробуйте завтра");
+  if ((counts.all_n || 0) >= MAX_KTAV_PER_DAY) throw new HttpError(429, "сегодня база уже приняла много снимков — попробуйте завтра");
   const hash = [...new Uint8Array(await crypto.subtle.digest("SHA-256", body))].slice(0, 8)
     .map(b => b.toString(16).padStart(2, "0")).join("");
   const dup = await env.DB.prepare("SELECT id FROM ktav_photos WHERE hash = ?").bind(hash).first();
   if (dup) return json({ id: dup.id, duplicate: true });
   const key = `${ktav}/${new Date(now).toISOString().slice(0, 10)}/${set}-${n}-${hash}.jpg`;
   await env.KTAV.put(key, body, { httpMetadata: { contentType: "image/jpeg" } });
-  const r = await env.DB.prepare(
-    "INSERT INTO ktav_photos (ktav, r2_key, size, set_id, n, hash, created_at, created_ts, ip_hash) VALUES (?,?,?,?,?,?,?,?,?)"
-  ).bind(ktav, key, body.length, set, n, hash, new Date(now).toISOString(), now, ipHash).run();
-  return json({ id: r.meta.last_row_id }, 201);
+  let r;
+  try {
+    r = await env.DB.prepare(
+      "INSERT INTO ktav_photos (ktav, r2_key, size, set_id, n, hash, created_at, created_ts, ip_hash) VALUES (?,?,?,?,?,?,?,?,?)"
+    ).bind(ktav, key, body.length, set, n, hash, new Date(now).toISOString(), now, ipHash).run();
+  } catch (e) {
+    await env.KTAV.delete(key).catch(() => {}); // без записи в базе снимок в хранилище — сирота
+    throw e;
+  }
+  const id = r.meta.last_row_id;
+  // параллельные запросы могли проскочить проверку вместе: пересчитываем после записи и лишнее убираем
+  const after = await env.DB.prepare("SELECT COUNT(*) AS n FROM ktav_photos WHERE ip_hash = ? AND created_ts > ? AND id <= ?")
+    .bind(ipHash, now - 86_400_000, id).first();
+  if (after.n > MAX_KTAV_PER_IP_DAY) {
+    await env.DB.prepare("DELETE FROM ktav_photos WHERE id = ?").bind(id).run();
+    await env.KTAV.delete(key).catch(() => {});
+    throw new HttpError(429, "слишком много снимков за день — попробуйте завтра");
+  }
+  return json({ id }, 201);
+}
+
+/** JPEG целиком: начало FFD8FF и маркер конца FFD9 у конца файла (после него бывают нули) */
+function isJpeg(b) {
+  if (b.length < 1000 || b[0] !== 0xff || b[1] !== 0xd8 || b[2] !== 0xff) return false;
+  for (let i = b.length - 2; i >= Math.max(2, b.length - 64); i--) if (b[i] === 0xff && b[i + 1] === 0xd9) return true;
+  return false;
 }
 
 async function adminKtav(env) {
@@ -303,7 +340,7 @@ async function adminKtavPhoto(env, id) {
   const row = await env.DB.prepare("SELECT r2_key FROM ktav_photos WHERE id = ?").bind(id).first();
   const obj = row && env.KTAV ? await env.KTAV.get(row.r2_key) : null;
   if (!obj) throw new HttpError(404, "нет такого снимка");
-  return new Response(obj.body, { headers: { "Content-Type": "image/jpeg", "Cache-Control": "no-store", ...CORS } });
+  return new Response(obj.body, { headers: { "Content-Type": "image/jpeg", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", ...CORS } });
 }
 
 async function adminApplications(env) {

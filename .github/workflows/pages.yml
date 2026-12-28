@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: [portal.html, android-app/**, stam-navigator/**, .github/workflows/pages.yml, check_photo.py, ktav_core.py, build_ktav_db.py, reference.py, reference.json, my_ktav/**]
+    paths: [portal.html, android-app/**, stam-navigator/**, site-static/**, .github/workflows/pages.yml, check_photo.py, ktav_core.py, build_ktav_db.py, reference.py, reference.json, my_ktav/**]
 
 env:
   PORTAL_API: https://sofer-portal.niflaot.workers.dev
@@ -58,6 +58,8 @@ jobs:
         run: |
           mkdir -p site/stam
           cp stam-navigator/index.html stam-navigator/data.json site/stam/
+      - name: Карта сайта и страница «не найдено»
+        run: cp site-static/sitemap.xml site-static/404.html site/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

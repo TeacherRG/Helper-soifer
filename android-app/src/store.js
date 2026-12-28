@@ -61,6 +61,9 @@ function upgrade(s) {
   out.health.ptr = { ...(out.health.ptr ?? {}) };
   for (const k of ['works', 'sessions']) if (!Array.isArray(out[k])) out[k] = [];
   if (!out.session || typeof out.session !== 'object' || !out.session.workId) out.session = null;
+  // сессия удалённой работы или с испорченным счётом — не восстанавливаем (иначе «призрак» в статистике и NaN)
+  if (out.session && (!Number.isFinite(out.session.ms) || !Number.isFinite(out.session.start) || !s.works?.some?.((w) => w?.id === out.session.workId))) out.session = null;
+  out.sessions = out.sessions.filter((r) => r && Number.isFinite(r.ms) && Number.isFinite(r.start) && Number.isFinite(r.end));
   out.works = out.works.filter((w) => w && typeof w === 'object').map(upgradeWork);
   if (s.onboarded === undefined) out.onboarded = 1; // данные из прежних версий — знакомство не показываем
   if (s.studyStart === undefined) out.studyStart = STUDY_COMMON_START; // прежние версии — курс идёт, как шёл

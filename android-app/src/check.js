@@ -43,6 +43,7 @@ const waiting = new Map();
 let onStage = () => {};
 
 function call(op, args = {}, transfer = []) {
+  if (!worker) return Promise.reject(new Error('worker'));
   return new Promise((res, rej) => {
     const id = ++seq;
     waiting.set(id, { res, rej });
@@ -60,6 +61,7 @@ function boot() {
   worker.onerror = (e) => {
     for (const w of waiting.values()) w.rej(new Error(e.message || 'worker'));
     waiting.clear();
+    worker?.terminate(); // упавший Python занимает сотни мегабайт — не оставляем его жить рядом с новым
     worker = ready = null;
   };
 }

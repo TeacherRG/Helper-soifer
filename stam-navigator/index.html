@@ -5,6 +5,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Навигатор по буквам סת"ם — по материалам форума р. Моше Вайнера</title>
 <meta name="description" content="Поиск разборов сомнительных букв סת&quot;ם: буква, часть буквы, вид дефекта, «похожа на другую букву». По материалам hebrewstam.blogspot.com.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23B4530F'/%3E%3Ctext x='32' y='46' font-size='40' text-anchor='middle' fill='%23fff' font-family='serif'%3E%D7%90%3C/text%3E%3C/svg%3E">
+<link rel="canonical" href="https://teacherrg.github.io/Helper-soifer/stam/" id="canonical">
+<link rel="alternate" hreflang="ru" href="https://teacherrg.github.io/Helper-soifer/stam/?lang=ru">
+<link rel="alternate" hreflang="he" href="https://teacherrg.github.io/Helper-soifer/stam/?lang=he">
+<link rel="alternate" hreflang="x-default" href="https://teacherrg.github.io/Helper-soifer/stam/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Навигатор по буквам סת״ם">
+<meta property="og:description" content="Разборы сомнительных букв סת״ם: буква, часть буквы, вид дефекта. По материалам форума р. Моше Вайнера (hebrewstam.blogspot.com).">
+<meta property="og:url" content="https://teacherrg.github.io/Helper-soifer/stam/">
+<meta property="og:image" content="https://teacherrg.github.io/Helper-soifer/app/icons/icon-512.png">
+<meta name="twitter:card" content="summary">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -35,8 +46,9 @@
   .sub { font-size: 13px; color: var(--muted); margin: 2px 0 0; }
   .grow { flex: 1 1 260px; min-width: 0; }
   .lang { display: flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
-  .lang button { border: 0; background: transparent; padding: 6px 12px; font-size: 14px; }
-  .lang button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+  .lang a { text-decoration: none; color: inherit; display: inline-block; }
+  .lang button, .lang a { border: 0; background: transparent; padding: 6px 12px; font-size: 14px; }
+  .lang button[aria-pressed="true"], .lang a[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
 
   section.panel, details.panel { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; margin: 14px 0; box-shadow: var(--shadow); }
   h2 { font-size: 15px; margin: 0 0 10px; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
@@ -174,12 +186,12 @@
   <div class="wrap">
     <div class="logo" aria-hidden="true">א</div>
     <div class="grow">
-      <h1 data-t="title"></h1>
+      <h1 data-t="title">Навигатор по буквам סת״ם</h1>
       <p class="sub"><span data-t="subtitle"></span> <a href="https://hebrewstam.blogspot.com/" target="_blank" rel="noopener">hebrewstam.blogspot.com</a></p>
     </div>
     <div class="lang" role="group" aria-label="Язык / שפה">
-      <button type="button" data-lang="ru">Русский</button>
-      <button type="button" data-lang="he">עברית</button>
+      <a href="?lang=ru" hreflang="ru" data-lang="ru">Русский</a>
+      <a href="?lang=he" hreflang="he" lang="he" data-lang="he">עברית</a>
     </div>
   </div>
 </header>
@@ -659,7 +671,11 @@ function setLang(l) {
   if (D) { $('built').textContent = tr('built', D.built); update(true); }
 }
 
-document.querySelectorAll('[data-lang]').forEach(b => { b.onclick = () => setLang(b.dataset.lang); });
+document.querySelectorAll('[data-lang]').forEach(b => { b.onclick = (e) => {
+  e.preventDefault();
+  setLang(b.dataset.lang);
+  const u = new URL(location.href); u.searchParams.set('lang', b.dataset.lang); history.replaceState(history.state, '', u);
+}; });
 let qTimer = 0;
 $('q').addEventListener('input', () => { clearTimeout(qTimer); qTimer = setTimeout(() => { sel.q = $('q').value.trim(); update(); }, 250); });
 $('photo').onchange = () => { sel.photo = $('photo').checked; update(); };
@@ -676,7 +692,9 @@ window.addEventListener('hashchange', () => { if (D) { loadHash(); update(); } }
 
 let saved = '';
 try { saved = localStorage.getItem('stamnav-lang') || ''; } catch (e) { /* нет хранилища */ }
-setLang(saved || ((navigator.language || '').startsWith('he') ? 'he' : 'ru'));
+const urlLang = new URLSearchParams(location.search).get('lang');
+setLang(['ru', 'he'].includes(urlLang) ? urlLang : saved || ((navigator.language || '').startsWith('he') ? 'he' : 'ru'));
+if (['ru', 'he'].includes(urlLang)) $('canonical').href = `${$('canonical').href.split('?')[0]}?lang=${urlLang}`;
 fetch('data.json').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(data => {
   prepare(data); loadHash();
   $('loading').hidden = true; $('app').hidden = false;

@@ -40,6 +40,8 @@ jobs:
       - run: npm ci
       - name: Схема базы D1
         run: npx wrangler d1 execute sofer-portal --remote --file schema.sql
+      - name: Хранилище снимков R2 (создаётся один раз; уже есть — не ошибка)
+        run: npx wrangler r2 bucket create sofer-ktav || npx wrangler r2 bucket info sofer-ktav
       - name: Выкладка сервера
         run: npx wrangler deploy
       - name: Ключ администратора

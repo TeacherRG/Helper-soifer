@@ -66,10 +66,11 @@ assert.deepEqual(r.d.applications.map((a) => a.status).sort(), ['approved', 'new
 
 // общая база почерков: снимок настроечной мезузы с ктавом -> R2 + строка в D1; админ видит счётчики и снимок
 const R2 = new Map();
-env.KTAV = { put: async (k, v) => R2.set(k, v), get: async (k) => (R2.has(k) ? { body: R2.get(k) } : null) };
-const jpg = (x) => { const b = new Uint8Array(5000); b[0] = 0xff; b[1] = 0xd8; b[2] = x; return b; };
+env.KTAV = { put: async (k, v) => R2.set(k, v), get: async (k) => (R2.has(k) ? { body: R2.get(k) } : null), delete: async (k) => R2.delete(k) };
+const jpg = (x) => { const b = new Uint8Array(5000); b.set([0xff, 0xd8, 0xff, x]); b.set([0xff, 0xd9], 4990); return b; };
 const up = async (q, body) => {
-  const res = await worker.fetch(new Request('https://w.test/api/ktav/photos?' + q, { method: 'POST', body, headers: { 'Content-Type': 'image/jpeg', 'CF-Connecting-IP': '10.0.9.9' } }), env);
+  const headers = { 'Content-Type': 'image/jpeg', 'CF-Connecting-IP': '10.0.9.9', ...(body ? { 'Content-Length': String(body.length) } : {}) };
+  const res = await worker.fetch(new Request('https://w.test/api/ktav/photos?' + q, { method: 'POST', body, headers }), env);
   return { status: res.status, d: await res.json() };
 };
 r = await up('ktav=chabad&set=abcdef0123&n=1', jpg(1));
@@ -79,14 +80,30 @@ assert.equal((await up('ktav=chabad&set=abcdef0123&n=1', jpg(1))).d.duplicate, t
 assert.equal(R2.size, 1);
 assert.equal((await up('ktav=xxx&set=abcdef0123&n=2', jpg(2))).status, 400, 'неизвестный ктав');
 assert.equal((await up('ktav=ari&set=abcdef0123&n=2', new Uint8Array(5000))).status, 400, 'не JPEG');
+const cut = jpg(7).slice(0, 3000); // обрезанный JPEG (без маркера конца)
+assert.equal((await up('ktav=ari&set=abcdef0123&n=2', cut)).status, 400, 'обрезанный JPEG');
+assert.equal((await up('ktav=ari&set=abcdef0123&n=2.5', jpg(2))).status, 400, 'номер снимка — целый');
+const noLen = await worker.fetch(new Request('https://w.test/api/ktav/photos?ktav=ari&set=abcdef0123&n=2', { method: 'POST', body: new ReadableStream({ start(c) { c.enqueue(jpg(2)); c.close(); } }), duplex: 'half', headers: { 'CF-Connecting-IP': '10.0.9.9' } }), env);
+assert.equal(noLen.status, 411, 'без Content-Length');
 assert.equal((await up('ktav=ari&set=abcdef0123&n=2', jpg(2))).status, 201);
 r = await call('GET', '/api/admin/ktav', null, 'ADMIN');
 assert.deepEqual(r.d.counts.map((c) => `${c.ktav}:${c.photos}:${c.sofers}`).sort(), ['ari:1:1', 'chabad:1:1']);
 assert.equal((await call('GET', '/api/admin/ktav')).status, 401);
+const viaQuery = await worker.fetch(new Request('https://w.test/api/admin/ktav?key=ADMIN'), env);
+assert.equal(viaQuery.status, 401, 'ключ администратора — только в заголовке');
 const ph = await worker.fetch(new Request(`https://w.test/api/admin/ktav/${pid}`, { headers: { Authorization: 'Bearer ADMIN' } }), env);
 assert.equal(ph.headers.get('Content-Type'), 'image/jpeg');
+assert.equal(ph.headers.get('X-Content-Type-Options'), 'nosniff');
 for (let i = 3; i <= 12; i++) await up(`ktav=velish&set=abcdef0123&n=${i % 20 || 1}`, jpg(i));
 assert.equal((await up('ktav=velish&set=abcdef0123&n=4', jpg(99))).status, 429, 'не больше 12 снимков с адреса в день');
+// база сломалась после записи в хранилище — снимок из хранилища убирается
+const before = R2.size;
+const prep = DB.prepare;
+DB.prepare = (q) => (q.startsWith('INSERT INTO ktav_photos') ? { bind: () => ({ run: async () => { throw new Error('d1'); } }) } : prep.call(DB, q));
+const bad = await worker.fetch(new Request('https://w.test/api/ktav/photos?ktav=ari&set=ffffffffff&n=1', { method: 'POST', body: jpg(77), headers: { 'CF-Connecting-IP': '10.0.1.1', 'Content-Length': '5000' } }), env);
+DB.prepare = prep;
+assert.equal(bad.status, 500);
+assert.equal(R2.size, before, 'сирота в хранилище не остаётся');
 delete env.KTAV;
 assert.equal((await up('ktav=ari&set=abcdef0123&n=3', jpg(50))).status, 503);
 console.log('portal-worker: OK');

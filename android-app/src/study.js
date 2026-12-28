@@ -33,7 +33,22 @@ const once = (path) => {
   if (!memo.has(path)) memo.set(path, get(path).then((x) => (x ? x : (memo.delete(path), null))));
   return memo.get(path);
 };
-export const loadPlan = () => once('sofer/plan.json');
+let planDays = 77; // длина курса — уточняется, когда план загружен
+export const loadPlan = () => once('sofer/plan.json').then((p) => ((planDays = p?.days?.length || planDays), p));
+/** курс у этого пользователя уже пройден к дате iso */
+export const courseDone = (iso, start) => !!start && dayOn(iso, start) > planDays;
+/** напоминать об учёбе в этот день: учебный день и курс ещё идёт */
+export const studyReminderDay = (start) => (iso) => isStudyDay(iso) && (!start || dayNumber(iso, start) <= planDays);
+/** первый день курса, при котором дата iso — день n (чтобы смена календаря не сдвигала «сегодняшнюю» порцию) */
+export function startFor(n, iso = todayISO()) {
+  let d = iso;
+  while (!isStudyDay(d)) d = addDays(d, 1);
+  for (let k = 1; k < n; ) {
+    d = addDays(d, -1);
+    if (isStudyDay(d)) k++;
+  }
+  return d;
+}
 export const loadUnit = (id) => once(`sofer/text/${id}.json`);
 export const loadSlides = (id) => once(`sofer/slides/${id}/slides.json`).then((x) => x?.slides ?? null);
 export const slideSrc = (unit, img) => `${SLIDES}sofer-${unit}/${img}`;

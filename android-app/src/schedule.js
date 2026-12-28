@@ -68,6 +68,7 @@ export function nextBreak(state, now = Date.now()) {
  * Список уведомлений на 14 дней вперёд (микропаузы — на 7). text — тексты на выбранном языке:
  * { breakTitle, breakBody(k), studyTitle, studyBody, microTitle, microBody }.
  */
+export const MAX_ALARMS = 450;
 export function buildSchedule(state, text, isStudyDay, now = Date.now()) {
   const list = [];
   const today = todayISO(new Date(now));
@@ -108,8 +109,12 @@ export function buildSchedule(state, text, isStudyDay, now = Date.now()) {
     const soon = state.works
       .filter((w) => w.due && !w.stages?.given && !w.stages?.sold && w.due >= today && w.due <= addDays(today, DUE_DAYS))
       .sort((a, b) => (a.due < b.due ? -1 : 1));
-    for (const w of soon)
-      for (const [iso, which] of [[addDays(w.due, -1), 'tomorrow'], [w.due, 'today']]) {
+    for (const w of soon) {
+      // «завтра срок» выпал на Шабат или праздник — напоминаем в ближайший рабочий день перед ним («скоро срок»)
+      let eve = addDays(w.due, -1);
+      let early = 'tomorrow';
+      for (let k = 0; k < 4 && restReason(eve); k++) (eve = addDays(eve, -1)), (early = 'soon');
+      for (const [iso, which] of [[eve, early], [w.due, 'today']]) {
         if (restReason(iso) || n >= 590) continue;
         const t = at(iso, when).getTime();
         if (t <= now + 30000) continue;
@@ -119,6 +124,7 @@ export function buildSchedule(state, text, isStudyDay, now = Date.now()) {
           schedule: { at: new Date(t), allowWhileIdle: true },
         });
       }
+    }
   }
   // проверка мезуз у заказчиков: за неделю и в сам день (если выпало на Шабат — в ближайший рабочий день после)
   if (state.settings.recheckOn !== false && text.recheckTitle) {
@@ -160,6 +166,11 @@ export function buildSchedule(state, text, isStudyDay, now = Date.now()) {
         });
       k++;
     }
+  }
+  // Android держит не больше ~500 будильников на приложение: лишние молча не ставятся — оставляем ближайшие
+  if (list.length > MAX_ALARMS) {
+    list.sort((x, y) => x.schedule.at - y.schedule.at);
+    list.length = MAX_ALARMS;
   }
   return list;
 }

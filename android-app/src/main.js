@@ -8,8 +8,8 @@ import { applyArchivePhotos, archiveName, buildArchive, readArchive, shareArchiv
 import { decodeFile, labelPng, qrSvgFor, qrText, sheetPngs, startCamera, workIdFrom } from './qr.js';
 import { addPhoto, deletePhoto, deleteWorkPhotos, getPhoto, hydrate, listPhotos, PHOTO_CATS, photoCount, photoSummary, photoUrl, updatePhoto } from './photos.js';
 import { breakTimes, dayEnd, exactAlarms, listen, microTimes, native, nextBreak, permission, reschedule, setupChannels } from './notify.js';
-import { clean, dateOfDay, dayOn, daySlides, isStudyDay, loadPlan, loadSlides, loadUnit, prefetch, slice, slideSrc } from './study.js';
-import { letterDayOn, letterIndex, loadLetters } from './letters.js';
+import { clean, courseDone, dateOfDay, dayOn, daySlides, loadPlan, startFor, studyReminderDay, loadSlides, loadUnit, prefetch, slice, slideSrc } from './study.js';
+import { letterCycleStart, letterDayOn, letterIndex, loadLetters } from './letters.js';
 import qrcode from 'qrcode-generator';
 import { HELP } from './help.js';
 import { Share } from '@capacitor/share';
@@ -20,7 +20,7 @@ import { attention, clockMs, dropWorkSessions, durText, endSession, isRunning, i
 import { byLevel, findingText } from './checktext.js';
 import { checkHelp, dir, LANGS, lang, localItem, localTheme, safety, setLang, soferTip, stopText, t } from './i18n.js';
 
-const VERSION = '2.20.0';
+const VERSION = '2.21.0';
 // номер релиза на GitHub (общий с программой для компьютера) — подставляется при сборке из файла VERSION
 const RELEASE = typeof __RELEASE__ !== 'undefined' ? __RELEASE__ : '';
 const REPO = 'TeacherRG/Helper-soifer';
@@ -30,6 +30,7 @@ const $ = (sel, el = document) => el.querySelector(sel);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 let tab = 'day';
 let studyDay = null;
+let studyTok = 0;
 let workFilter = 'active';
 let workPage = null; // открытая страница работы (id)
 let workQuery = '';
@@ -44,6 +45,14 @@ let statPeriod = 'week';
 let statFrom = null, statTo = null; // свой период статистики
 let studyMode = localStorage.getItem('sofer_day_mode') === 'letter' ? 'letter' : 'keset';
 let letterDay = null;
+const URL_LANG = (() => {
+  try {
+    const q = new URLSearchParams(location.search).get('lang');
+    return ['ru', 'he', 'en'].includes(q) ? q : '';
+  } catch {
+    return '';
+  }
+})();
 const HE_TITLE = 'יום סופר סת״ם'; // в шапке, шрифтом СТаМ (Stam Ashkenaz CLM, www/fonts/)
 const APK_URL = 'https://github.com/TeacherRG/Helper-soifer/releases/latest/download/sofer-day.apk';
 const NAVIGATOR_URL = 'https://teacherrg.github.io/Helper-soifer/stam/'; // поиск разборов по букве и виду дефекта
@@ -80,13 +89,15 @@ function applyLang() {
   applyTheme();
   applyFont();
   applyCalendar();
-  setLang(S.settings.lang);
+  setLang(S.settings.lang || URL_LANG); // язык из ссылки (?lang=he) — пока софер не выбрал свой в настройках
   setDateLang(LANGS[lang()].locale);
   document.documentElement.lang = lang();
   document.documentElement.dir = dir();
-  document.title = t('app.title');
+  document.title = lang() === 'he' ? HE_TITLE : `${t('app.title')} · ${HE_TITLE}`;
+  const canon = document.getElementById('canonical');
+  if (canon && URL_LANG) canon.href = `${canon.href.split('?')[0]}?lang=${URL_LANG}`; // своя каноническая у каждой языковой версии
   // название — кнопка «домой»; ивритская надпись — шрифтом СТаМ, видна всегда: из любой вкладки и подстраницы на главный экран
-  $('header.top').innerHTML = `<button class="hdr-home" data-act="home" aria-label="${esc(t('tab.day'))}">${lang() === 'he' ? `<h1 class="stam">${HE_TITLE}</h1>` : `<h1>${esc(t('app.title'))}</h1><span class="he">${HE_TITLE}</span>`}</button><button class="hdr-help" data-act="help" aria-label="${esc(t('help.title'))}">?</button>`;
+  $('header.top').innerHTML = `<h1 class="hdr-h"><button class="hdr-home" data-act="home" aria-label="${esc(t('tab.day'))}">${lang() === 'he' ? `<span class="ttl stam">${HE_TITLE}</span>` : `<span class="ttl">${esc(t('app.title'))}</span><span class="he">${HE_TITLE}</span>`}</button></h1><button class="hdr-help" data-act="help" aria-label="${esc(t('help.title'))}">?</button>`;
   $('nav.tabs').innerHTML = TABS.map(([id, ic]) => `<button data-tab="${id}" class="${tab === id ? 'on' : ''}"><span>${ic}</span>${esc(t(`tab.${id}`))}</button>`).join('');
   setupChannels(t).catch(() => {});
 }
@@ -118,7 +129,7 @@ function commit(resched = false) {
   save(S);
   if (resched) {
     clearTimeout(timer);
-    timer = setTimeout(() => reschedule(S, notifText(), isStudyDay), 300);
+    timer = setTimeout(() => reschedule(S, notifText(), studyReminderDay(S.studyStart)), 300); // после конца курса — без напоминаний
   }
 }
 const today = () => todayISO();
@@ -171,7 +182,11 @@ function render() {
     hydrate(main);
   } else if (tab === 'study') {
     main.innerHTML = `<p class="muted center">${esc(t('study.loading'))}</p>`;
-    viewStudy().then((h) => tab === 'study' && (main.innerHTML = h));
+    // быстрое листание дней: на экран попадает только последний запрошенный день
+    const tok = ++studyTok;
+    viewStudy()
+      .then((h) => tab === 'study' && tok === studyTok && (main.innerHTML = h))
+      .catch(() => tab === 'study' && tok === studyTok && (main.innerHTML = `<section class="card warn"><p>${esc(t('study.offlineLong'))}</p><button data-act="retry">${esc(t('retry'))}</button></section>`));
   } else if (tab === 'stats') main.innerHTML = viewStats();
   else {
     if (setPage === 'help') return void (main.innerHTML = viewHelp());
@@ -830,16 +845,34 @@ async function sessPhoto(file) {
   }
 }
 /** забытая сессия: отрезок, ушедший за конец рабочего дня, обрезается по нему, и письмо встаёт на паузу */
-function settleNow() {
+/**
+ * Сессия идёт дольше конца рабочего дня. Если день уже сменился — сессию забыли: отрезок обрезается по концу дня.
+ * Если тот же день — софер, возможно, ещё пишет: спрашиваем один раз («да» — считаем дальше, «нет» — обрезаем).
+ */
+let settleAsking = false;
+async function settleNow() {
   const s = S.session;
-  if (!s || s.seg == null) return;
+  if (!s || s.seg == null || settleAsking) return;
   const iso = todayISO(new Date(s.seg));
   // начали писать уже после конца рабочего дня — предел: полночь
   const end = dayEnd(S, iso);
   const limit = s.seg < end ? end : at(addDays(iso, 1), 0).getTime();
+  if (Date.now() <= limit || s.overtime === limit) return;
+  if (today() === iso && limit === end) {
+    settleAsking = true;
+    const r = await dialog(`<h3>${esc(t('ses.overQ', { time: clock(limit) }))}</h3><p class="muted">${esc(workLabel(sessWork() ?? {}))}</p>
+      <div class="row end"><button value="cut" class="ghost">${esc(t('ses.overCut', { time: clock(limit) }))}</button><button value="ok" class="primary">${esc(t('ses.overYes'))}</button></div>`);
+    settleAsking = false;
+    if (S.session !== s) return;
+    if (r.v === 'ok') {
+      s.overtime = limit;
+      return commit(true);
+    }
+  }
   if (!settleSession(S, limit)) return;
   (S.days[iso] ??= {}).pausedAt = limit;
-  save(S);
+  commit(true);
+  render();
 }
 setInterval(() => {
   const el = $('#sess-time');
@@ -870,6 +903,16 @@ async function fillDayAsync() {
   const plan = await loadPlan();
   if (!$('#study-sum')) return;
   if (!plan) return void ($('#study-sum').innerHTML = `<p class="muted">${esc(t('study.offline'))}</p>`);
+  if (courseDone(today(), S.studyStart)) $('#study-sum').innerHTML = `<p class="study-line"><span class="ok">🎉 ${esc(t('study.doneTitle'))}</span></p><p class="link-line">${esc(t('study.restart'))} →</p>`;
+  else studySum(plan);
+  const L = await loadLetters();
+  if (L && $('#study-sum')) {
+    const ln = letterDayOn(L);
+    const e = L.days[ln - 1];
+    $('#study-sum').insertAdjacentHTML('beforeend', `<p class="letter-line" data-letter="1"><span class="mini-letter" lang="he">${e.letter}</span><span>${letterRead(L, ln) ? '✅ ' : ''}${esc(t('let.ofDay'))}: <span class="he" lang="he">${esc(e.title)}</span></span></p>`);
+  }
+}
+function studySum(plan) {
   const n = Math.min(dayOn(today(), S.studyStart || today()), plan.days.length);
   const u = plan.units.find((x) => x.id === plan.days[n - 1].u);
   const read = Object.values(S.studyDone).filter((x) => x > 0).length;
@@ -880,13 +923,9 @@ async function fillDayAsync() {
     <div class="bar"><i style="width:${Math.round((100 * read) / plan.days.length)}%"></i></div>
     <p class="link-line">${esc(t('day.continue'))}</p>`;
   prefetch(plan, n, 10, lang() === 'ru').catch(() => {});
-  const L = await loadLetters();
-  if (L && $('#study-sum')) {
-    const ln = letterDayOn(L);
-    const e = L.days[ln - 1];
-    $('#study-sum').insertAdjacentHTML('beforeend', `<p class="letter-line" data-letter="1"><span class="mini-letter" lang="he">${e.letter}</span><span>${(S.lettersDone[ln] ?? 0) > 0 ? '✅ ' : ''}${esc(t('let.ofDay'))}: <span class="he" lang="he">${esc(e.title)}</span></span></p>`);
-  }
 }
+/** «Буква дня» прочитана в этом круге (от א до ת за год): отметки прошлого круга не считаются */
+const letterRead = (L, n) => (S.lettersDone[n] ?? 0) > at(letterCycleStart(L), 0).getTime();
 
 // --- перерыв ---------------------------------------------------------------------------------
 let br = null;
@@ -1081,8 +1120,8 @@ function viewCheck() {
     h += `<section class="card">
       <h3>${esc(t('fc.setup.title'))}</h3>
       <p class="muted">${esc(t('fc.setup.intro', { n }))}</p>
-      <label>${esc(t('fc.ktav'))}<select data-ktav ${chk.busy ? 'disabled' : ''}><option value="">${esc(t('fc.ktav.pick'))}</option>${ktavShare.KTAVS.map((k) => `<option value="${k}" ${ktavShare.chosenKtav() === k ? 'selected' : ''}>${esc(t(`fc.ktav.${k}`))}</option>`).join('')}</select></label>
-      <p class="muted small">${esc(t('fc.share.note'))}</p>
+      <label>${esc(t('fc.ktav'))}<select data-ktav ${chk.busy || chk.setup > 0 ? 'disabled' : ''}><option value="">${esc(t('fc.ktav.pick'))}</option>${ktavShare.KTAVS.map((k) => `<option value="${k}" ${ktavShare.chosenKtav() === k ? 'selected' : ''}>${esc(t(`fc.ktav.${k}`))}</option>`).join('')}</select></label>
+      <p class="muted small">${esc(t('fc.share.note'))}${chk.setup > 0 ? ` ${esc(t('fc.ktav.locked'))}` : ''}</p>
       <p><b>${esc(t('fc.setup.progress', { done: chk.setup, n }))}</b></p>
       <progress class="setup-bar" max="${n}" value="${chk.setup}"></progress>
       ${ktavShare.chosenKtav() ? `<div class="row"><label class="btn primary ${chk.busy ? 'off' : ''}">${esc(t('fc.setup.pick', { k: chk.setup + 1 }))}<input type="file" accept="image/*" data-setupphoto hidden ${chk.busy ? 'disabled' : ''}></label></div>` : `<p class="warn-t">${esc(t('fc.ktav.need'))}</p>`}
@@ -1672,9 +1711,11 @@ async function editWork(id) {
   if (r.v === 'delete') {
     const c = await dialog(`<h3>${esc(t('w.delQ', { what: workLabel(w) }))}</h3><div class="row end"><button value="cancel" class="ghost">${esc(t('no'))}</button><button value="ok" class="primary danger-bg">${esc(t('chk.del'))}</button></div>`);
     if (c.v === 'ok') {
-      S.works = S.works.filter((x) => x !== w);
-      commit();
+      // сначала — сессия этой работы (если шла: перерывы по сессии останавливаются), потом сохранение с напоминаниями
+      if (S.session?.workId === w.id && isRunning(S)) (S.days[today()] ??= {}).pausedAt = Date.now();
       dropWorkSessions(S, w.id);
+      S.works = S.works.filter((x) => x !== w);
+      commit(true);
       deleteWorkPhotos(w.id).then(refreshPhotos).catch(() => {});
       workPage = null;
       render();
@@ -1724,10 +1765,11 @@ async function viewLetter() {
   const todayN = letterDayOn(d);
   const n = Math.min(Math.max(1, letterDay ?? todayN), d.count);
   const e = d.days[n - 1];
-  const ok = (S.lettersDone[n] ?? 0) > 0;
+  const ok = letterRead(d, n);
   const idx = letterIndex(d);
   const [pg, ng] = dir() === 'rtl' ? ['›', '‹'] : ['‹', '›'];
-  const read = Object.values(S.lettersDone).filter((x) => x > 0).length;
+  const since = at(letterCycleStart(d), 0).getTime();
+  const read = Object.values(S.lettersDone).filter((x) => x > since).length;
   return `
     <nav class="dnav">
       <button ${n <= 1 ? 'disabled' : ''} data-lday="${n - 1}" aria-label="${esc(t('study.prev'))}">${pg}</button>
@@ -1752,6 +1794,13 @@ async function viewKeset() {
   const plan = await loadPlan();
   if (!plan) return `<section class="card warn"><p>${esc(t('study.offlineLong'))}</p><button data-act="retry">${esc(t('retry'))}</button></section>`;
   const total = plan.days.length;
+  const finished = studyDay == null && dayOn(today(), S.studyStart || today()) > total;
+  if (finished) {
+    const read = Object.values(S.studyDone).filter((x) => x > 0).length;
+    return `<section class="card head"><h2>🎉 ${esc(t('study.doneTitle'))}</h2><p>${esc(t('study.doneText', { n: read, m: total }))}</p>
+      <div class="row"><button class="primary" data-act="study-restart">${esc(t('study.restart'))}</button><button data-day="1">${esc(t('study.review'))}</button></div></section>
+      <p class="credit">${esc(t('study.credit'))}</p>`;
+  }
   const todayN = Math.min(dayOn(today(), S.studyStart || today()), total);
   const n = Math.min(Math.max(1, studyDay ?? todayN), total);
   const entry = plan.days[n - 1];
@@ -2339,7 +2388,12 @@ function onSettingChange(e) {
   if (el.name === 'lang') applyLang();
   if (el.name === 'theme') applyTheme();
   if (el.name === 'font') applyFont();
-  if (['land', 'city', 'cholOff'].includes(el.name)) applyCalendar();
+  if (['land', 'city', 'cholOff'].includes(el.name)) {
+    // календарь меняет, какие дни учебные: «сегодняшняя» порция курса остаётся той же
+    const n = S.studyStart ? dayOn(today(), S.studyStart) : 0;
+    applyCalendar();
+    if (n) S.studyStart = startFor(n);
+  }
   commit(true);
   if (['lang', 'theme', 'font', 'land', 'city', 'erevMode', 'erevBefore', 'fridayEnd', 'cholOff', 'checkOn', 'breaksBy'].includes(el.name)) render();
   toast(t('saved'));
@@ -2414,7 +2468,8 @@ document.addEventListener('click', async (e) => {
   }
   if (d.lread) {
     const n = Number(d.lread);
-    const on = !((S.lettersDone[n] ?? 0) > 0);
+    const L = await loadLetters();
+    const on = !(L ? letterRead(L, n) : (S.lettersDone[n] ?? 0) > 0);
     S.lettersDone[n] = on ? Date.now() : -Date.now();
     commit();
     if (on) toast(t('study.readToast'));
@@ -2533,6 +2588,15 @@ document.addEventListener('click', async (e) => {
       await exactAlarms(true);
       return render();
     case 'retry': return render();
+    case 'study-restart': {
+      const c = await dialog(`<h3>${esc(t('study.restartQ'))}</h3>${btns(t('study.restart'))}`);
+      if (c.v !== 'ok') return;
+      S.studyStart = today();
+      S.studyDone = {};
+      studyDay = null;
+      commit(true);
+      return render();
+    }
     case 'micro': return openMicro();
     case 'archive': return saveArchive();
     case 'help': return openPage('help');
@@ -2683,7 +2747,10 @@ document.addEventListener('change', (e) => {
   }
   if (e.target.matches('[data-chkamud]')) return void (chk.amud = e.target.value);
   if (e.target.matches('select[data-ktav]')) {
-    ktavShare.chooseKtav(e.target.value);
+    Promise.resolve(ktavShare.chooseKtav(e.target.value)).then(() => ktavShare.pendingCount()).then((n) => {
+      chk.outbox = n;
+      render();
+    });
     return render();
   }
   if (e.target.matches('input[data-addphoto]')) {
