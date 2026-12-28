@@ -41,6 +41,7 @@ export const HELP = {
     about: {
       what: '«День софера» — помощник для соферов СТаМ: перерывы и упражнения для глаз, шеи, спины и рук; учёт работ с фото, сроками и QR-кодами; ежедневная учёба. Часть проекта «Помощник софера».',
       sources: [
+        'Шрифт СТаМ в шапке — Stam Ashkenaz CLM (Йорам Гнат, проект Culmus, GPL-2 с исключением для шрифтов).',
         'Учёба — «Кесет а-Софер», план и тексты из проекта «Нифлаот».',
         '«Буква дня» — hebrewstam.blogspot.com, с разрешения автора.',
         'Упражнения составлены как профилактика при сидячей работе; иллюстрации — к каждой теме.',
@@ -91,6 +92,7 @@ export const HELP = {
     about: {
       what: '״יום הסופר״ — עוזר לסופרי סת״ם: הפסקות ותרגילים לעיניים, לצוואר, לגב ולידיים; מעקב עבודות עם תמונות, מועדים וקודי QR; לימוד יומי. חלק מפרויקט ״עוזר הסופר״.',
       sources: [
+        'גופן הסת״ם בכותרת — Stam Ashkenaz CLM (יורם גנת, פרויקט Culmus, GPL-2 עם חריגה לגופנים).',
         'הלימוד — ״קסת הסופר״, התכנית והטקסטים מפרויקט ״נפלאות״.',
         '״אות היום״ — hebrewstam.blogspot.com, ברשות המחבר.',
         'התרגילים נבנו כמניעה לעבודה בישיבה; איורים לכל נושא.',
@@ -141,6 +143,7 @@ export const HELP = {
     about: {
       what: 'Sofer’s Day is a helper for STaM scribes: breaks and exercises for the eyes, neck, back and hands; tracking works with photos, due dates and QR codes; daily study. Part of the Helper-soifer project.',
       sources: [
+        'STaM font in the header — Stam Ashkenaz CLM (Yoram Gnat, Culmus project, GPL-2 with font exception).',
         'Study — Keset HaSofer, plan and texts from the Niflaot project.',
         '“Letter of the day” — hebrewstam.blogspot.com, with the author’s permission.',
         'The exercises are designed as prevention for desk work; illustrated for each topic.',
