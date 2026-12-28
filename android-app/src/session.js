@@ -1,0 +1,121 @@
+// Рабочая сессия — письмо над одной работой: старт, паузы, конец. Чистые функции (test/session.test.mjs).
+// Время считается по сохранённым меткам, а не по таймеру в памяти: закрыли приложение или перезагрузили
+// телефон — счёт верный. Активная сессия одна (state.session), поэтому двух таймеров сразу не бывает.
+//   state.session  = { id, workId, start, ms, seg }  — seg: начало идущего отрезка; null — пауза
+//   state.sessions = [{ id, workId, start, end, ms, note? }] — законченные
+// Сессия — не этап работы: «проверено / отдано / продано» она не трогает.
+// Забытая сессия: если идущий отрезок перешёл за конец рабочего дня (limit), он обрезается по этому концу
+// и сессия встаёт на паузу — ночь в рабочее время не попадает.
+const uid = (now) => `${now.toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+
+export const isRunning = (state) => !!state.session && state.session.seg != null;
+export const isPaused = (state) => !!state.session && state.session.seg == null;
+
+/** чистое время идущей сессии, мс (без пауз) */
+export function sessionMs(state, now = Date.now()) {
+  const s = state.session;
+  if (!s) return 0;
+  return s.ms + (s.seg != null ? Math.max(0, now - s.seg) : 0);
+}
+
+/** начать писать работу workId; идущая сессия над другой работой заканчивается. -> сессия */
+export function startSession(state, workId, now = Date.now()) {
+  if (state.session?.workId === workId) return resumeSession(state, now);
+  if (state.session) endSession(state, now);
+  state.session = { id: uid(now), workId, start: now, ms: 0, seg: now };
+  return state.session;
+}
+export function pauseSession(state, now = Date.now()) {
+  const s = state.session;
+  if (!s || s.seg == null) return s ?? null;
+  s.ms += Math.max(0, now - s.seg);
+  s.seg = null;
+  s.pausedAt = now;
+  return s;
+}
+export function resumeSession(state, now = Date.now()) {
+  const s = state.session;
+  if (!s) return null;
+  if (s.seg == null) {
+    s.seg = now;
+    delete s.pausedAt;
+  }
+  return s;
+}
+/** закончить сессию: запись уходит в state.sessions (пустые, короче 5 секунд, не сохраняются). -> запись | null */
+export function endSession(state, now = Date.now(), note = '') {
+  const s = state.session;
+  if (!s) return null;
+  pauseSession(state, now);
+  state.session = null;
+  if (s.ms < 5000) return null;
+  const rec = { id: s.id, workId: s.workId, start: s.start, end: s.pausedAt ?? now, ms: s.ms };
+  if (note) rec.note = note;
+  (state.sessions ??= []).push(rec);
+  return rec;
+}
+/** идущий отрезок перешёл за limit (конец рабочего дня)? Тогда он обрезается и сессия ставится на паузу. -> true, если обрезано */
+export function settleSession(state, limit, now = Date.now()) {
+  const s = state.session;
+  if (!s || s.seg == null || !(limit > 0) || now <= limit || s.seg >= limit) return false;
+  pauseSession(state, limit);
+  return true;
+}
+
+const overlap = (a0, a1, b0, b1) => Math.max(0, Math.min(a1, b1) - Math.max(a0, b0));
+/** время письма за период [from, to): законченные сессии (пропорционально пересечению) + идущая */
+export function writtenMs(state, from, to, now = Date.now(), workId = null) {
+  let ms = 0;
+  for (const r of state.sessions ?? []) {
+    if (workId && r.workId !== workId) continue;
+    const span = Math.max(1, r.end - r.start);
+    ms += (r.ms * overlap(r.start, r.end, from, to)) / span;
+  }
+  const s = state.session;
+  if (s && (!workId || s.workId === workId) && s.start < to && now >= from) ms += sessionMs(state, now);
+  return Math.round(ms);
+}
+/** всё время письма над работой */
+export const workMs = (state, workId, now = Date.now()) => writtenMs(state, 0, Infinity, now, workId);
+export const workSessions = (state, workId) => (state.sessions ?? []).filter((r) => r.workId === workId);
+/** работы удалили — их сессии тоже */
+export function dropWorkSessions(state, workId) {
+  state.sessions = (state.sessions ?? []).filter((r) => r.workId !== workId);
+  if (state.session?.workId === workId) state.session = null;
+}
+
+/** 0:07:15 — для таймера; 1 ч 20 мин / 35 мин — для итогов (h, m — подписи единиц) */
+export function clockMs(ms) {
+  const s = Math.max(0, Math.floor(ms / 1000));
+  const p = (n) => String(n).padStart(2, '0');
+  return `${Math.floor(s / 3600)}:${p(Math.floor(s / 60) % 60)}:${p(s % 60)}`;
+}
+export function durText(ms, h, m) {
+  const min = Math.round(Math.max(0, ms) / 60000);
+  return min >= 60 ? `${Math.floor(min / 60)} ${h}${min % 60 ? ` ${min % 60} ${m}` : ''}` : `${min} ${m}`;
+}
+
+// --- что требует внимания --------------------------------------------------------------------
+/** работа ещё пишется: начата, письмо не отмечено законченным, не проверена */
+export const isWriting = (w) => !!w.stages?.started && !w.writtenAt && !w.stages.checked;
+/**
+ * 2–3 дела для главного экрана, по срочности: просрочено, срок близко (soonDays), ждёт проверки
+ * (письмо закончено), ждёт передачи (проверено), ждёт оплаты (отдано, не продано).
+ * -> [{ work, why: 'overdue'|'due'|'check'|'give'|'pay', days? }]
+ */
+export function attention(works, todayIso, dayDiff, soonDays = 7, limit = 3) {
+  const out = [];
+  for (const w of works) {
+    const st = w.stages ?? {};
+    if (st.sold) continue;
+    if (w.due && !st.given) {
+      const d = dayDiff(w.due, todayIso);
+      if (d < 0) { out.push({ work: w, why: 'overdue', days: -d, rank: 0 }); continue; }
+      if (d <= soonDays) { out.push({ work: w, why: 'due', days: d, rank: 1 + d / 100 }); continue; }
+    }
+    if (st.given) out.push({ work: w, why: 'pay', rank: 4 });
+    else if (st.checked) out.push({ work: w, why: 'give', rank: 3 });
+    else if (w.writtenAt) out.push({ work: w, why: 'check', rank: 2 });
+  }
+  return out.sort((a, b) => a.rank - b.rank || (b.work.updated ?? 0) - (a.work.updated ?? 0)).slice(0, limit).map(({ rank, ...x }) => x);
+}

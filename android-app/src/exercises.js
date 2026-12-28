@@ -513,6 +513,11 @@ export const THEMES = [
 ];
 
 export const themeById = (id) => THEMES.find((t) => t.id === id);
+/** Перерывы и напоминания — только упражнения. Рекомендации (kind 'lesson': как сидеть, свет, стол) софер читает
+ *  один раз, они живут в «Помощи» и в занятия не попадают; тема без упражнений из программы выпадает. */
+const isEx = (it) => it.kind !== 'lesson';
+export const BREAK_THEMES = THEMES.map((th) => ({ ...th, items: th.items.filter(isEx) })).filter((th) => th.items.length);
+export const LESSONS = THEMES.map((th) => ({ theme: th, items: th.items.filter((it) => !isEx(it)) })).filter((x) => x.items.length);
 export const allItems = () => THEMES.flatMap((t) => t.items.map((x) => ({ ...x, theme: t })));
 
 /**
@@ -542,10 +547,10 @@ export function programThemes(program) {
     const th = themeById(id);
     const ids = th.items.map((it) => it.id);
     const want = [...(p.items?.[id] ?? []).filter((x) => ids.includes(x)), ...ids.filter((x) => !(p.items?.[id] ?? []).includes(x))];
-    const items = want.map((x) => th.items.find((it) => it.id === x)).filter((it) => !isOff(it));
+    const items = want.map((x) => th.items.find((it) => it.id === x)).filter((it) => isEx(it) && !isOff(it));
     if (items.length) out.push({ ...th, items });
   }
-  return out.length ? out : THEMES; // всё выключено — программа по умолчанию, чтобы перерыв не был пустым
+  return out.length ? out : BREAK_THEMES; // всё выключено — программа по умолчанию, чтобы перерыв не был пустым
 }
 /** полный порядок тем и пунктов с отметкой «включено» — для экрана настройки */
 export function programView(program) {
@@ -553,11 +558,11 @@ export function programView(program) {
   const known = THEMES.map((th) => th.id);
   const order = [...(p.order ?? []).filter((id) => known.includes(id)), ...known.filter((id) => !(p.order ?? []).includes(id))];
   const isOff = itemIsOff(p);
-  return order.map((id) => {
+  return order.filter((id) => BREAK_THEMES.some((th) => th.id === id)).map((id) => {
     const th = themeById(id);
     const ids = th.items.map((it) => it.id);
     const want = [...(p.items?.[id] ?? []).filter((x) => ids.includes(x)), ...ids.filter((x) => !(p.items?.[id] ?? []).includes(x))];
-    return { theme: th, on: !(p.off ?? []).includes(id), items: want.map((x) => th.items.find((it) => it.id === x)).map((item) => ({ item, on: !isOff(item) })) };
+    return { theme: th, on: !(p.off ?? []).includes(id), items: want.map((x) => th.items.find((it) => it.id === x)).filter(isEx).map((item) => ({ item, on: !isOff(item) })) };
   });
 }
 

@@ -43,6 +43,8 @@ function blank() {
     program: {},        // своя программа упражнений: порядок тем и пунктов, выключенные, длина занятия
     checklist: {},      // чек-лист перед письмом: { off: [id…], custom: [{ id, text }] }
     onboarded: 0,       // первый запуск пройден (время); 0 — показать знакомство
+    session: null,      // идущая рабочая сессия { id, workId, start, ms, seg } (см. session.js)
+    sessions: [],       // законченные сессии [{ id, workId, start, end, ms, note? }]
   };
 }
 
@@ -51,7 +53,8 @@ function upgrade(s) {
   const out = { ...b, ...s, settings: { ...DEFAULTS, ...s.settings } };
   out.health = { done: 0, ptr: {}, ...(s.health ?? {}) };
   out.health.ptr = { ...(out.health.ptr ?? {}) };
-  for (const k of ['works']) if (!Array.isArray(out[k])) out[k] = [];
+  for (const k of ['works', 'sessions']) if (!Array.isArray(out[k])) out[k] = [];
+  if (!out.session || typeof out.session !== 'object' || !out.session.workId) out.session = null;
   out.works = out.works.filter((w) => w && typeof w === 'object').map(upgradeWork);
   if (s.onboarded === undefined) out.onboarded = 1; // данные из прежних версий — знакомство не показываем
   for (const k of ['breaks', 'days', 'studyDone', 'micro', 'lettersDone', 'program', 'checklist']) if (!out[k] || typeof out[k] !== 'object') out[k] = {};

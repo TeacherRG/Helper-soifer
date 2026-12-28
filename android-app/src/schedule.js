@@ -12,7 +12,7 @@ export const DAYS_AHEAD = 14;
 export const MICRO_DAYS = 7;
 export const isOurs = (id) => id >= IDS.BREAK && id < IDS.END && id !== IDS.SNOOZE;
 
-/** границы рабочего дня iso с учётом отметок «начал / закончил / не пишу»; null — день без работы */
+/** границы рабочего дня iso с учётом отметок «начал / пауза / закончил / не пишу»; null — день без работы */
 export function workWindow(state, iso) {
   if (restReason(iso)) return null;
   const s = state.settings;
@@ -21,6 +21,7 @@ export function workWindow(state, iso) {
   const from = day.startedAt ?? at(iso, toMin(s.start)).getTime();
   let to = dayEnd(state, iso);
   if (day.endedAt) to = Math.min(to, day.endedAt);
+  if (day.pausedAt) to = Math.min(to, day.pausedAt); // письмо на паузе или сессия закончена — перерывы ждут
   return to > from ? { from, to } : null;
 }
 

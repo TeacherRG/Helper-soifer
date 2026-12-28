@@ -2,7 +2,7 @@
 // учёт работ (начал → проверено → отдано → продано), учёба «Кесет а-Софер» и статистика. Языки: ru / he / en.
 import { addDays, at, hebrewParts, yearDate, civilDate, clock, hm, isCholHamoed, isErev, jewishDate, restReason, setCalendar, setDateLang, shortDate, todayISO, toMin, weekdayShort } from './dates.js';
 import { candles, CITIES, cityById } from './zmanim.js';
-import { MICRO, programThemes, programView, sessionFor, SIZES, THEMES, themeAhead, themeById } from './exercises.js';
+import { BREAK_THEMES, LESSONS, MICRO, programThemes, programView, sessionFor, SIZES, themeAhead, themeById } from './exercises.js';
 import { clientItems, DEFAULTS, exportText, importText, KINDS, load, logEvent, newWork, nextCheck, nextStage, save, STAGES, stageOf } from './store.js';
 import { applyArchivePhotos, archiveName, buildArchive, readArchive, shareArchive, shareFile } from './archive.js';
 import { decodeFile, labelPng, qrSvgFor, qrText, sheetPngs, startCamera, workIdFrom } from './qr.js';
@@ -14,10 +14,11 @@ import qrcode from 'qrcode-generator';
 import { HELP } from './help.js';
 import { Share } from '@capacitor/share';
 import * as photoCheck from './check.js';
+import { attention, clockMs, dropWorkSessions, durText, endSession, isRunning, isWriting, pauseSession, resumeSession, sessionMs, settleSession, startSession, workMs, writtenMs } from './session.js';
 import { byLevel, findingText } from './checktext.js';
 import { checkHelp, dir, LANGS, lang, localItem, localTheme, safety, setLang, soferTip, stopText, t } from './i18n.js';
 
-const VERSION = '2.10.0';
+const VERSION = '2.11.0';
 // номер релиза на GitHub (общий с программой для компьютера) — подставляется при сборке из файла VERSION
 const RELEASE = typeof __RELEASE__ !== 'undefined' ? __RELEASE__ : '';
 const REPO = 'TeacherRG/Helper-soifer';
@@ -89,7 +90,8 @@ function applyLang() {
 // --- работы: подписи -------------------------------------------------------------------------
 const kindName = (id) => t(`kind.${id}`);
 const sizeText = (k, s) => (k.unit === 'cm' ? `${s} ${t('unit.cm')}` : t(`tef.${s}`));
-const workLabel = (w) => `${kindName(w.kind)}${w.size ? ` ${w.size}` : ''} ${t('num')}${w.num}${w.title ? ` — ${w.title}` : ''}`;
+const sizeLabel = (w) => (w.kind === 'tefillin' && ['rosh', 'yad', 'pair'].includes(w.size) ? t(`tef.${w.size}`) : w.size);
+const workLabel = (w) => `${kindName(w.kind)}${w.size ? ` ${sizeLabel(w)}` : ''} ${t('num')}${w.num}${w.title ? ` — ${w.title}` : ''}`;
 
 // --- сохранение и расписание -----------------------------------------------------------------
 const notifText = () => ({
@@ -304,25 +306,24 @@ function viewDay() {
   const times = breakTimes(S, iso);
   const nb = nextBreak(S);
   const done = doneToday();
-  const ev = stageEvents(at(iso, 0).getTime(), at(addDays(iso, 1), 0).getTime());
   const sess = sessionFor(S.health, S.program);
   const nextTh = localTheme(sess.theme);
-  const byTheme = Object.fromEntries(THEMES.map((th) => [th.id, done.filter((b) => b.theme === th.id).length]));
+  const byTheme = Object.fromEntries(BREAK_THEMES.map((th) => [th.id, done.filter((b) => b.theme === th.id).length]));
   // состояние перерывов отдельно от темы следующего занятия
   let state;
   const planned = S.settings.breaksOn && !rest && !day.off && nb;
   if (!S.settings.breaksOn) state = `<p class="muted">${esc(t('day.breaksOff'))}</p>`;
   else if (rest) state = `<p class="big">${esc(t('day.rest', { what: t(`rest.${rest}`) }))}</p>`;
   else if (day.off) state = `<p class="big">${esc(t('day.off'))}</p>`;
+  else if (day.pausedAt && !nb) state = `<p class="big">${esc(t(S.session ? 'day.breaksPaused' : 'day.breaksWait'))}</p>`;
   else if (nb)
     state = `<div class="nextbr"><small>${esc(t('day.nextBreak'))}</small><b>${clock(nb)}</b><span>${esc(t('day.inMin', { min: Math.max(1, Math.round((nb - Date.now()) / 60000)) }))}</span></div>
       <p class="muted">${esc(t('day.every', { n: S.settings.interval, from: day.startedAt ? clock(day.startedAt) : S.settings.start, to: day.endedAt ? clock(day.endedAt) : clock(dayEnd(S, iso)) }))}</p>`;
   else state = `<p class="big">${esc(t('day.noMore'))}</p>`;
-  const active = S.works.filter((w) => stageOf(w)?.id !== 'sold').sort(byUpdated);
   const mFrom = at(iso.slice(0, 8) + '01', 0).getTime();
   const mEv = stageEvents(mFrom, Date.now() + 1);
   const mBreaks = Object.entries(S.breaks).filter(([d]) => d >= iso.slice(0, 8) + '01').reduce((n, [, a]) => n + a.filter(isDone).length, 0);
-  const tile = (st, n, label) => `<button class="tile" style="--c:${st.color}" data-filter="${st.id}"><b>${n}</b><span>${esc(label)}</span></button>`;
+  const mWritten = writtenMs(S, mFrom, Date.now() + 1);
   return `
     <section class="card head compact">
       <b>${esc(civilDate(iso))}</b><span class="he-date">${esc(jewishDate(iso))}</span>
@@ -332,53 +333,237 @@ function viewDay() {
     ${native && localStorage.getItem('sofer_day_upd') ? `<section class="dl-strip"><span>🔄 ${esc(t('about.newVer', { v: localStorage.getItem('sofer_day_upd') }))}</span><button class="primary small" data-act="about">${esc(t('about.open'))}</button></section>` : ''}
     ${!native && !localStorage.getItem('sofer_day_dl_hide') ? `<section class="dl-strip"><span>📲 ${esc(t('dl.short'))}</span><button class="primary small" data-act="dl-show">${esc(t('dl.get'))}</button><button class="ghost small" data-act="dl-hide" aria-label="${esc(t('dl.hide'))}">✕</button></section>` : ''}
     ${archiveDue() ? `<section class="dl-strip warn"><span>💾 ${esc(S.lastArchive ? t('day.archiveOld', { n: Math.floor((Date.now() - S.lastArchive) / 864e5) }) : t('day.archiveNone'))}</span><button class="primary small" data-act="archive">${esc(t('day.archiveBtn'))}</button></section>` : ''}
-    <section class="tiles">
-      ${tile(STAGES[0], ev.started, t('day.t.started'))}
-      ${tile(STAGES[1], ev.checked, t('day.t.checked'))}
-      ${tile(STAGES[3], ev.sold, t('day.t.sold'))}
-      <button class="tile" style="--c:#1E3A34" data-tab="stats"><b>${done.length}${times.length ? `<small>/${times.length}</small>` : ''}</b><span>${esc(t('day.t.breaks'))}</span></button>
-    </section>
-    <section class="card">
-      <h3>⏱ ${esc(t('day.health'))}</h3>
+    ${dayWorkCard(iso, rest, day)}
+    <section class="card health">
+      <div class="card-h"><h3>⏱ ${esc(t('day.health'))}</h3><span class="muted small">${esc(t('day.breaksDone', { n: done.length }))}${times.length ? ` / ${times.length}` : ''}</span></div>
       ${state}
-      <p class="next-th" style="--c:${nextTh.color}">${esc(t(planned ? 'day.nextTheme' : 'day.nextThemeLater', { n: sess.number }))} <b>${nextTh.icon} ${esc(nextTh.name)}</b></p>
+      <p class="next-th" style="--c:${nextTh.color}">${esc(t(planned || day.pausedAt ? 'day.nextTheme' : 'day.nextThemeLater', { n: sess.number }))} <b>${nextTh.icon} ${esc(nextTh.name)}</b></p>
       <div class="themes">${programThemes(S.program).map((th) => {
         const L = localTheme(th);
         return `<span class="th ${byTheme[th.id] ? 'on' : ''}" style="--c:${th.color}" title="${esc(L.name)}">${th.icon}<small>${esc(L.short)}</small>${byTheme[th.id] ? `<i>${byTheme[th.id] > 1 ? byTheme[th.id] : '✓'}</i>` : ''}</span>`;
       }).join('')}</div>
+      <p class="muted small">👁 ${esc(t('day.eyeTip'))}${S.micro[iso] ? ` · ${esc(t('day.micro', { n: S.micro[iso] }))}` : ''}</p>
       <div class="row">
         <button class="primary" data-act="break">${esc(t('day.breakNow'))}</button>
         <button data-act="micro">${esc(t('day.microBtn'))}</button>
       </div>
-      ${S.settings.microOn || S.micro[iso] ? `<p class="muted">👁 ${esc(t('day.micro', { n: S.micro[iso] ?? 0 }))}</p>` : ''}
-      ${rest || !S.settings.breaksOn ? '' : `<div class="row">${day.off
-        ? `<button data-act="day-on">${esc(t('day.on'))}</button>`
-        : `<button data-act="day-start">${esc(t('day.start'))}</button>
-           <button data-act="day-end">${esc(t('day.end'))}</button>
-           <button class="ghost" data-act="day-off">${esc(t('day.offBtn'))}</button>`}</div>`}
     </section>
-    <section class="card">
-      <div class="card-h"><h3>✍️ ${esc(t('day.inProgress'))}</h3>${active.length ? `<button class="link" data-filter="active">${esc(t('day.allWorks', { n: active.length }))} →</button>` : ''}</div>
-      ${active.length ? `<ul class="wlist">${active.slice(0, 3).map((w) => {
-        const st = stageOf(w) ?? STAGES[0];
-        return `<li data-open="${w.id}">${thumb(w)}<span class="wl-t"><b>${esc(workLabel(w))}</b><small>${esc(t('day.changed', { date: shortDate(w.updated || w.stages.started) }))}</small></span><em style="--c:${st.color}">${esc(t(`stage.${st.id}`))}</em></li>`;
-      }).join('')}</ul>` : `<p class="muted">${esc(t('day.noWork'))}</p>`}
-      ${S.settings.checkOn !== false || day.check ? `<p class="chk-line">${day.check ? `✅ ${esc(t('chk.doneAt', { time: clock(day.check.at), n: day.check.n, m: day.check.of }))} <button class="link" data-act="checklist">${esc(t('chk.again'))}</button>` : `<button class="link" data-act="checklist">📋 ${esc(t('chk.title'))} →</button>`}</p>` : ''}
-      <div class="row">
-        <button class="primary" data-act="start-mezuzah">${esc(t('w.startMezuzah'))}</button>
-        <button data-act="start-tefillin">${esc(t('w.startTefillin'))}</button>
-        <button data-act="new-work">${esc(t('w.other'))}</button>
-      </div>
-    </section>
+    ${dayAttentionCard(iso)}
     <section class="card" data-go="study">
       <h3>📖 ${esc(t('day.study'))}</h3>
       <div id="study-sum"><p class="muted">…</p></div>
     </section>
     <section class="card month">
       <div class="card-h"><h3>📊 ${esc(t('day.month'))}</h3><button class="link" data-act="stats-month">${esc(t('day.openStats'))}</button></div>
-      <div class="mrow"><div><b>${mEv.started}</b><span>${esc(t('day.mStarted'))}</span></div><div><b>${mEv.sold}</b><span>${esc(t('day.mSold'))}</span></div><div><b>${mBreaks}</b><span>${esc(t('day.mBreaks'))}</span></div></div>
+      <div class="mrow"><div><b>${mEv.started}</b><span>${esc(t('day.mStarted'))}</span></div><div><b>${mEv.checked}</b><span>${esc(t('day.mDone'))}</span></div><div><b>${mBreaks}</b><span>${esc(t('day.mBreaks'))}</span></div></div>
+      ${mWritten >= 60000 ? `<p class="muted small center">✍️ ${esc(t('day.mWritten', { time: dur(mWritten) }))}</p>` : ''}
     </section>`;
 }
+
+// --- «Моя работа» на главном экране и рабочая сессия -----------------------------------------
+const dur = (ms) => durText(ms, t('unit.h'), t('prog.min'));
+const sessWork = () => (S.session ? S.works.find((w) => w.id === S.session.workId) ?? null : null);
+/** работы, которые ещё пишутся: сначала та, над которой работали последней */
+function writingWorks() {
+  const last = {};
+  for (const r of S.sessions) last[r.workId] = Math.max(last[r.workId] ?? 0, r.end);
+  return S.works.filter(isWriting).sort((a, b) => (last[b.id] ?? b.updated ?? 0) - (last[a.id] ?? a.updated ?? 0));
+}
+const startRow = (primary) => `<div class="row starts">
+    <button class="${primary ? 'primary big' : ''}" data-act="start-mezuzah">${esc(t('w.startMezuzah'))}</button>
+    <button data-act="start-tefillin">${esc(t('w.startTefillin'))}</button>
+    <button data-act="new-work">${esc(t('w.other'))}</button>
+  </div>`;
+function checklistLine(day) {
+  if (S.settings.checkOn === false && !day.check) return '';
+  return `<p class="chk-line">${day.check ? `✅ ${esc(t('chk.doneAt', { time: clock(day.check.at), n: day.check.n, m: day.check.of }))} <button class="link" data-act="checklist">${esc(t('chk.again'))}</button>` : `<button class="link" data-act="checklist">📋 ${esc(t('chk.title'))} →</button>`}</p>`;
+}
+function workHead(w, sub) {
+  const st = stageOf(w) ?? STAGES[0];
+  return `<div class="work-h cur" data-open="${w.id}">${thumb(w, 'thumb big')}<span class="wl-t"><b>${esc(workLabel(w))}</b><small>${esc(sub)}</small></span><em style="--c:${st.color}">${esc(t(w.writtenAt && st.id === 'started' ? 'ses.written' : `stage.${st.id}`))}</em></div>`;
+}
+const otherWorks = (list) => `<ul class="wlist">${list.map((w) => `<li>${thumb(w)}<span class="wl-t" data-open="${w.id}"><b>${esc(workLabel(w))}</b></span><button class="small" data-sess="${w.id}">${esc(t('ses.write'))}</button></li>`).join('')}</ul>`;
+function dayWorkCard(iso, rest, day) {
+  const from = at(iso, 0).getTime();
+  const todayMs = writtenMs(S, from, from + 864e5);
+  const todayLine = todayMs >= 60000 ? `<p class="muted small">${esc(t('ses.today', { time: dur(todayMs) }))}</p>` : '';
+  const cur = sessWork();
+  if (S.session && cur) {
+    const run = isRunning(S);
+    const others = writingWorks().filter((w) => w.id !== cur.id).slice(0, 2);
+    return `<section class="card mywork ${run ? 'run' : 'paused'}">
+      <h3>✍️ ${esc(t('ses.current'))}</h3>
+      ${workHead(cur, t('ses.startedOn', { date: shortDate(cur.stages.started) }))}
+      <div class="sess-clock"><small>${esc(t(run ? 'ses.writing' : 'ses.paused'))}</small><b id="sess-time">${clockMs(sessionMs(S))}</b>${workMs(S, cur.id) - sessionMs(S) >= 60000 ? `<span>${esc(t('ses.total', { time: dur(workMs(S, cur.id)) }))}</span>` : ''}</div>
+      <button class="primary big wide" data-act="${run ? 'sess-pause' : 'sess-resume'}">${esc(t(run ? 'ses.pause' : 'ses.resume'))}</button>
+      <div class="row acts">
+        <label class="btn small">📷 ${esc(t('ses.photo'))}<input type="file" accept="image/*" capture="environment" data-sessphoto hidden></label>
+        <button class="small" data-act="sess-note">📝 ${esc(t('ses.note'))}</button>
+        <button class="small" data-act="sess-end">■ ${esc(t('ses.end'))}</button>
+      </div>
+      ${todayLine}${checklistLine(day)}
+      ${others.length ? `<p class="muted small">${esc(t('ses.switch'))}</p>${otherWorks(others)}` : ''}
+    </section>`;
+  }
+  if (rest) return `<section class="card mywork"><h3>✍️ ${esc(t('ses.myDay'))}</h3><p class="big">${esc(t('day.rest', { what: t(`rest.${rest}`) }))}</p></section>`;
+  if (day.off || day.endedAt)
+    return `<section class="card mywork"><h3>✍️ ${esc(t('ses.myDay'))}</h3>
+      <p class="big">${esc(t(day.off ? 'ses.dayOff' : 'ses.dayDone'))}</p>${todayLine}
+      <div class="row"><button class="primary" data-act="day-on">${esc(t('ses.back'))}</button></div></section>`;
+  const mine = writingWorks();
+  const dayLinks = S.settings.breaksOn ? `<p class="day-links"><button class="link" data-act="day-end">${esc(t('day.end'))}</button><button class="link" data-act="day-off">${esc(t('day.offBtn'))}</button></p>` : '';
+  if (!mine.length)
+    return `<section class="card mywork">
+      <h3>✍️ ${esc(t('ses.myDay'))}</h3>
+      <p class="muted">${esc(t('ses.nothing'))}</p>
+      ${startRow(true)}${todayLine}${checklistLine(day)}${dayLinks}</section>`;
+  const [w, ...more] = mine;
+  return `<section class="card mywork">
+    <h3>✍️ ${esc(t('ses.current'))}</h3>
+    ${workHead(w, `${t('ses.startedOn', { date: shortDate(w.stages.started) })}${workMs(S, w.id) >= 60000 ? ` · ${t('ses.total', { time: dur(workMs(S, w.id)) })}` : ''}`)}
+    <button class="primary big wide" data-sess="${w.id}">${esc(t('ses.resume'))}</button>
+    ${more.length ? otherWorks(more.slice(0, 2)) : ''}
+    ${more.length > 2 ? `<button class="link" data-filter="started">${esc(t('day.allWorks', { n: mine.length }))} →</button>` : ''}
+    <p class="muted small">${esc(t('ses.orNew'))}</p>
+    ${startRow(false)}${todayLine}${checklistLine(day)}${dayLinks}</section>`;
+}
+function dayAttentionCard(iso) {
+  const items = attention(S.works, iso, dayDiff);
+  const all = S.works.filter((w) => !w.stages.sold).length;
+  const why = (x) => (x.why === 'overdue' ? t('att.overdue', { n: x.days }) : x.why === 'due' ? (x.days ? t('att.due', { n: x.days }) : t('att.dueToday')) : t(`att.${x.why}`));
+  return `<section class="card">
+    <div class="card-h"><h3>📌 ${esc(t('att.title'))}</h3>${all ? `<button class="link" data-filter="active">${esc(t('day.allWorks', { n: all }))} →</button>` : ''}</div>
+    ${items.length ? `<ul class="wlist">${items.map((x) => `<li data-open="${x.work.id}">${thumb(x.work)}<span class="wl-t"><b>${esc(workLabel(x.work))}</b><small class="${x.why === 'overdue' ? 'warn-t' : ''}">${esc(why(x))}</small></span></li>`).join('')}</ul>` : `<p class="muted">${esc(t('att.none'))}</p>`}
+  </section>`;
+}
+/** закончить идущую сессию и записать её в историю работы; -> запись или null */
+function closeSession(note) {
+  const w = sessWork();
+  const rec = endSession(S, Date.now(), note);
+  if (rec && w) {
+    logEvent(w, 'session', { ms: rec.ms, ...(note ? { info: note } : {}) });
+    w.updated = Date.now();
+  }
+  return rec;
+}
+/** начать или продолжить писать работу id (одна сессия за раз; перед первой сессией дня — чек-лист) */
+async function startWriting(id) {
+  const w = S.works.find((x) => x.id === id);
+  if (!w) return;
+  const cur = sessWork();
+  if (cur && cur.id !== id && sessionMs(S) >= 60000) {
+    const c = await dialog(`<h3>${esc(t('ses.switchQ', { a: workLabel(cur), b: workLabel(w) }))}</h3><p class="muted">${esc(t('ses.switchNote', { time: dur(sessionMs(S)) }))}</p>${btns(t('ses.switchOk'))}`);
+    if (c.v !== 'ok') return;
+  }
+  const day = (S.days[today()] ??= {});
+  if (S.settings.checkOn !== false && !day.check && !S.session) await openChecklist();
+  if (cur && cur.id !== id) closeSession('');
+  startSession(S, id);
+  Object.assign(day, { startedAt: Date.now(), off: false });
+  delete day.endedAt;
+  delete day.pausedAt;
+  commit(true);
+  if (tab !== 'day') go('day');
+  else render();
+  toast(t('ses.startToast', { what: workLabel(w) }));
+}
+function addWorkNote(w, text) {
+  const line = `${shortDate(Date.now())}: ${text}`;
+  w.note = w.note ? `${w.note}\n${line}` : line;
+  w.updated = Date.now();
+}
+function sessPause() {
+  pauseSession(S);
+  (S.days[today()] ??= {}).pausedAt = Date.now();
+  commit(true);
+  render();
+}
+function sessResume() {
+  resumeSession(S);
+  const day = (S.days[today()] ??= {});
+  Object.assign(day, { startedAt: Date.now(), off: false });
+  delete day.pausedAt;
+  delete day.endedAt;
+  commit(true);
+  render();
+}
+async function sessNote() {
+  const w = sessWork();
+  if (!w) return;
+  const r = await dialog(`<h3>📝 ${esc(t('ses.noteTitle'))}</h3><p class="muted small">${esc(workLabel(w))}</p><textarea name="note" rows="3" placeholder="${esc(t('ses.notePh'))}"></textarea>${btns(t('save'))}`, (f) => f.note.focus());
+  const text = r.v === 'ok' ? r.form.note.value.trim() : '';
+  if (!text) return;
+  addWorkNote(w, text);
+  commit();
+  toast(t('saved'));
+}
+async function sessEnd() {
+  const w = sessWork();
+  if (!w) return;
+  const r = await dialog(`<h3>■ ${esc(t('ses.endTitle'))}</h3>
+    <p>${esc(workLabel(w))} · <b>${esc(dur(sessionMs(S)))}</b></p>
+    <label>${esc(t('ses.note'))}<textarea name="note" rows="2" placeholder="${esc(t('ses.notePh'))}"></textarea></label>
+    <label class="btn small">📷 ${esc(t('ses.photo'))}<input type="file" name="photo" accept="image/*" capture="environment" hidden></label> <span class="muted small" id="ses-ph"></span>
+    <p class="lbl">${esc(t('ses.next'))}</p>
+    <label class="sw"><input type="radio" name="next" value="later" checked> ${esc(t('ses.nextLater'))}</label>
+    <label class="sw"><input type="radio" name="next" value="written"> ${esc(t('ses.nextWritten'))}</label>
+    <p class="muted small">${esc(t('ses.notStage'))}</p>
+    ${btns(t('ses.endOk'))}`, (f) => f.photo.addEventListener('change', () => (f.querySelector('#ses-ph').textContent = f.photo.files.length ? '✓' : '')));
+  if (r.v !== 'ok') return;
+  const note = r.form.note.value.trim();
+  const file = r.form.photo.files[0];
+  const ms = sessionMs(S);
+  closeSession(note);
+  if (note) addWorkNote(w, note);
+  if (r.form.next.value === 'written') {
+    w.writtenAt = Date.now();
+    logEvent(w, 'written');
+  }
+  (S.days[today()] ??= {}).pausedAt = Date.now();
+  commit(true);
+  if (file) await sessPhotoTo(w, file);
+  render();
+  toast(t('ses.endToast', { time: dur(ms) }));
+}
+async function sessPhotoTo(w, file) {
+  try {
+    await addPhoto(w.id, file, 'process');
+    logEvent(w, 'photo', { n: 1 });
+    w.updated = Date.now();
+    commit();
+    await refreshPhotos();
+    return true;
+  } catch {
+    toast(t('ses.photoFail'));
+    return false;
+  }
+}
+async function sessPhoto(file) {
+  const w = sessWork();
+  if (!w || !file) return;
+  toast(t('w.adding'));
+  if (await sessPhotoTo(w, file)) {
+    render();
+    toast(t('w.photoAdded'));
+  }
+}
+/** забытая сессия: отрезок, ушедший за конец рабочего дня, обрезается по нему, и письмо встаёт на паузу */
+function settleNow() {
+  const s = S.session;
+  if (!s || s.seg == null) return;
+  const iso = todayISO(new Date(s.seg));
+  // начали писать уже после конца рабочего дня — предел: полночь
+  const end = dayEnd(S, iso);
+  const limit = s.seg < end ? end : at(addDays(iso, 1), 0).getTime();
+  if (!settleSession(S, limit)) return;
+  (S.days[iso] ??= {}).pausedAt = limit;
+  save(S);
+}
+setInterval(() => {
+  const el = $('#sess-time');
+  if (el && isRunning(S)) el.textContent = clockMs(sessionMs(S));
+}, 1000);
+
 async function fillDayAsync() {
   const warn = $('#warn');
   const p = await permission();
@@ -912,7 +1097,7 @@ function viewWorkPage(id) {
   const row = (k, v) => (v ? `<tr><td>${esc(t(k))}</td><td>${esc(v)}</td></tr>` : '');
   const hist = [...(w.history ?? [])].sort((a, b) => b.at - a.at);
   const histText = (h) =>
-    STAGES.some((x) => x.id === h.type) ? `${t(`stage.${h.type}`)}${h.info ? ` — ${h.info}` : ''}` : h.type === 'photo' ? t('h.photo', { n: h.n ?? 1 }) : t(`h.${h.type}`);
+    STAGES.some((x) => x.id === h.type) ? `${t(`stage.${h.type}`)}${h.info ? ` — ${h.info}` : ''}` : h.type === 'photo' ? t('h.photo', { n: h.n ?? 1 }) : h.type === 'session' ? `${t('h.session', { time: dur(h.ms ?? 0) })}${h.info ? ` — ${h.info}` : ''}` : t(`h.${h.type}`);
   return `
     <button class="ghost back" data-act="wp-back">${esc(t('w.back'))}</button>
     <section class="card work">
@@ -1069,20 +1254,23 @@ async function workForm(kindId) {
   toast(`${t('stage.started')}: ${workLabel(w)}`);
   render();
 }
-function quickTefillin() {
-  const last = S.works.find((w) => w.kind === 'tefillin');
-  const w = newWork(S, { kind: 'tefillin', size: last?.size ?? '' });
+/** «Начать мезузу / тфилин»: одно касание по размеру — запись со следующим номером создана, письмо началось */
+async function quickStart(kindId) {
+  const kind = KINDS.find((k) => k.id === kindId);
+  const last = S.works.find((w) => w.kind === kindId);
+  const num = S.works.filter((w) => w.kind === kindId).reduce((m, w) => Math.max(m, w.num || 0), 0) + 1;
+  const r = await dialog(`<h3>${esc(kindName(kindId))} ${esc(t('num'))}${num}</h3><p class="muted">${esc(t('ses.pickSize'))}</p>
+    <div class="sizes">${kind.sizes.map((s) => `<button value="size:${s}" class="${s === last?.size ? 'primary' : ''}">${esc(sizeText(kind, s))}</button>`).join('')}</div>
+    <div class="row end"><button value="cancel" class="ghost" formnovalidate>${esc(t('cancel'))}</button><button value="size:" class="ghost">${esc(t('ses.noSize'))}</button></div>`);
+  if (!r.v.startsWith('size:')) return;
+  const w = newWork(S, { kind: kindId, size: r.v.slice(5) });
   commit();
-  toast(`${t('stage.started')}: ${workLabel(w)}`);
-  render();
+  workPage = null;
+  checkOpen = false;
+  return startWriting(w.id);
 }
-function quickMezuzah() {
-  const last = S.works.find((w) => w.kind === 'mezuzah');
-  const w = newWork(S, { kind: 'mezuzah', size: last?.size ?? '' });
-  commit();
-  toast(`${t('stage.started')}: ${workLabel(w)}`);
-  render();
-}
+const quickTefillin = () => quickStart('tefillin');
+const quickMezuzah = () => quickStart('mezuzah');
 async function advance(id) {
   const w = S.works.find((x) => x.id === id);
   const st = w && nextStage(w);
@@ -1137,6 +1325,7 @@ async function editWork(id) {
     if (c.v === 'ok') {
       S.works = S.works.filter((x) => x !== w);
       commit();
+      dropWorkSessions(S, w.id);
       deleteWorkPhotos(w.id).then(refreshPhotos).catch(() => {});
       workPage = null;
       render();
@@ -1290,9 +1479,9 @@ function viewStats() {
   const done = recs.filter(isDone);
   const skipped = recs.filter((b) => b.skipped);
   const mins = Math.round(done.reduce((s, b) => s + (b.secs || 0), 0) / 60);
-  const thDone = Object.fromEntries(THEMES.map((th) => [th.id, done.filter((b) => b.theme === th.id).length]));
-  const thSkip = Object.fromEntries(THEMES.map((th) => [th.id, skipped.filter((b) => b.theme === th.id).length]));
-  const worst = THEMES.filter((th) => thSkip[th.id]).sort((a, b) => thSkip[b.id] - thSkip[a.id])[0];
+  const thDone = Object.fromEntries(BREAK_THEMES.map((th) => [th.id, done.filter((b) => b.theme === th.id).length]));
+  const thSkip = Object.fromEntries(BREAK_THEMES.map((th) => [th.id, skipped.filter((b) => b.theme === th.id).length]));
+  const worst = BREAK_THEMES.filter((th) => thSkip[th.id]).sort((a, b) => thSkip[b.id] - thSkip[a.id])[0];
   const micro = Object.entries(S.micro).filter(([d]) => d >= fromIso && d <= toIso).reduce((s, [, n]) => s + n, 0);
   let planned = 0;
   // «по расписанию» — только с первого дня в приложении: дни до установки не дают ложных «невыполненных»
@@ -1353,7 +1542,7 @@ function viewStats() {
         <tr><td>${esc(t('st.minutes'))}</td><td>${num(done.length ? mins : null)}</td></tr>
         ${S.settings.microOn || micro ? `<tr><td>${esc(t('st.micro'))}</td><td>${micro}</td></tr>` : ''}
       </table>
-      <div class="thstat">${THEMES.map((th) => {
+      <div class="thstat">${BREAK_THEMES.map((th) => {
         const L = localTheme(th);
         return `<div style="--c:${th.color}"><span>${th.icon} ${esc(L.name)}</span><b>${thDone[th.id]}</b>${thSkip[th.id] ? `<small>${esc(t('st.skippedN', { n: thSkip[th.id] }))}</small>` : ''}</div>`;
       }).join('')}</div>
@@ -1431,7 +1620,7 @@ function programToggle(spec, on) {
     on ? yes.add(id) : yes.delete(id);
     S.program.itemOn = [...yes];
   }
-  if (programThemes(S.program) === THEMES && (S.program.off?.length || S.program.itemOff?.length)) toast(t('prog.allOff'));
+  if (programThemes(S.program) === BREAK_THEMES && (S.program.off?.length || S.program.itemOff?.length)) toast(t('prog.allOff'));
   else toast(t('saved'));
   commit(true);
   render();
@@ -1464,6 +1653,13 @@ function viewHelp() {
     <section class="card"><h3>${esc(t('fc.open'))}</h3>
       ${checkHelp().map((s) => `<details class="hlp"><summary>${esc(s.title)}</summary>${s.items.map((x) => `<p>${esc(x)}</p>`).join('')}</details>`).join('')}
       <p class="muted small">${esc(t('fc.archiveNote'))}</p>
+    </section>
+    <section class="card"><h3>🪶 ${esc(t('set.workplace'))}</h3>
+      <p class="muted small">${esc(t('help.workplaceNote'))}</p>
+      ${LESSONS.flatMap(({ theme, items }) => items.map((it) => {
+        const x = localItem(it, theme.id);
+        return `<details class="hlp"><summary>${esc(x.title)}</summary><p class="muted">${esc(x.purpose)}</p><ol>${x.steps.map((st) => `<li>${esc(st)}</li>`).join('')}</ol>${x.right ? `<p><b>${esc(t('br.right'))}</b> ${esc(x.right)}</p>` : ''}${x.mistakes?.length ? `<p><b>${esc(t('br.mistakes'))}</b></p>${list(x.mistakes)}` : ''}${x.tip ? `<p class="muted">✍️ ${esc(x.tip)}</p>` : ''}</details>`;
+      })).join('')}
     </section>
     <section class="card"><h3>${esc(t('help.faq'))}</h3>
       ${h.faq.map(([q, a]) => `<details class="hlp"><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('')}
@@ -1616,7 +1812,6 @@ function nextErevInfo() {
 function viewSettings() {
   const s = S.settings;
   const sumBreaks = Object.values(S.breaks).flat().filter(isDone).length;
-  const work = localTheme(THEMES[0]);
   const C = {
     download: `${native ? '' : downloadCard()}`,
     lang: `<section class="card">
@@ -1681,14 +1876,6 @@ function viewSettings() {
       <label class="sw"><input type="checkbox" name="recheckOn" ${s.recheckOn !== false ? 'checked' : ''}> ${esc(t('set.recheckOn'))}</label>
       <label class="sw"><input type="checkbox" name="elulOn" ${s.elulOn !== false ? 'checked' : ''}> ${esc(t('set.elulOn'))}</label>
       <p class="muted small">${esc(t('set.recheckNote'))}</p>
-    </section>`,
-    workplace: `<section class="card">
-      <h3>${work.icon} ${esc(t('set.workplace'))}</h3>
-      <p class="muted">${esc(work.why)}</p>
-      ${THEMES[0].items.map((it) => {
-        const x = localItem(it, 'work');
-        return `<details><summary>${esc(x.title)}</summary><p class="muted">${esc(x.purpose)}</p><ol>${x.steps.map((st) => `<li>${esc(st)}</li>`).join('')}</ol>${x.right ? `<p><b>${esc(t('br.right'))}</b> ${esc(x.right)}</p>` : ''}${x.mistakes?.length ? `<p><b>${esc(t('br.mistakes'))}</b></p>${list(x.mistakes)}` : ''}${x.tip ? `<p class="muted">✍️ ${esc(x.tip)}</p>` : ''}</details>`;
-      }).join('')}
     </section>`,
     program: `<section class="card" id="program">
       <h3>${esc(t('set.program'))}</h3>
@@ -1757,7 +1944,7 @@ const SECTIONS = [
   { id: 'look', icon: '🎨', cards: ['lang', 'font', 'theme'] },
   { id: 'day', icon: '⏱', cards: ['day', 'micro'] },
   { id: 'calendar', icon: '🕯', cards: ['calendar'] },
-  { id: 'health', icon: '💪', cards: ['program', 'workplace'] },
+  { id: 'health', icon: '💪', cards: ['program'] },
   { id: 'works', icon: '✍️', cards: ['due', 'checklist'] },
   { id: 'study', icon: '📖', cards: ['study'] },
   { id: 'data', icon: '💾', cards: ['archive', 'backup'] },
@@ -1831,6 +2018,7 @@ document.addEventListener('click', async (e) => {
     return render();
   }
   if (d.photoOpen) return viewPhoto(d.photoOpen);
+  if (d.sess) return startWriting(d.sess);
   if (d.chklearn) return chkLearn([Number(d.chklearn)]);
   if (d.filter) {
     workFilter = d.filter;
@@ -1944,25 +2132,27 @@ document.addEventListener('click', async (e) => {
   }
   const day = (S.days[iso] ??= {});
   switch (d.act) {
-    case 'day-start':
-      if (S.settings.checkOn !== false && !day.check) await openChecklist();
-      Object.assign(day, { startedAt: Date.now(), off: false });
-      delete day.endedAt;
-      commit(true);
-      toast(t('day.startToast', { n: S.settings.interval, time: clock(Date.now()) }));
-      return render();
+    case 'sess-pause': return sessPause();
+    case 'sess-resume': return sessResume();
+    case 'sess-note': return sessNote();
+    case 'sess-end': return sessEnd();
     case 'day-end':
+      closeSession('');
+      delete day.pausedAt;
       day.endedAt = Date.now();
       commit(true);
       toast(t('day.endToast'));
       return render();
     case 'day-off':
+      closeSession('');
+      delete day.pausedAt;
       day.off = true;
       commit(true);
       return render();
     case 'day-on':
       day.off = false;
       delete day.endedAt;
+      delete day.pausedAt;
       commit(true);
       return render();
     case 'start-mezuzah': return quickMezuzah();
@@ -2098,6 +2288,11 @@ document.addEventListener('change', (e) => {
     e.target.value = '';
     return f && loadArchive(f);
   }
+  if (e.target.matches('input[data-sessphoto]')) {
+    const f = e.target.files[0];
+    e.target.value = '';
+    return sessPhoto(f);
+  }
   if (e.target.matches('input[data-checkphoto]')) {
     const f = e.target.files[0];
     e.target.value = '';
@@ -2160,6 +2355,7 @@ async function start() {
     S.firstDay = dates.sort()[0];
     save(S);
   }
+  settleNow();
   await refreshPhotos();
   applyLang();
   listen(
@@ -2178,6 +2374,7 @@ async function start() {
   }
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState !== 'visible') return;
+    settleNow();
     commit(true);
     // экран проверки не перерисовываем: приложение возвращается из камеры, и выбранный снимок потерялся бы
     if (!(checkOpen && tab === 'works')) render();
