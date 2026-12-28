@@ -434,6 +434,15 @@ q.heq { quotes: none; display: block; font-family: var(--he); font-size: 20px; m
 ul.chk.set .sw { margin: 0; flex: 1; }
 .hdr-help { margin-inline-start: auto; width: 32px; height: 32px; min-height: 0; padding: 0; border-radius: 50%; background: rgba(255,255,255,.12); color: #F6E7CF; border: 1px solid rgba(255,255,255,.3); font-weight: 700; font-size: 17px; }
 .hdr-home ~ .hdr-help { margin-inline-start: 6px; }
+/* кнопка языка в шапке: круглая, как «?» */
+.hdr-lang { position: relative; flex-shrink: 0; margin-inline-start: 6px; border: 0; padding: 0; }
+.hdr-lang > summary { list-style: none; cursor: pointer; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.3); font-size: 17px; line-height: 1; }
+.hdr-lang > summary::-webkit-details-marker { display: none; }
+.hdr-lang[open] > summary { background: rgba(255,255,255,.25); }
+.hdr-lang .lmenu { position: absolute; top: 38px; inset-inline-end: 0; min-width: 150px; background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 8px 24px rgba(0,0,0,.25); padding: 6px; display: grid; gap: 2px; z-index: 20; }
+.hdr-lang .lmenu button { background: none; border: 0; text-align: start; padding: 10px 12px; min-height: 0; border-radius: 8px; font-size: 16px; color: inherit; display: flex; justify-content: space-between; gap: 10px; }
+.hdr-lang .lmenu button.on { font-weight: 700; background: rgba(0,0,0,.05); }
+.hdr-lang .lmenu button.on::after { content: '✓'; color: var(--accent); }
 button.back { margin: 0 0 6px; }
 .card > p:first-child { margin-top: 0; }
 .page-h { margin: 4px 2px 12px; font-size: 22px; }

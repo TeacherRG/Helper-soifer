@@ -20,7 +20,7 @@ import { attention, clockMs, dropWorkSessions, durText, endSession, isRunning, i
 import { byLevel, findingText } from './checktext.js';
 import { checkHelp, dir, LANGS, lang, localItem, localTheme, safety, setLang, soferTip, stopText, t } from './i18n.js';
 
-const VERSION = '2.22.1';
+const VERSION = '2.23.0';
 // номер релиза на GitHub (общий с программой для компьютера) — подставляется при сборке из файла VERSION
 const RELEASE = typeof __RELEASE__ !== 'undefined' ? __RELEASE__ : '';
 const REPO = 'TeacherRG/Helper-soifer';
@@ -85,6 +85,13 @@ function inIsrael() {
 function applyCalendar() {
   setCalendar({ israel: inIsrael(), cholOff: !!S.settings.cholOff });
 }
+/** кнопка языка в шапке: «🌐» и меню из трёх языков (то же, что Настройки → «Вид и язык») */
+function langMenu() {
+  const cur = lang();
+  return `<details class="hdr-lang" data-notr><summary aria-label="${esc(t('set.lang'))}: ${esc(LANGS[cur]?.name ?? cur)}" title="${esc(t('set.lang'))}">🌐</summary><div class="lmenu" role="menu">${Object.entries(LANGS)
+    .map(([id, l]) => `<button role="menuitemradio" aria-checked="${id === cur}" class="${id === cur ? 'on' : ''}" data-hlang="${id}" lang="${id}">${esc(l.name)}</button>`)
+    .join('')}</div></details>`;
+}
 function applyLang() {
   applyTheme();
   applyFont();
@@ -97,7 +104,7 @@ function applyLang() {
   const canon = document.getElementById('canonical');
   if (canon && URL_LANG) canon.href = `${canon.href.split('?')[0]}?lang=${URL_LANG}`; // своя каноническая у каждой языковой версии
   // название — кнопка «домой»; ивритская надпись — шрифтом СТаМ, видна всегда: из любой вкладки и подстраницы на главный экран
-  $('header.top').innerHTML = `<h1 class="hdr-h"><button class="hdr-home" data-act="home" aria-label="${esc(t('tab.day'))}">${lang() === 'he' ? `<span class="ttl stam">${HE_TITLE}</span>` : `<span class="ttl">${esc(t('app.title'))}</span><span class="he">${HE_TITLE}</span>`}</button></h1><button class="hdr-help" data-act="help" aria-label="${esc(t('help.title'))}">?</button>`;
+  $('header.top').innerHTML = `<h1 class="hdr-h"><button class="hdr-home" data-act="home" aria-label="${esc(t('tab.day'))}">${lang() === 'he' ? `<span class="ttl stam">${HE_TITLE}</span>` : `<span class="ttl">${esc(t('app.title'))}</span><span class="he">${HE_TITLE}</span>`}</button></h1>${langMenu()}<button class="hdr-help" data-act="help" aria-label="${esc(t('help.title'))}">?</button>`;
   $('nav.tabs').innerHTML = TABS.map(([id, ic]) => `<button data-tab="${id}" class="${tab === id ? 'on' : ''}"><span>${ic}</span>${esc(t(`tab.${id}`))}</button>`).join('');
   setupChannels(t).catch(() => {});
 }
@@ -2423,6 +2430,13 @@ function onSettingChange(e) {
 }
 
 // --- события ---------------------------------------------------------------------------------
+document.addEventListener('click', (e) => {
+  const open = document.querySelector('details.hdr-lang[open]');
+  if (open && !open.contains(e.target)) open.removeAttribute('open');
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') document.querySelector('details.hdr-lang[open]')?.removeAttribute('open');
+});
 document.addEventListener('click', async (e) => {
   const b = e.target.closest('button, [data-letter], [data-go], [data-edit], [data-open], [data-photo-open], [data-calday]');
   if (!b) return;
@@ -2488,6 +2502,16 @@ document.addEventListener('click', async (e) => {
     letterDay = Number(d.lday);
     render();
     return window.scrollTo(0, 0);
+  }
+  if (d.hlang) {
+    b.closest('details')?.removeAttribute('open');
+    if (d.hlang !== lang() || !S.settings.lang) {
+      S.settings.lang = d.hlang;
+      applyLang();
+      commit(true);
+      render();
+    }
+    return;
   }
   if (d.hjump) {
     const el = document.getElementById(d.hjump);
