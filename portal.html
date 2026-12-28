@@ -560,6 +560,7 @@
       try { s = localStorage.getItem(LANG_KEY) || ""; } catch { /* без хранилища — по языку телефона */ }
       const nav = (navigator.language || "ru").slice(0, 2).toLowerCase();
       const pick = q || s || (["ru", "uk", "be", "kk"].includes(nav) ? "ru" : nav === "he" || nav === "iw" ? "he" : "en");
+      if (q && LANGS[q]) try { localStorage.setItem(LANG_KEY, q); } catch { /* язык из ссылки не запомнится */ }
       return LANGS[pick] ? pick : "ru";
     })();
     /** перевод русской строки; {имя} подставляется из v */
