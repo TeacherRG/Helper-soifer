@@ -125,7 +125,12 @@ jobs:
         run: |
           [ -n "$SOFER_KEYSTORE_PASSWORD" ] || unset SOFER_KEYSTORE_PASSWORD
           chmod +x gradlew
-          ./gradlew --no-daemon assembleRelease -PversionCode=${{ github.run_number }} -PversionName=$(node -p "require('../package.json').version")
+          # Maven Central иногда не отдаёт файл — до трёх попыток с паузой, чтобы релиз не срывался из-за сети
+          for i in 1 2 3; do
+            ./gradlew --no-daemon assembleRelease -PversionCode=${{ github.run_number }} -PversionName=$(node -p "require('../package.json').version") && break
+            [ "$i" = 3 ] && exit 1
+            echo "Сборка не удалась (попытка $i) — повторяю через 30 секунд"; sleep 30
+          done
           cp app/build/outputs/apk/release/app-release.apk ../sofer-day.apk
       - uses: actions/upload-artifact@v4
         with:
