@@ -1,0 +1,20 @@
+{
+  "name": "sofer-day",
+  "version": "1.0.0",
+  "private": true,
+  "description": "День софера: перерывы, работы, ежедневная учёба «Кесет а-Софер»",
+  "scripts": {
+    "build": "esbuild src/main.js --bundle --format=iife --target=es2020 --outfile=www/app.js",
+    "watch": "npm run build -- --watch",
+    "sync": "npm run build && cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.0.0",
+    "@capacitor/core": "^9.0.0",
+    "@capacitor/local-notifications": "^9.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.0.0",
+    "esbuild": "^0.25.0"
+  }
+}

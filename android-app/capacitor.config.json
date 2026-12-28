@@ -1,0 +1,11 @@
+{
+  "appId": "org.helpersoifer.day",
+  "appName": "День софера",
+  "webDir": "www",
+  "plugins": {
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_sofer",
+      "iconColor": "#B4530A"
+    }
+  }
+}

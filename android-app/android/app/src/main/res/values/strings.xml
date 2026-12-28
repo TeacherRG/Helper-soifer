@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">День софера</string>
+    <string name="title_activity_main">День софера</string>
+    <string name="package_name">org.helpersoifer.day</string>
+    <string name="custom_url_scheme">org.helpersoifer.day</string>
+</resources>

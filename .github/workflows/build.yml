@@ -2,7 +2,8 @@
 # Запуск: вкладка Actions -> «Собрать программу» -> Run workflow (или любой push в main).
 # Результат: в завершённом запуске, раздел Artifacts — sofer_helper-windows.zip и sofer_helper-macos.zip.
 # Релиз: номер версии — в файле VERSION. При push в main, если релиза vВЕРСИЯ ещё нет, он создаётся
-# (вкладка Releases) с архивами для Windows и macOS. Новая версия в VERSION — новый релиз. Тег v* тоже выпускает релиз.
+# (вкладка Releases) с архивами для Windows и macOS и приложением для Android (sofer-day.apk).
+# Новая версия в VERSION — новый релиз. Тег v* тоже выпускает релиз.
 name: Собрать программу
 
 on:
@@ -59,9 +60,54 @@ jobs:
           name: release-${{ matrix.name }}
           path: sofer_helper-${{ matrix.name }}.zip
 
+  android:
+    # Приложение «День софера» для телефона (android-app/): Capacitor, собирается в APK.
+    runs-on: ubuntu-latest
+    env:
+      HAS_KEY: ${{ secrets.SOFER_KEYSTORE_B64 != '' }}
+    defaults:
+      run:
+        working-directory: android-app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: android-app/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Веб-часть и синхронизация с Android
+        run: |
+          npm ci
+          npm run build
+          npx cap sync android
+      - name: Свой ключ подписи (если задан секрет)
+        if: env.HAS_KEY == 'true'
+        env:
+          KEY_B64: ${{ secrets.SOFER_KEYSTORE_B64 }}
+        run: |
+          echo "$KEY_B64" | base64 -d > "$RUNNER_TEMP/sofer.keystore"
+          echo "SOFER_KEYSTORE=$RUNNER_TEMP/sofer.keystore" >> "$GITHUB_ENV"
+      - name: Сборка APK
+        env:
+          SOFER_KEYSTORE_PASSWORD: ${{ secrets.SOFER_KEYSTORE_PASSWORD }}
+        working-directory: android-app/android
+        run: |
+          [ -n "$SOFER_KEYSTORE_PASSWORD" ] || unset SOFER_KEYSTORE_PASSWORD
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleRelease -PversionCode=${{ github.run_number }} -PversionName=$(node -p "require('../package.json').version")
+          cp app/build/outputs/apk/release/app-release.apk ../sofer-day.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-android
+          path: android-app/sofer-day.apk
+
   release:
     if: github.event_name == 'push'
-    needs: build
+    needs: [build, android]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -80,6 +126,6 @@ jobs:
             echo "Релиз $TAG уже есть — пропускаю. Для нового релиза поменяйте номер в VERSION."
             exit 0
           fi
-          gh release create "$TAG" sofer_helper-windows.zip sofer_helper-macos.zip \
+          gh release create "$TAG" sofer_helper-windows.zip sofer_helper-macos.zip sofer-day.apk \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Помощник софера $TAG" \
-            --notes "Готовая программа, Python не нужен. Скачайте архив для своей системы (sofer_helper-windows.zip или sofer_helper-macos.zip), распакуйте и запустите sofer_helper. Подробности — в README."
+            --notes "Готовая программа, Python не нужен. Скачайте архив для своей системы (sofer_helper-windows.zip или sofer_helper-macos.zip), распакуйте и запустите sofer_helper. Для телефона на Android — sofer-day.apk (приложение «День софера»: перерывы, учёт работ, учёба «Кесет а-Софер»). Подробности — в README."
