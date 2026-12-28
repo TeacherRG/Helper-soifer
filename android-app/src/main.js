@@ -20,7 +20,7 @@ import { attention, clockMs, dropWorkSessions, durText, endSession, isRunning, i
 import { byLevel, findingText } from './checktext.js';
 import { checkHelp, dir, LANGS, lang, localItem, localTheme, safety, setLang, soferTip, stopText, t } from './i18n.js';
 
-const VERSION = '2.18.0';
+const VERSION = '2.18.1';
 // номер релиза на GitHub (общий с программой для компьютера) — подставляется при сборке из файла VERSION
 const RELEASE = typeof __RELEASE__ !== 'undefined' ? __RELEASE__ : '';
 const REPO = 'TeacherRG/Helper-soifer';
@@ -84,7 +84,8 @@ function applyLang() {
   document.documentElement.lang = lang();
   document.documentElement.dir = dir();
   document.title = t('app.title');
-  $('header.top').innerHTML = `<h1>${esc(t('app.title'))}</h1>${lang() === 'he' ? '' : '<span class="he">יום הסופר</span>'}<button class="hdr-help" data-act="help" aria-label="${esc(t('help.title'))}">?</button>`;
+  // название — кнопка «домой»: из любой вкладки и подстраницы на главный экран
+  $('header.top').innerHTML = `<button class="hdr-home" data-act="home" aria-label="${esc(t('tab.day'))}"><h1>${esc(t('app.title'))}</h1>${lang() === 'he' ? '' : '<span class="he">יום הסופר</span>'}</button><button class="hdr-help" data-act="help" aria-label="${esc(t('help.title'))}">?</button>`;
   $('nav.tabs').innerHTML = TABS.map(([id, ic]) => `<button data-tab="${id}" class="${tab === id ? 'on' : ''}"><span>${ic}</span>${esc(t(`tab.${id}`))}</button>`).join('');
   setupChannels(t).catch(() => {});
 }
@@ -2545,6 +2546,12 @@ document.addEventListener('click', async (e) => {
     case 'chk-help':
       checkOpen = false;
       return openPage('help');
+    case 'home':
+      closeScan();
+      workPage = null;
+      checkOpen = false;
+      setPage = null;
+      return go('day');
     case 'chk-back':
       checkOpen = false;
       return render();
