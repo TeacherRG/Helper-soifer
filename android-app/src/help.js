@@ -7,6 +7,7 @@ export const HELP = {
         '«Моя работа»: «Начать мезузу» или «Начать тфилин» — выберите размер, номер присвоится сам, и письмо началось. Идёт таймер; «Пауза» останавливает его и напоминания, «Завершить» сохраняет время, заметку и фото. Этап работы сессия не меняет.', '«Здоровье»: когда следующий перерыв и какая тема упражнений. «Перерыв сейчас» — занятие на 3–5 минут, «20 секунд» — отдых для глаз. В перерывах только упражнения; советы о рабочем месте — ниже, в этой «Помощи».',
         'Перерывы считаются от начала письма и идут, только пока вы пишете (вернуть «по часам рабочего дня» — Настройки → «Рабочий день и перерывы»); перед первой сессией дня открывается чек-лист. «Закончил на сегодня» и «Сегодня не пишу» убирают напоминания до завтра.',
         '«Что требует внимания»: две-три работы — просроченные, с близким сроком, ждущие проверки, передачи или оплаты.',
+        'Пишете дольше конца рабочего дня — приложение спросит «Вы ещё пишете?»: «Да» — время считается дальше, «Нет» — сессия остановится на конце дня. Нажатие на название в шапке из любого экрана возвращает сюда.',
       ]],
       ['✍️ Работы', [
         '«Портал» открывает витрину изделий; на странице работы карточка «Портал изделий» публикует работу для покупателей (ключ софера — Настройки → «Портал изделий»), статус на портале меняется вместе с этапом, заявки видны на главном экране.', '«Начать мезузу» и «Начать тфилин» — новая работа в два касания; «Другая работа» — с размером, заказчиком и сроком.',
@@ -14,9 +15,11 @@ export const HELP = {
         'На странице работы — фото (камера или галерея), паспорт (заказчик, магиах, цена, клаф, чернила, срок) и QR-код для наклейки.',
         '«Календарь»: что просрочено, сроки на 30 дней, что ждёт проверки и выдачи, сетка месяца с этапами.',
         '«Сканировать QR» открывает работу по наклейке на футляре.',
+        'У Сефер Торы перед письмом приложение спросит номер амуда, у тфилина — часть (шель яд или одна из четырёх паршиот шель рош). В паспорте работы видно, какие амудим уже написаны.',
+        '«Проверка по фото» сверяет готовую мезузу с тикуном прямо в телефоне. Сначала — один раз — 4 мезузы своего письма и выбор ктава (подробно — в разделе «Проверка по фото» ниже).',
       ]],
       ['📖 Учёба', [
-        'Каждый рабочий день — небольшой отрывок «Кесет а-Софер»: 77 дней на весь курс. Отметьте «Прочитано», когда закончите.',
+        'Каждый рабочий день — небольшой отрывок «Кесет а-Софер»: 77 дней на весь курс, у каждого с первого дня. Отметьте «Прочитано», когда закончите; после 77 дней — «Курс пройден» и «Начать заново».',
         '«Буква дня» — от алефа до тава за год: фото и объяснение с hebrewstam.blogspot.com.',
       ]],
       ['📊 Статистика', [
@@ -38,6 +41,22 @@ export const HELP = {
       ['Чек-лист мешает', 'Его можно пропустить кнопкой «Пропустить» или выключить: Настройки → «Работы и заказчики» → «Чек-лист перед письмом». Пункты можно убирать и добавлять свои.'],
       ['Как работают напоминания о проверке мезуз?', 'Когда мезуза отдана заказчику, через 3,5 года от выдачи (или последней проверки) приходит напоминание — за неделю и в сам день. Каждый Элуль, 1-го и 15-го, приложение напоминает предложить проверку всем заказчикам мезуз и тфилин (обычай Хабада), а в календаре работ появляется список «Элуль». На странице работы: «Проверено у заказчика» и «Написать заказчику» — готовый текст для WhatsApp. Срок меняется в паспорте: для тфилин, общественных мезуз или «не напоминать».'],
     ],
+    project: {
+      intro: '«День софера» — часть проекта «Помощник софера»: набора бесплатных инструментов для соферов СТаМ. Всё работает на трёх языках — русском, иврите и английском.',
+      parts: [
+        ['✍️ День софера', 'это приложение: рабочие сессии, перерывы для здоровья, работы и заказы, проверка мезузы по фото, ежедневная учёба.'],
+        ['🏷 Портал изделий', 'витрина готовых мезуз, тфилин и свитков с паспортом работы; покупатель оставляет заявку соферу напрямую.'],
+        ['א Навигатор по буквам', 'поиск разборов сомнительных букв на форуме р. Моше Вайнера: буква, часть буквы, вид дефекта.'],
+        ['🖥 Помощник софера на компьютере', 'проверка амуда и мезузы по фото, эталон тикуна, своя база почерка.'],
+      ],
+      authorTitle: 'Автор',
+      author: [
+        '«День софера» создал софер Реувен Гринберг — софер СТаМ с многолетним стажем.',
+        'Сдал экзамены на софера и на магиа у рава Моше Вайнера. Учился в онлайн-академии «Шинантам», где также получил сертификаты софера и прошёл обучение магиа.',
+        'Написал много мезуз и тфилин, писал свитки Торы, проверял и исправлял Торы — большой опыт во всех областях СТаМ. Приложение выросло из его ежедневной работы за столом софера.',
+      ],
+      link: 'Все страницы проекта',
+    },
     about: {
       what: '«День софера» — помощник для соферов СТаМ: перерывы и упражнения для глаз, шеи, спины и рук; учёт работ с фото, сроками и QR-кодами; ежедневная учёба. Часть проекта «Помощник софера».',
       sources: [
@@ -58,6 +77,7 @@ export const HELP = {
         '״העבודה שלי״: ״להתחיל מזוזה״ או ״להתחיל תפילין״ — בוחרים גודל, המספר ניתן לבד, והכתיבה התחילה. השעון רץ; ״הפסקה״ עוצרת אותו ואת התזכורות, ״לסיים״ שומר זמן, הערה ותמונה. שלב העבודה לא משתנה.', '״בריאות״: מתי ההפסקה הבאה ומה נושא התרגילים. ״הפסקה עכשיו״ — אימון של 3–5 דקות, ״20 שניות״ — מנוחה לעיניים. בהפסקות יש רק תרגילים; העצות על מקום העבודה — למטה, ב״עזרה״ הזאת.',
         'ההפסקות נספרות מתחילת הכתיבה ופועלות רק בזמן כתיבה (להחזיר ״לפי שעות יום העבודה״ — הגדרות → ״יום העבודה והפסקות״); לפני הכתיבה הראשונה ביום נפתחת הרשימה. ״סיימתי להיום״ ו״היום לא כותב״ מבטלים תזכורות עד מחר.',
         '״מה דורש טיפול״: שתיים־שלוש עבודות — שמועדן עבר או קרוב, וממתינות להגהה, למסירה או לתשלום.',
+        'כותבים אחרי סוף יום העבודה — האפליקציה תשאל ״אתם עדיין כותבים?״: ״כן״ — הזמן ממשיך להיספר, ״לא״ — הכתיבה תיעצר בסוף היום. לחיצה על השם בכותרת מכל מסך מחזירה לכאן.',
       ]],
       ['✍️ עבודות', [
         '״פורטל״ פותח את חלון הראווה; בדף העבודה הכרטיס ״פורטל המוצרים״ מפרסם אותה לקונים (מפתח הסופר — הגדרות → ״פורטל המוצרים״), הסטטוס בפורטל משתנה עם שלב העבודה, והפניות נראות במסך הראשי.', '״להתחיל מזוזה״ ו״להתחיל תפילין״ — עבודה חדשה בשתי נגיעות; ״עבודה אחרת״ — עם גודל, לקוח ומועד.',
@@ -65,9 +85,11 @@ export const HELP = {
         'בדף העבודה — תמונות (מצלמה או גלריה), כרטיס עבודה (לקוח, מגיה, מחיר, קלף, דיו, מועד) וקוד QR למדבקה.',
         '״לוח שנה״: מה באיחור, מועדים ל־30 יום, מה ממתין להגהה ולמסירה, וטבלת החודש.',
         '״סריקת QR״ פותחת את העבודה לפי המדבקה על הנרתיק.',
+        'בספר תורה האפליקציה שואלת לפני הכתיבה איזה עמוד, בתפילין — איזה חלק (של יד או אחת מארבע הפרשיות של ראש). בכרטיס העבודה רואים אילו עמודים כבר נכתבו.',
+        '״בדיקה בתמונה״ משווה מזוזה גמורה לתיקון ישירות בטלפון. קודם — פעם אחת — 4 מזוזות בכתב ידכם ובחירת הכתב (בפירוט — בפרק ״בדיקה בתמונה״ למטה).',
       ]],
       ['📖 לימוד', [
-        'בכל יום עבודה — קטע קצר מ״קסת הסופר״: 77 ימים לכל הקורס. סמן ״נקרא״ בסיום.',
+        'בכל יום עבודה — קטע קצר מ״קסת הסופר״: 77 ימים לכל הקורס, לכל אחד מהיום הראשון. סמן ״נקרא״ בסיום; אחרי 77 ימים — ״הקורס הושלם״ ו״להתחיל מחדש״.',
         '״אות היום״ — מאל״ף ועד תי״ו בשנה: תמונה והסבר מ־hebrewstam.blogspot.com.',
       ]],
       ['📊 סטטיסטיקה', [
@@ -89,6 +111,22 @@ export const HELP = {
       ['הרשימה לפני הכתיבה מפריעה', 'אפשר לדלג בכפתור ״דלג״ או לכבות: הגדרות ← ״עבודות ולקוחות״ ← ״לפני הכתיבה״. אפשר להסיר סעיפים ולהוסיף משלך.'],
       ['איך פועלות התזכורות לבדיקת מזוזות?', 'כשמזוזה נמסרה ללקוח, אחרי 3.5 שנים מהמסירה (או מהבדיקה האחרונה) מגיעה תזכורת — שבוע לפני וביום עצמו. בכל אלול, בא׳ ובט״ו, האפליקציה מזכירה להציע בדיקה לכל לקוחות המזוזות והתפילין (מנהג חב״ד), ובלוח העבודות מופיעה רשימת ״אלול״. בדף העבודה: ״נבדק אצל הלקוח״ ו״כתוב ללקוח״ — טקסט מוכן לוואטסאפ. את המועד משנים בכרטיס העבודה: לתפילין, למזוזות ציבוריות או ״לא להזכיר״.'],
     ],
+    project: {
+      intro: '״יום סופר סת״ם״ הוא חלק מהפרויקט ״עוזר הסופר״: אוסף כלים חינמיים לסופרי סת״ם. הכול עובד בשלוש שפות — רוסית, עברית ואנגלית.',
+      parts: [
+        ['✍️ יום סופר סת״ם', 'האפליקציה הזאת: זמני כתיבה, הפסקות לבריאות, עבודות והזמנות, בדיקת מזוזה בתמונה, לימוד יומי.'],
+        ['🏷 פורטל המוצרים', 'חלון ראווה של מזוזות, תפילין וספרים מוכנים עם כרטיס העבודה; הקונה פונה ישירות לסופר.'],
+        ['א מורה דרך לאותיות', 'חיפוש שאלות בצורת האותיות בפורום של הרב משה וינר: אות, חלק האות, סוג הבעיה.'],
+        ['🖥 עוזר הסופר במחשב', 'בדיקת עמוד ומזוזה בתמונה, תיקון לדוגמה, מאגר כתב אישי.'],
+      ],
+      authorTitle: 'המחבר',
+      author: [
+        'את ״יום סופר סת״ם״ יצר הסופר ראובן גרינברג — סופר סת״ם בעל ותק של שנים רבות.',
+        'עבר מבחני סופר ומגיה אצל הרב משה וינר. למד באקדמיה המקוונת ״שינאנתם״, ושם גם קיבל תעודות סופר ולמד הגהה.',
+        'כתב מזוזות ותפילין רבים, כתב ספרי תורה, בדק ותיקן ספרי תורה — ניסיון רב בכל תחומי הסת״ם. האפליקציה צמחה מתוך עבודתו היומיומית ליד שולחן הסופר.',
+      ],
+      link: 'כל דפי הפרויקט',
+    },
     about: {
       what: '״יום הסופר״ — עוזר לסופרי סת״ם: הפסקות ותרגילים לעיניים, לצוואר, לגב ולידיים; מעקב עבודות עם תמונות, מועדים וקודי QR; לימוד יומי. חלק מפרויקט ״עוזר הסופר״.',
       sources: [
@@ -109,6 +147,7 @@ export const HELP = {
         '“My work”: “Start a mezuzah” or “Start tefillin” — pick a size, the number is assigned for you, and writing has begun. A timer runs; “Pause” stops it and the reminders, “Finish” saves the time, a note and a photo. A session never changes the stage.', '“Health”: when the next break is and its exercise topic. “Break now” is a 3–5 minute session, “20 seconds” rests the eyes. Breaks contain exercises only; workplace advice is below, in this Help.',
         'Breaks are counted from when you start writing and run only while you write (to return to “by working-day hours”: Settings → “Working day and breaks”); the checklist opens before the first session of the day. “Done for today” and “Not writing today” stop reminders until tomorrow.',
         '“Needs attention”: two or three works — overdue, due soon, or awaiting check, delivery or payment.',
+        'Writing past the end of the work day — the app asks “Are you still writing?”: “Yes” keeps counting, “No” stops the session at the end of the day. Tapping the title in the header from any screen brings you back here.',
       ]],
       ['✍️ Works', [
         '“Portal” opens the showcase; on a work page the “Items portal” card publishes it for buyers (sofer key: Settings → “Items portal”), the portal status follows the work stage, and requests show on the main screen.', '“Start a mezuzah” and “Start tefillin” add a work in two taps; “Other work” lets you set size, client and due date.',
@@ -116,9 +155,11 @@ export const HELP = {
         'The work page has photos (camera or gallery), a passport (client, checker, price, parchment, ink, due date) and a QR code to stick on.',
         '“Calendar”: what is overdue, due dates for 30 days, what waits for checking and handover, and the month grid.',
         '“Scan QR” opens a work from the sticker on its case.',
+        'For a Sefer Torah the app asks the amud number before writing, for tefillin — the part (shel yad or one of the four parshiot of shel rosh). The work passport shows which amudim are written.',
+        '“Photo check” compares a finished mezuzah with the tikkun right on the phone. First, once — 4 mezuzot in your own hand and your ktav (see “Photo check” below).',
       ]],
       ['📖 Study', [
-        'Each work day — a short portion of Keset HaSofer: 77 days for the whole course. Tap “Read” when done.',
+        'Each work day — a short portion of Keset HaSofer: 77 days for the whole course, everyone from day one. Tap “Read” when done; after 77 days — “Course completed” and “Start again”.',
         '“Letter of the day” — alef to tav over a year: photo and explanation from hebrewstam.blogspot.com.',
       ]],
       ['📊 Stats', [
@@ -140,6 +181,22 @@ export const HELP = {
       ['The checklist gets in the way', 'Tap “Skip” or turn it off: Settings → “Works & clients” → “Before writing”. You can remove items and add your own.'],
       ['How do mezuzah check reminders work?', 'Once a mezuzah is handed to a client, 3.5 years after handover (or the last check) you get a reminder — a week before and on the day. Every Elul, on the 1st and 15th, the app reminds you to offer a check to all mezuzah and tefillin clients (Chabad custom), and an “Elul” list appears in the works calendar. On the work page: “Checked at the client” and “Message the client” — ready text for WhatsApp. Change the interval in the passport: for tefillin, public mezuzot or “don’t remind”.'],
     ],
+    project: {
+      intro: 'Sofer’s Day is part of the Sofer’s Helper project — a set of free tools for STaM scribes. Everything works in three languages: Russian, Hebrew and English.',
+      parts: [
+        ['✍️ Sofer’s Day', 'this app: writing sessions, health breaks, works and orders, mezuzah photo check, daily study.'],
+        ['🏷 Items portal', 'a showcase of finished mezuzot, tefillin and scrolls with a work certificate; buyers contact the sofer directly.'],
+        ['א Letter navigator', 'search of rulings on questionable letters from Rabbi Moshe Weiner’s forum: letter, part of the letter, kind of defect.'],
+        ['🖥 Sofer’s Helper for the computer', 'amud and mezuzah photo check, the tikkun reference, your own handwriting base.'],
+      ],
+      authorTitle: 'Author',
+      author: [
+        'Sofer’s Day was created by Reuven Grinberg — a STaM sofer with many years of experience.',
+        'He passed the sofer and magiah exams with Rabbi Moshe Weiner, and studied at the Shinantam online academy, where he also received sofer certificates and trained as a magiah.',
+        'He has written many mezuzot and tefillin, written Sifrei Torah, and checked and repaired Torah scrolls — broad experience in every area of STaM. The app grew out of his daily work at the sofer’s desk.',
+      ],
+      link: 'All project pages',
+    },
     about: {
       what: 'Sofer’s Day is a helper for STaM scribes: breaks and exercises for the eyes, neck, back and hands; tracking works with photos, due dates and QR codes; daily study. Part of the Helper-soifer project.',
       sources: [

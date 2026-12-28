@@ -20,7 +20,7 @@ import { attention, clockMs, dropWorkSessions, durText, endSession, isRunning, i
 import { byLevel, findingText } from './checktext.js';
 import { checkHelp, dir, LANGS, lang, localItem, localTheme, safety, setLang, soferTip, stopText, t } from './i18n.js';
 
-const VERSION = '2.21.0';
+const VERSION = '2.22.0';
 // номер релиза на GitHub (общий с программой для компьютера) — подставляется при сборке из файла VERSION
 const RELEASE = typeof __RELEASE__ !== 'undefined' ? __RELEASE__ : '';
 const REPO = 'TeacherRG/Helper-soifer';
@@ -190,6 +190,7 @@ function render() {
   } else if (tab === 'stats') main.innerHTML = viewStats();
   else {
     if (setPage === 'help') return void (main.innerHTML = viewHelp());
+    if (setPage === 'project') return void (main.innerHTML = viewProject());
     if (setPage === 'about') {
       main.innerHTML = viewAbout();
       return void checkUpdate(false);
@@ -2046,24 +2047,45 @@ function viewHelp() {
   return `
     <button class="ghost back" data-act="page-back">${dir() === 'rtl' ? '→' : '←'} ${esc(t('set.title'))}</button>
     <h2 class="page-h">❓ ${esc(t('help.title'))}</h2>
-    <section class="card"><h3>${esc(t('help.screens'))}</h3>
+    <nav class="card toc" aria-label="${esc(t('help.toc'))}"><h3>${esc(t('help.toc'))}</h3><ol>
+      <li><button class="link" data-hjump="h-screens">${esc(t('help.screens'))}</button><small>${h.tabs.map(([x]) => esc(x.replace(/^\S+\s/, ''))).join(' · ')}</small></li>
+      <li><button class="link" data-hjump="h-check">${esc(t('fc.open'))}</button></li>
+      <li><button class="link" data-hjump="h-workplace">${esc(t('set.workplace'))}</button></li>
+      <li><button class="link" data-hjump="h-faq">${esc(t('help.faq'))}</button></li>
+      <li><button class="link" data-act="project">${esc(t('project.title'))} →</button></li>
+      <li><button class="link" data-act="about">${esc(t('about.title'))} →</button></li>
+    </ol></nav>
+    <section class="card" id="h-screens"><h3>${esc(t('help.screens'))}</h3>
       ${h.tabs.map(([title, lines], i) => `<details class="hlp" ${i ? '' : 'open'}><summary>${esc(title)}</summary><ul>${lines.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></details>`).join('')}
     </section>
-    <section class="card"><h3>${esc(t('fc.open'))}</h3>
+    <section class="card" id="h-check"><h3>${esc(t('fc.open'))}</h3>
       ${checkHelp().map((s) => `<details class="hlp"><summary>${esc(s.title)}</summary>${s.items.map((x) => `<p>${esc(x)}</p>`).join('')}</details>`).join('')}
       <p class="muted small">${esc(t('fc.archiveNote'))}</p>
     </section>
-    <section class="card"><h3>🪶 ${esc(t('set.workplace'))}</h3>
+    <section class="card" id="h-workplace"><h3>🪶 ${esc(t('set.workplace'))}</h3>
       <p class="muted small">${esc(t('help.workplaceNote'))}</p>
       ${LESSONS.flatMap(({ theme, items }) => items.map((it) => {
         const x = localItem(it, theme.id);
         return `<details class="hlp"><summary>${esc(x.title)}</summary><p class="muted">${esc(x.purpose)}</p><ol>${x.steps.map((st) => `<li>${esc(st)}</li>`).join('')}</ol>${x.right ? `<p><b>${esc(t('br.right'))}</b> ${esc(x.right)}</p>` : ''}${x.mistakes?.length ? `<p><b>${esc(t('br.mistakes'))}</b></p>${list(x.mistakes)}` : ''}${x.tip ? `<p class="muted">✍️ ${esc(x.tip)}</p>` : ''}</details>`;
       })).join('')}
     </section>
-    <section class="card"><h3>${esc(t('help.faq'))}</h3>
+    <section class="card" id="h-faq"><h3>${esc(t('help.faq'))}</h3>
       ${h.faq.map(([q, a]) => `<details class="hlp"><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('')}
     </section>
-    <div class="row center"><button data-act="onb-again">🧭 ${esc(t('onb.again'))}</button><button data-act="about">ℹ️ ${esc(t('about.title'))}</button></div>`;
+    <div class="row center"><button data-act="onb-again">🧭 ${esc(t('onb.again'))}</button><button data-act="project">✡️ ${esc(t('project.title'))}</button><button data-act="about">ℹ️ ${esc(t('about.title'))}</button></div>`;
+}
+/** «О проекте»: из чего состоит проект и кто его автор */
+function viewProject() {
+  const p = H().project;
+  const site = 'https://teacherrg.github.io/Helper-soifer/';
+  return `
+    <button class="ghost back" data-act="page-back">${dir() === 'rtl' ? '→' : '←'} ${esc(t('set.title'))}</button>
+    <h2 class="page-h">✡️ ${esc(t('project.title'))}</h2>
+    <section class="card"><p>${esc(p.intro)}</p>
+      <ul class="proj">${p.parts.map(([name, what]) => `<li><b>${esc(name)}</b> — ${esc(what)}</li>`).join('')}</ul>
+      <p><a href="${site}?lang=${lang()}" target="_blank" rel="noopener">${esc(p.link)} ↗</a></p></section>
+    <section class="card author"><h3>✍️ ${esc(p.authorTitle)}</h3>${p.author.map((x) => `<p>${esc(x)}</p>`).join('')}</section>
+    <div class="row center"><button data-act="help">❓ ${esc(t('help.title'))}</button><button data-act="about">ℹ️ ${esc(t('about.title'))}</button></div>`;
 }
 function viewAbout() {
   const a = H().about;
@@ -2337,6 +2359,7 @@ function viewSettings() {
     </ul>
     <ul class="secs card">
       <li><button data-act="help"><span class="ic">❓</span><span class="tx"><b>${esc(t('help.title'))}</b><small>${esc(t('sec.helpSum'))}</small></span><span class="go">${dir() === 'rtl' ? '‹' : '›'}</span></button></li>
+      <li><button data-act="project"><span class="ic">✡️</span><span class="tx"><b>${esc(t('project.title'))}</b><small>${esc(t('project.sum'))}</small></span><span class="go">${dir() === 'rtl' ? '‹' : '›'}</span></button></li>
       <li><button data-act="about"><span class="ic">ℹ️</span><span class="tx"><b>${esc(t('about.title'))}</b><small>${esc(t('about.version', { v: VERSION, r: RELEASE || '—' }))}</small></span><span class="go">${dir() === 'rtl' ? '‹' : '›'}</span></button></li>
       <li><button data-act="onb-again"><span class="ic">🧭</span><span class="tx"><b>${esc(t('onb.again'))}</b><small>${esc(t('sec.onbSum'))}</small></span><span class="go">${dir() === 'rtl' ? '‹' : '›'}</span></button></li>
     </ul>
@@ -2465,6 +2488,11 @@ document.addEventListener('click', async (e) => {
     letterDay = Number(d.lday);
     render();
     return window.scrollTo(0, 0);
+  }
+  if (d.hjump) {
+    const el = document.getElementById(d.hjump);
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    return;
   }
   if (d.lread) {
     const n = Number(d.lread);
@@ -2601,6 +2629,7 @@ document.addEventListener('click', async (e) => {
     case 'archive': return saveArchive();
     case 'help': return openPage('help');
     case 'about': return openPage('about');
+    case 'project': return openPage('project');
     case 'page-back': return openPage(null);
     case 'update': return checkUpdate(true);
     case 'onb-again': return openOnboarding();

@@ -438,6 +438,15 @@ button.back { margin: 0 0 6px; }
 .card > p:first-child { margin-top: 0; }
 .page-h { margin: 4px 2px 12px; font-size: 22px; }
 details.hlp { border-top: 1px solid var(--line); }
+/* «Помощь»: содержание и переход к разделу (под липкой шапкой) */
+.toc ol { margin: 0; padding-inline-start: 22px; display: grid; gap: 10px; }
+.toc li button.link { font-size: 16px; font-weight: 600; text-decoration: none; }
+.toc li small { display: block; color: var(--muted); font-size: 13px; margin-top: 2px; }
+#h-screens, #h-check, #h-workplace, #h-faq { scroll-margin-top: 76px; }
+/* «О проекте» */
+ul.proj { padding-inline-start: 20px; display: grid; gap: 8px; }
+.card.author { border-inline-start: 4px solid var(--accent); }
+.card.author p { margin: 8px 0; }
 details.hlp > summary { cursor: pointer; padding: 11px 0; font-weight: 600; }
 details.hlp ul, details.hlp p { margin: 0 0 10px; } details.hlp li { margin-bottom: 6px; }
 .about-h { display: flex; gap: 14px; align-items: center; } .about-h img { border-radius: 16px; } .about-h h2 { margin: 0; }
