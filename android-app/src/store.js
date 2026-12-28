@@ -16,6 +16,8 @@ export const DEFAULTS = {
   microEvery: 20,
   lang: '',            // '' — язык телефона; 'ru' | 'he' | 'en'
   dueOn: true,         // напоминать о сроках заказов
+  recheckOn: true,     // напоминать о проверке мезуз у заказчиков
+  elulOn: true,        // в Элуль — проверка у всех заказчиков (обычай Хабада)
   theme: 'auto',       // 'auto' — как в телефоне; 'light' | 'dark'
   land: 'auto',        // праздники: 'il' — Израиль, 'abroad' — за границей, 'auto' — по часовому поясу
   city: '',            // город для времени зажигания свечей ('' — не выбран)
@@ -125,7 +127,7 @@ export function newWork(state, { kind, size, title, client, note }) {
 }
 /** работа из старых версий: пустые новые поля и история из дат этапов */
 function upgradeWork(w) {
-  for (const k of ['buyer', 'magiah', 'price', 'klaf', 'ink', 'due', 'title', 'client', 'note', 'size']) if (typeof w[k] !== 'string') w[k] = w[k] == null ? '' : String(w[k]);
+  for (const k of ['buyer', 'magiah', 'price', 'klaf', 'ink', 'due', 'title', 'client', 'note', 'size', 'phone', 'recheck', 'checkDue']) if (typeof w[k] !== 'string') w[k] = w[k] == null ? '' : String(w[k]);
   w.paid = Number(w.paid) || 0;
   w.stages ??= {};
   w.info ??= {};
@@ -136,3 +138,33 @@ function upgradeWork(w) {
   w.updated ??= Math.max(0, ...Object.values(w.stages).filter(Number.isFinite));
   return w;
 }
+
+// --- проверка у заказчика -------------------------------------------------------------------
+// Шулхан Арух, Йоре Деа 291:1: мезузу частного дома проверяют дважды в семь лет (каждые 3,5 года),
+// общественную — дважды в пятьдесят лет. Тфилин по умолчанию не напоминаем: выбирается вручную.
+export const RECHECK = { '42': 42, '12': 12, '84': 84, '300': 300 }; // месяцев
+export const recheckMonths = (w) => {
+  const v = w.recheck || (w.kind === 'mezuzah' ? '42' : 'none');
+  return RECHECK[v] ?? 0;
+};
+const isoOfTs = (ts) => {
+  const d = new Date(ts);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+export function addMonthsISO(iso, months) {
+  const [y, m, d] = iso.split('-').map(Number);
+  const t = new Date(y, m - 1 + months, 1);
+  const last = new Date(t.getFullYear(), t.getMonth() + 1, 0).getDate();
+  return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(Math.min(d, last)).padStart(2, '0')}`;
+}
+/** дата следующей проверки у заказчика (YYYY-MM-DD) или null: от выдачи или последней проверки */
+export function nextCheck(w) {
+  const months = recheckMonths(w);
+  if (!months) return null;
+  if (w.checkDue) return w.checkDue;
+  const base = w.lastCheck || w.stages?.given || w.stages?.sold;
+  return base ? addMonthsISO(isoOfTs(base), months) : null;
+}
+/** выданные заказчику мезузы и тфилин, не проверенные с даты since (ms) — список для Элуля */
+export const clientItems = (works, since = 0) =>
+  works.filter((w) => (w.kind === 'mezuzah' || w.kind === 'tefillin') && (w.stages?.given || w.stages?.sold) && w.recheck !== 'none' && !(w.lastCheck && w.lastCheck >= since));

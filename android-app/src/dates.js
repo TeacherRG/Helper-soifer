@@ -88,6 +88,7 @@ const tsNoon = (ts) => {
   return new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate(), 12));
 };
 export const civilDate = (iso) => F('civil', loc, { weekday: 'long', day: 'numeric', month: 'long' }).format(noon(iso));
+export const yearDate = (iso) => F('year', loc, { day: 'numeric', month: 'long', year: 'numeric' }).format(noon(iso));
 export const shortDate = (ts) => F('short', loc, { day: 'numeric', month: 'short' }).format(tsNoon(ts));
 export const weekdayShort = (iso) => F('wd', loc, { weekday: 'short' }).format(noon(iso));
 export const jewishDate = (iso) =>

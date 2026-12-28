@@ -1,9 +1,9 @@
 // «День софера» — приложение для телефона: программа здоровья (пять тематических занятий по кругу),
 // учёт работ (начал → проверено → отдано → продано), учёба «Кесет а-Софер» и статистика. Языки: ru / he / en.
-import { addDays, at, civilDate, clock, hm, isCholHamoed, isErev, jewishDate, restReason, setCalendar, setDateLang, shortDate, todayISO, toMin, weekdayShort } from './dates.js';
+import { addDays, at, hebrewParts, yearDate, civilDate, clock, hm, isCholHamoed, isErev, jewishDate, restReason, setCalendar, setDateLang, shortDate, todayISO, toMin, weekdayShort } from './dates.js';
 import { candles, CITIES, cityById } from './zmanim.js';
 import { MICRO, programThemes, programView, sessionFor, SIZES, THEMES, themeAhead, themeById } from './exercises.js';
-import { DEFAULTS, exportText, importText, KINDS, load, logEvent, newWork, nextStage, save, STAGES, stageOf } from './store.js';
+import { clientItems, DEFAULTS, exportText, importText, KINDS, load, logEvent, newWork, nextCheck, nextStage, save, STAGES, stageOf } from './store.js';
 import { applyArchivePhotos, archiveName, buildArchive, readArchive, shareArchive, shareFile } from './archive.js';
 import { decodeFile, labelPng, qrSvgFor, qrText, sheetPngs, startCamera, workIdFrom } from './qr.js';
 import { addPhoto, deletePhoto, deleteWorkPhotos, getPhoto, hydrate, listPhotos, PHOTO_CATS, photoCount, photoSummary, photoUrl, updatePhoto } from './photos.js';
@@ -12,9 +12,10 @@ import { clean, dateOfDay, dayOn, daySlides, isStudyDay, loadPlan, loadSlides, l
 import { letterDayOn, letterIndex, loadLetters } from './letters.js';
 import qrcode from 'qrcode-generator';
 import { HELP } from './help.js';
+import { Share } from '@capacitor/share';
 import { dir, LANGS, lang, localItem, localTheme, safety, setLang, soferTip, stopText, t } from './i18n.js';
 
-const VERSION = '2.7.0';
+const VERSION = '2.8.0';
 // номер релиза на GitHub (общий с программой для компьютера) — подставляется при сборке из файла VERSION
 const RELEASE = typeof __RELEASE__ !== 'undefined' ? __RELEASE__ : '';
 const REPO = 'TeacherRG/Helper-soifer';
@@ -96,6 +97,10 @@ const notifText = () => ({
   microTitle: t('n.micro.title'), microBody: t('n.micro.body'),
   dueTitle: t('n.due.title'),
   dueBody: (w, which) => t(`n.due.${which}`, { what: workLabel(w) }),
+  recheckTitle: t('n.recheck.title'),
+  recheckBody: (w, which) => t(`n.recheck.${which}`, { what: workLabel(w), client: w.client || w.buyer || '—' }),
+  elulTitle: t('n.elul.title'),
+  elulBody: (n, which) => t(`n.elul.${which}`, { n }),
 });
 let timer = null;
 function commit(resched = false) {
@@ -617,6 +622,23 @@ function agendaRow(w, right, cls = '') {
   const st = stageOf(w) ?? STAGES[0];
   return `<li data-open="${w.id}">${thumb(w)}<span class="wl-t"><b>${esc(workLabel(w))}</b><small>${esc([w.client, t(`stage.${st.id}`)].filter(Boolean).join(' · '))}</small></span><em class="due ${cls}">${esc(right)}</em></li>`;
 }
+function recheckMsg(w) {
+  return t(hebrewParts(today()).month === 'Elul' ? 'rc.textElul' : 'rc.text', { client: w.client || w.buyer || '', what: kindName(w.kind), year: w.stages.given || w.stages.sold ? new Date(w.stages.given || w.stages.sold).getFullYear() : '' }).replace(/^,\s*/, '');
+}
+async function shareMsg(text) {
+  try {
+    if (native) return void (await Share.share({ text }));
+    if (navigator.share) return void (await navigator.share({ text }));
+  } catch (e) {
+    if (e?.name === 'AbortError' || /cancel/i.test(String(e?.message))) return;
+  }
+  try {
+    await navigator.clipboard.writeText(text);
+    toast(t('rc.copied'));
+  } catch {
+    await dialog(`<p>${esc(text)}</p>`);
+  }
+}
 function viewCalendar() {
   const iso = today();
   const ym = calMonth ?? iso.slice(0, 7);
@@ -626,6 +648,9 @@ function viewCalendar() {
   const soon = dues.filter((w) => w.due >= iso && w.due <= addDays(iso, 30));
   const toCheck = S.works.filter((w) => !w.stages.checked && !w.stages.given && !w.stages.sold);
   const toGive = S.works.filter((w) => w.stages.checked && !w.stages.given && !w.stages.sold);
+  const checks = S.settings.recheckOn === false ? [] : S.works.map((w) => ({ w, d: nextCheck(w) })).filter((x) => x.d && x.d <= addDays(iso, 60)).sort((a, b) => (a.d < b.d ? -1 : 1));
+  const h = hebrewParts(iso);
+  const elul = S.settings.elulOn !== false && h.month === 'Elul' ? clientItems(S.works, at(addDays(iso, 1 - h.day), 0).getTime()) : [];
   const block = (title, arr, row) => (arr.length ? `<h4>${esc(title)} <span class="muted">${arr.length}</span></h4><ul class="wlist">${arr.slice(0, 8).map(row).join('')}</ul>` : '');
   // сетка месяца, неделя с воскресенья
   const first = `${ym}-01`;
@@ -644,7 +669,9 @@ function viewCalendar() {
       ${block(t('cal.soonT'), soon, (w) => agendaRow(w, dueText(w), w.due <= addDays(iso, 2) ? 'near' : ''))}
       ${block(t('cal.toCheck'), toCheck, (w) => agendaRow(w, t('cal.since', { n: dayDiff(iso, isoOf(w.stages.started)) })))}
       ${block(t('cal.toGive'), toGive, (w) => agendaRow(w, t('cal.since', { n: dayDiff(iso, isoOf(w.stages.checked)) })))}
-      ${late.length + soon.length + toCheck.length + toGive.length ? '' : `<p class="muted">${esc(t('cal.empty'))}</p>`}
+      ${elul.length ? `<h4>🕯 ${esc(t('rc.elulT'))} <span class="muted">${elul.length}</span></h4><p class="muted small">${esc(t('rc.elulNote'))}</p><ul class="wlist">${elul.map((w) => agendaRow(w, String(new Date(w.stages.given || w.stages.sold).getFullYear()))).join('')}</ul>` : ''}
+      ${checks.length ? `<h4>${esc(t('rc.calT'))} <span class="muted">${checks.length}</span></h4><ul class="wlist">${checks.slice(0, 12).map(({ w, d }) => agendaRow(w, d < iso ? t('cal.late', { n: dayDiff(iso, d) }) : yearDate(d), d < iso ? 'late' : '')).join('')}</ul>` : ''}
+      ${late.length + soon.length + toCheck.length + toGive.length + checks.length + elul.length ? '' : `<p class="muted">${esc(t('cal.empty'))}</p>`}
       <p class="muted small">${esc(t('cal.dueHint'))}</p>
     </section>
     <section class="card cal">
@@ -779,9 +806,12 @@ function viewWorkPage(id) {
         ${w.price ? `<tr><td>${esc(t('w.price'))}</td><td>${esc(w.price)} · <b class="${w.paid ? 'ok' : 'warn-t'}">${esc(t(w.paid ? 'w.paid' : 'w.unpaid'))}</b>${w.paid ? ` ${shortDate(w.paid)}` : ''}</td></tr>` : ''}
         ${row('w.klaf', w.klaf)}${row('w.ink', w.ink)}
         ${w.due ? `<tr><td>${esc(t('w.due'))}</td><td>${esc(civilDate(w.due))}${overdue(w) ? ` · <b class="warn-t">${esc(t('w.overdue'))}</b>` : ''}</td></tr>` : ''}
+        ${row('w.phone', w.phone)}
+        ${nextCheck(w) ? `<tr><td>${esc(t('rc.next'))}</td><td>${esc(yearDate(nextCheck(w)))}${nextCheck(w) < today() ? ` · <b class="warn-t">${esc(t('rc.overdue'))}</b>` : ''}${w.lastCheck ? `<br><small class="muted">${esc(t('rc.last', { d: shortDate(w.lastCheck) }))}</small>` : ''}</td></tr>` : ''}
         ${row('w.note', w.note)}
       </table>
       <div class="row"><button data-qr="${w.id}">${esc(t('qr.btn'))}</button>${w.price ? `<button data-act="toggle-paid">${esc(t(w.paid ? 'w.markUnpaid' : 'w.markPaid'))}</button>` : ''}<button class="ghost" data-edit="${w.id}">${esc(t('w.edit'))}</button></div>
+      ${(w.stages.given || w.stages.sold) && ['mezuzah', 'tefillin'].includes(w.kind) ? `<div class="row"><button data-act="rechecked">✓ ${esc(t('rc.done'))}</button><button data-act="rc-msg">💬 ${esc(t('rc.msg'))}</button></div>` : ''}
     </section>
     <section class="card">
       <h3>${esc(t('w.history'))}</h3>
@@ -958,6 +988,9 @@ async function editWork(id) {
      <label>${esc(t('w.klaf'))}</label><input name="klaf" value="${esc(w.klaf)}">
      <label>${esc(t('w.ink'))}</label><input name="ink" value="${esc(w.ink)}">
      <label>${esc(t('w.due'))}</label><input type="date" name="due" value="${esc(w.due)}">
+     <label>${esc(t('w.phone'))}</label><input name="phone" type="tel" value="${esc(w.phone)}">
+     <label>${esc(t('rc.every'))}</label><select name="recheck">${[['', t('rc.auto')], ['42', t('rc.42')], ['12', t('rc.12')], ['84', t('rc.84')], ['300', t('rc.300')], ['none', t('rc.none')]].map(([v, l]) => `<option value="${v}" ${(w.recheck || '') === v ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>
+     <label>${esc(t('rc.dueManual'))}</label><input type="date" name="checkDue" value="${esc(w.checkDue)}">
      <label>${esc(t('w.note'))}</label><textarea name="note" rows="2">${esc(w.note)}</textarea>
      ${STAGES.map((st) => `<label>${esc(t(`stage.${st.id}`))}</label><div class="row tight"><input type="date" name="d_${st.id}" value="${dateInput(w.stages[st.id])}">${st.ask ? `<input name="i_${st.id}" placeholder="${esc(t(`ask.${st.id}`))}" value="${esc(w.info?.[st.id] ?? '')}">` : ''}</div>`).join('')}
      ${btns(t('save'), null, `<button value="delete" class="ghost danger" formnovalidate>${esc(t('chk.del'))}</button>`)}`,
@@ -979,6 +1012,7 @@ async function editWork(id) {
   Object.assign(w, {
     kind: f.kind.value, size: f.size.value.trim(), num: Number(f.num.value) || w.num, title: f.title.value.trim(), client: f.client.value.trim(), note: f.note.value.trim(),
     buyer: f.buyer.value.trim(), magiah: f.magiah.value.trim(), price: f.price.value.trim(), klaf: f.klaf.value.trim(), ink: f.ink.value.trim(), due: f.due.value,
+    phone: f.phone.value.trim(), recheck: f.recheck.value, checkDue: f.checkDue.value,
   });
   if (f.paid.checked !== wasPaid) {
     w.paid = f.paid.checked ? Date.now() : 0;
@@ -1498,6 +1532,9 @@ function viewSettings() {
       <h3>🗓 ${esc(t('set.due'))}</h3>
       <label class="sw"><input type="checkbox" name="dueOn" ${s.dueOn !== false ? 'checked' : ''}> ${esc(t('set.dueOn'))}</label>
       <p class="muted small">${esc(t('set.dueNote'))}</p>
+      <label class="sw"><input type="checkbox" name="recheckOn" ${s.recheckOn !== false ? 'checked' : ''}> ${esc(t('set.recheckOn'))}</label>
+      <label class="sw"><input type="checkbox" name="elulOn" ${s.elulOn !== false ? 'checked' : ''}> ${esc(t('set.elulOn'))}</label>
+      <p class="muted small">${esc(t('set.recheckNote'))}</p>
     </section>
     <section class="card">
       <h3>${work.icon} ${esc(t('set.workplace'))}</h3>
@@ -1756,6 +1793,21 @@ document.addEventListener('click', async (e) => {
       workPage = null;
       render();
       return window.scrollTo(0, 0);
+    case 'rechecked': {
+      const w = S.works.find((x) => x.id === workPage);
+      if (!w) return;
+      w.lastCheck = Date.now();
+      w.checkDue = '';
+      logEvent(w, 'recheck');
+      w.updated = Date.now();
+      commit(true);
+      toast(t('rc.saved', { d: nextCheck(w) ? yearDate(nextCheck(w)) : '—' }));
+      return render();
+    }
+    case 'rc-msg': {
+      const w = S.works.find((x) => x.id === workPage);
+      return w && shareMsg(recheckMsg(w));
+    }
     case 'toggle-paid': {
       const w = S.works.find((x) => x.id === workPage);
       if (!w) return;
@@ -1888,7 +1940,7 @@ async function start() {
   await refreshPhotos();
   applyLang();
   listen(
-    (what, extra) => (what === 'study' ? ((studyDay = null), go('study')) : what === 'micro' ? openMicro() : what === 'due' ? (extra?.work ? openWork(extra.work) : ((workMode = 'cal'), go('works'))) : openBreak()),
+    (what, extra) => (what === 'study' ? ((studyDay = null), go('study')) : what === 'micro' ? openMicro() : what === 'due' || what === 'recheck' || what === 'elul' ? (extra?.work ? openWork(extra.work) : ((workMode = 'cal'), (workPage = null), go('works'))) : openBreak()),
     () => ({ title: t('n.break.title'), body: t('n.snoozed') }),
   );
   if (native) checkUpdate(false); // раз в 6 часов, тихо: найденная версия покажется полосой на главном экране

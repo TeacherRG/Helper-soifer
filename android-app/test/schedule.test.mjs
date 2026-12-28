@@ -120,3 +120,56 @@ console.log(`OK: ${n} проверок`);
   setCalendar({});
   console.log('OK: Израиль/заграница, Холь а-Моэд, канун по свечам');
 }
+
+// --- проверка мезуз у заказчиков (2.8)
+{
+  const { nextCheck, addMonthsISO } = await import('../src/store.js');
+  const ts = (iso) => new Date(`${iso}T10:00:00`).getTime();
+  assert.equal(addMonthsISO('2023-08-31', 42), '2027-02-28', 'конец месяца');
+  const mez = { id: 'm', kind: 'mezuzah', num: 1, stages: { started: ts('2023-01-01'), given: ts('2023-07-01') } };
+  assert.equal(nextCheck(mez), '2027-01-01', 'мезуза: через 3,5 года после выдачи');
+  assert.equal(nextCheck({ ...mez, recheck: '300' }), '2048-07-01', 'общественная — 25 лет');
+  assert.equal(nextCheck({ ...mez, recheck: 'none' }), null, 'не напоминать');
+  assert.equal(nextCheck({ ...mez, lastCheck: ts('2026-12-01') }), '2030-06-01', 'от последней проверки');
+  assert.equal(nextCheck({ ...mez, checkDue: '2027-03-03' }), '2027-03-03', 'дата вручную');
+  assert.equal(nextCheck({ id: 't', kind: 'tefillin', stages: { given: ts('2020-01-01') } }), null, 'тфилин — по выбору');
+  assert.equal(nextCheck({ ...mez, stages: { started: 1 } }), null, 'не выдана — нет проверки');
+  const tx = { ...text, recheckTitle: 'R', recheckBody: (w, which) => `${w.id}:${which}` };
+  const st = base();
+  st.works = [{ ...mez, checkDue: '2027-01-12' }];
+  const now = new Date(2026, 11, 28, 8, 0).getTime();
+  const got = buildSchedule(st, tx, study, now).filter((x) => x.extra?.kind === 'recheck');
+  assert.deepEqual(got.map((x) => `${x.body}@${new Date(x.schedule.at).getDate()}`), ['m:week@5', 'm:today@12'], 'за неделю и в день');
+  assert.ok(got.every((x) => x.id >= IDS.RECHECK && x.id < IDS.END && isOurs(x.id)));
+  st.works = [{ ...mez, checkDue: '2027-01-09' }]; // суббота → воскресенье 10-го
+  assert.deepEqual(buildSchedule(st, tx, study, now).filter((x) => x.extra?.kind === 'recheck').map((x) => new Date(x.schedule.at).getDate()), [3, 10], 'Шабат переносится');
+  st.settings.recheckOn = false;
+  assert.equal(buildSchedule(st, tx, study, now).filter((x) => x.extra?.kind === 'recheck').length, 0);
+  console.log('OK: проверка мезуз у заказчиков');
+}
+
+// --- Элуль (обычай Хабада)
+{
+  const { clientItems } = await import('../src/store.js');
+  const ts = (iso) => new Date(`${iso}T10:00:00`).getTime();
+  const tx = { ...text, elulTitle: 'E', elulBody: (n, w) => `${n}:${w}` };
+  const st = base();
+  st.works = [
+    { id: 'a', kind: 'mezuzah', stages: { given: ts('2026-01-01') } },
+    { id: 'b', kind: 'tefillin', stages: { sold: ts('2025-05-01') } },
+    { id: 'c', kind: 'mezuzah', stages: { started: ts('2027-07-01') } },       // не выдана
+    { id: 'd', kind: 'mezuzah', recheck: 'none', stages: { given: ts('2026-01-01') } },
+    { id: 'e', kind: 'megillah', stages: { given: ts('2026-01-01') } },
+  ];
+  assert.deepEqual(clientItems(st.works).map((w) => w.id), ['a', 'b']);
+  // 1 Элуля 5787 = 3.09.2027, 15 Элуля = 17.09.2027 (оба — пятница, рабочий день)
+  const now = new Date(2027, 7, 20, 8, 0).getTime();
+  const got = buildSchedule(st, tx, study, now).filter((x) => x.extra?.kind === 'elul');
+  assert.deepEqual(got.map((x) => `${x.body}@${new Date(x.schedule.at).toISOString().slice(5, 10)}`), ['2:start@09-03', '2:mid@09-17']);
+  assert.ok(got.every((x) => x.id >= IDS.ELUL && x.id < IDS.END));
+  st.works[0].lastCheck = ts('2027-09-05'); // уже проверена в этом Элуле — её не считаем
+  assert.deepEqual(buildSchedule(st, tx, study, now).filter((x) => x.extra?.kind === 'elul').map((x) => x.body), ['1:start', '1:mid']);
+  st.settings.elulOn = false;
+  assert.equal(buildSchedule(st, tx, study, now).filter((x) => x.extra?.kind === 'elul').length, 0);
+  console.log('OK: Элуль');
+}

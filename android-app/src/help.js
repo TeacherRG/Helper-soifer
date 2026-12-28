@@ -36,6 +36,7 @@ export const HELP = {
       ['Почему в праздник нет перерывов?', 'В Шабат, праздники и 9 Ава напоминаний нет. В Израиле второй день праздника — рабочий: проверьте Настройки → «Календарь и Шабат» → «Праздники».'],
       ['Упражнение болит или неудобно', 'Пропустите его и выключите в Настройки → «Программа здоровья». Упражнения — профилактика, не лечение; при постоянной боли обратитесь к врачу.'],
       ['Чек-лист мешает', 'Его можно пропустить кнопкой «Пропустить» или выключить: Настройки → «Чек-лист перед письмом». Пункты можно убирать и добавлять свои.'],
+      ['Как работают напоминания о проверке мезуз?', 'Когда мезуза отдана заказчику, через 3,5 года от выдачи (или последней проверки) приходит напоминание — за неделю и в сам день. Каждый Элуль, 1-го и 15-го, приложение напоминает предложить проверку всем заказчикам мезуз и тфилин (обычай Хабада), а в календаре работ появляется список «Элуль». На странице работы: «Проверено у заказчика» и «Написать заказчику» — готовый текст для WhatsApp. Срок меняется в паспорте: для тфилин, общественных мезуз или «не напоминать».'],
     ],
     about: {
       what: '«День софера» — помощник для соферов СТаМ: перерывы и упражнения для глаз, шеи, спины и рук; учёт работ с фото, сроками и QR-кодами; ежедневная учёба. Часть проекта «Помощник софера».',
@@ -85,6 +86,7 @@ export const HELP = {
       ['למה אין הפסקות בחג?', 'בשבת, בחגים ובתשעה באב אין תזכורות. בארץ ישראל יום טוב שני הוא יום עבודה: בדוק בהגדרות ← ״לוח ושבת״ ← ״חגים״.'],
       ['תרגיל כואב או לא נוח', 'דלג עליו וכבה אותו בהגדרות ← ״תכנית הבריאות״. התרגילים הם מניעה ולא טיפול; בכאב מתמשך פנה לרופא.'],
       ['הרשימה לפני הכתיבה מפריעה', 'אפשר לדלג בכפתור ״דלג״ או לכבות: הגדרות ← ״לפני הכתיבה״. אפשר להסיר סעיפים ולהוסיף משלך.'],
+      ['איך פועלות התזכורות לבדיקת מזוזות?', 'כשמזוזה נמסרה ללקוח, אחרי 3.5 שנים מהמסירה (או מהבדיקה האחרונה) מגיעה תזכורת — שבוע לפני וביום עצמו. בכל אלול, בא׳ ובט״ו, האפליקציה מזכירה להציע בדיקה לכל לקוחות המזוזות והתפילין (מנהג חב״ד), ובלוח העבודות מופיעה רשימת ״אלול״. בדף העבודה: ״נבדק אצל הלקוח״ ו״כתוב ללקוח״ — טקסט מוכן לוואטסאפ. את המועד משנים בדרכון: לתפילין, למזוזות ציבוריות או ״לא להזכיר״.'],
     ],
     about: {
       what: '״יום הסופר״ — עוזר לסופרי סת״ם: הפסקות ותרגילים לעיניים, לצוואר, לגב ולידיים; מעקב עבודות עם תמונות, מועדים וקודי QR; לימוד יומי. חלק מפרויקט ״עוזר הסופר״.',
@@ -134,6 +136,7 @@ export const HELP = {
       ['Why are there no breaks on Yom Tov?', 'There are no reminders on Shabbat, Yom Tov and Tisha B’Av. In Israel the second day is a work day: check Settings → “Calendar & Shabbat” → “Holidays”.'],
       ['An exercise hurts or is awkward', 'Skip it and turn it off in Settings → “Health program”. The exercises are prevention, not treatment; for ongoing pain see a doctor.'],
       ['The checklist gets in the way', 'Tap “Skip” or turn it off: Settings → “Before writing”. You can remove items and add your own.'],
+      ['How do mezuzah check reminders work?', 'Once a mezuzah is handed to a client, 3.5 years after handover (or the last check) you get a reminder — a week before and on the day. Every Elul, on the 1st and 15th, the app reminds you to offer a check to all mezuzah and tefillin clients (Chabad custom), and an “Elul” list appears in the works calendar. On the work page: “Checked at the client” and “Message the client” — ready text for WhatsApp. Change the interval in the passport: for tefillin, public mezuzot or “don’t remind”.'],
     ],
     about: {
       what: 'Sofer’s Day is a helper for STaM scribes: breaks and exercises for the eyes, neck, back and hands; tracking works with photos, due dates and QR codes; daily study. Part of the Helper-soifer project.',
