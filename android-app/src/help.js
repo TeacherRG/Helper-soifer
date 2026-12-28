@@ -17,6 +17,7 @@ export const HELP = {
         '«Сканировать QR» открывает работу по наклейке на футляре.',
         'У Сефер Торы перед письмом приложение спросит номер амуда, у тфилина — часть (шель яд или одна из четырёх паршиот шель рош). В паспорте работы видно, какие амудим уже написаны.',
         '«Проверка по фото» сверяет готовую мезузу с тикуном прямо в телефоне. Сначала — один раз — 4 мезузы своего письма и выбор ктава (подробно — в разделе «Проверка по фото» ниже).',
+        '«Сетка и линейка»: на фото клафа ложится сетка с шагом в ширину буквы, линейка меряет пробел в буквах и предупреждает о шиуре паршии (от 6 и от 9 букв). Ширину буквы можно определить автоматически и поправить вручную.',
       ]],
       ['📖 Учёба', [
         'Каждый рабочий день — небольшой отрывок «Кесет а-Софер»: 77 дней на весь курс, у каждого с первого дня. Отметьте «Прочитано», когда закончите; после 77 дней — «Курс пройден» и «Начать заново».',
@@ -90,6 +91,7 @@ export const HELP = {
         '״סריקת QR״ פותחת את העבודה לפי המדבקה על הנרתיק.',
         'בספר תורה האפליקציה שואלת לפני הכתיבה איזה עמוד, בתפילין — איזה חלק (של יד או אחת מארבע הפרשיות של ראש). בכרטיס העבודה רואים אילו עמודים כבר נכתבו.',
         '״בדיקה בתמונה״ משווה מזוזה גמורה לתיקון ישירות בטלפון. קודם — פעם אחת — 4 מזוזות בכתב ידכם ובחירת הכתב (בפירוט — בפרק ״בדיקה בתמונה״ למטה).',
+        '״רשת וסרגל״: על תמונת הקלף מונחת רשת שכל משבצת בה כרוחב אות, והסרגל מודד רווח באותיות ומתריע על שיעור פרשה (מ־6 ומ־9 אותיות). את רוחב האות אפשר לזהות אוטומטית ולתקן ידנית.',
       ]],
       ['📖 לימוד', [
         'בכל יום עבודה — קטע קצר מ״קסת הסופר״: 77 ימים לכל הקורס, לכל אחד מהיום הראשון. סמן ״נקרא״ בסיום; אחרי 77 ימים — ״הקורס הושלם״ ו״להתחיל מחדש״.',
@@ -163,6 +165,7 @@ export const HELP = {
         '“Scan QR” opens a work from the sticker on its case.',
         'For a Sefer Torah the app asks the amud number before writing, for tefillin — the part (shel yad or one of the four parshiot of shel rosh). The work passport shows which amudim are written.',
         '“Photo check” compares a finished mezuzah with the tikkun right on the phone. First, once — 4 mezuzot in your own hand and your ktav (see “Photo check” below).',
+        '“Grid & ruler”: a grid with cells one letter wide is laid over a photo of the klaf; the ruler measures a gap in letters and warns about a parashah-size gap (from 6 and from 9 letters). Letter width can be detected automatically and adjusted by hand.',
       ]],
       ['📖 Study', [
         'Each work day — a short portion of Keset HaSofer: 77 days for the whole course, everyone from day one. Tap “Read” when done; after 77 days — “Course completed” and “Start again”.',

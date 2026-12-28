@@ -15,12 +15,13 @@ import { HELP } from './help.js';
 import { Share } from '@capacitor/share';
 import * as photoCheck from './check.js';
 import * as ktavShare from './ktavshare.js';
+import * as revachim from './revachim.js';
 import { itemFromWork, keyFrom, markRequestsSeen, newRequests, photoDataUrl, portalDelete, loadPlaces, portalApply, portalKey, portalLoad, portalPlaces, portalSave, setPortalKey, SITE_URL, statusOf } from './portal.js';
 import { attention, clockMs, dropWorkSessions, durText, endSession, isRunning, isWriting, partsMs, pauseSession, resumeSession, sessionMs, settleSession, startSession, workMs, writtenMs } from './session.js';
 import { byLevel, findingText } from './checktext.js';
 import { checkHelp, dir, LANGS, lang, localItem, localTheme, safety, setLang, soferTip, stopText, t } from './i18n.js';
 
-const VERSION = '2.25.0';
+const VERSION = '2.26.0';
 // номер релиза на GitHub (общий с программой для компьютера) — подставляется при сборке из файла VERSION
 const RELEASE = typeof __RELEASE__ !== 'undefined' ? __RELEASE__ : '';
 const REPO = 'TeacherRG/Helper-soifer';
@@ -35,6 +36,7 @@ let workFilter = 'active';
 let workPage = null; // открытая страница работы (id)
 let workQuery = '';
 let checkOpen = false; // открыт экран «Проверка по фото»
+let gapOpen = false; // открыт экран «Сетка и линейка»
 const chk = { avail: null, setup: null, outbox: 0, busy: false, stage: '', res: null, error: '', cov: null, own: 0, what: '', amud: '', msg: '', learned: new Set(), addedAll: false };
 let workMode = localStorage.getItem('sofer_day_wmode') === 'cal' ? 'cal' : 'list';
 let calMonth = null; // 'YYYY-MM'
@@ -184,7 +186,8 @@ function render() {
     fillDayAsync();
   } else if (tab === 'works') {
     main.innerHTML = viewWorks();
-    if (checkOpen) fillCheck();
+    if (gapOpen) revachim.mount(main, { t, toast, rerender: () => gapOpen && tab === 'works' && render() });
+    else if (checkOpen) fillCheck();
     else if (workPage) fillWorkPage(workPage);
     hydrate(main);
   } else if (tab === 'study') {
@@ -1124,6 +1127,7 @@ function worksList() {
     (shown.length ? shown.map(workCard).join('') : `<p class="muted center">${esc(t(workQuery ? 'w.nothing' : 'w.empty'))}</p>`);
 }
 function viewWorks() {
+  if (gapOpen) return viewGaps();
   if (checkOpen) return viewCheck();
   if (workPage && S.works.some((w) => w.id === workPage)) return viewWorkPage(workPage);
   workPage = null;
@@ -1136,13 +1140,25 @@ function viewWorks() {
   }
   const filters = [['active', t('w.notSold')], ...STAGES.map((s) => [s.id, t(`stage.${s.id}`)]), ['all', t('w.all')]];
   const seg = `<div class="seg">${[['list', t('w.modeList')], ['cal', t('w.modeCal')]].map(([id, name]) => `<button class="${workMode === id ? 'on' : ''}" data-wmode="${id}">${esc(name)}</button>`).join('')}</div>`;
-  const tools = `<div class="row"><button data-act="scan">${esc(t('qr.scan'))}</button><button class="ghost" data-act="qr-sheet">${esc(t('qr.sheet'))}</button><button data-act="chk-open">${esc(t('fc.open'))}</button>${storeLink() ? `<a class="btn" href="${esc(storeLink())}" ${ext()}>${esc(t('pt.store'))}</a>` : portalKey() ? '' : `<a class="btn" href="${esc(portalLink())}" ${ext()}>🏪 ${esc(t('pt.title'))}</a>`}</div>`;
+  const tools = `<div class="row"><button data-act="scan">${esc(t('qr.scan'))}</button><button class="ghost" data-act="qr-sheet">${esc(t('qr.sheet'))}</button><button data-act="chk-open">${esc(t('fc.open'))}</button><button data-act="rv-open">${esc(t('rv.open'))}</button>${storeLink() ? `<a class="btn" href="${esc(storeLink())}" ${ext()}>${esc(t('pt.store'))}</a>` : portalKey() ? '' : `<a class="btn" href="${esc(portalLink())}" ${ext()}>🏪 ${esc(t('pt.title'))}</a>`}</div>`;
   if (workMode === 'cal') return seg + tools + viewCalendar();
   return seg + tools + `
     <input type="search" id="wsearch" class="search" placeholder="${esc(t('w.search'))}" value="${esc(workQuery)}" autocomplete="off">
     <div class="chips">${filters.map(([id, name]) => `<button class="chip ${!workQuery && workFilter === id ? 'on' : ''}" data-filter="${id}">${esc(name)} <b>${counts[id]}</b></button>`).join('')}</div>
     <div class="row"><button class="primary" data-act="start-mezuzah">${esc(t('w.startMezuzah'))}</button><button data-act="start-tefillin">${esc(t('w.startTefillin'))}</button><button data-act="new-work">${esc(t('w.other'))}</button></div>
     <div id="wlist">${worksList()}</div>`;
+}
+
+// --- сетка и линейка: шиур букв и пробелов по фото (src/revachim.js) --------------------------
+function viewGaps() {
+  return `<div class="row"><button class="ghost" data-act="rv-back">${esc(t('rv.back'))}</button></div>
+    <section class="card head"><h2>${esc(t('rv.title'))}</h2></section>${revachim.view(t, esc)}`;
+}
+function openGaps() {
+  gapOpen = true;
+  checkOpen = false;
+  workPage = null;
+  go('works');
 }
 
 // --- проверка по фото ------------------------------------------------------------------------
@@ -1264,6 +1280,7 @@ async function chkBusy(fn) {
 }
 async function openCheck() {
   checkOpen = true;
+  gapOpen = false;
   workPage = null;
   go('works');
   if (chk.avail === null) {
@@ -1592,6 +1609,7 @@ async function fillWorkPage(id) {
 }
 function openWork(id) {
   workPage = id;
+  gapOpen = false;
   tab = 'works';
   document.querySelectorAll('nav.tabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === 'works'));
   render();
@@ -1701,6 +1719,7 @@ async function quickStart(kindId) {
   commit();
   workPage = null;
   checkOpen = false;
+  gapOpen = false;
   return startWriting(w.id);
 }
 const quickTefillin = () => quickStart('tefillin');
@@ -2486,7 +2505,7 @@ document.addEventListener('click', async (e) => {
   if (d.onb) return onbAction(d.onb);
   if (d.sec) return openPage(`sec:${d.sec}`);
   if (d.tab) {
-    if (d.tab === 'works') (workPage = null), (checkOpen = false);
+    if (d.tab === 'works') (workPage = null), (checkOpen = false), (gapOpen = false);
     if (d.tab === 'settings') setPage = null;
     return go(d.tab);
   }
@@ -2705,6 +2724,10 @@ document.addEventListener('click', async (e) => {
     case 'chk-add': return checklistAdd();
     case 'scan': return openScanner();
     case 'chk-open': return openCheck();
+    case 'rv-open': return openGaps();
+    case 'rv-back':
+      gapOpen = false;
+      return render();
     case 'chk-help':
       checkOpen = false;
       return openPage('help');
@@ -2712,6 +2735,7 @@ document.addEventListener('click', async (e) => {
       closeScan();
       workPage = null;
       checkOpen = false;
+      gapOpen = false;
       setPage = null;
       return go('day');
     case 'chk-back':
@@ -2932,7 +2956,7 @@ async function start() {
     loadPortal();
     commit(true);
     // экран проверки не перерисовываем: приложение возвращается из камеры, и выбранный снимок потерялся бы
-    if (!(checkOpen && tab === 'works')) render();
+    if (!((checkOpen || gapOpen) && tab === 'works')) render();
   });
   window.addEventListener('hashchange', () => openFromHash());
   if (openFromHash()) return;
