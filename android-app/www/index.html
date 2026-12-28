@@ -259,6 +259,30 @@ label.check { display: flex; align-items: center; gap: 6px; align-self: flex-end
 .hist small { color: var(--muted); display: inline-block; min-width: 64px; }
 p.small, .muted.small { font-size: 13px; }
 .dl-strip.warn { border-color: #B4530A; background: #FBF0E2; }
+
+.cal h4, .card h4 { margin: 12px 0 2px; font-size: 15px; }
+em.due { font-style: normal; font-size: 12px; border-radius: 999px; padding: 2px 8px; background: var(--line); white-space: nowrap; align-self: center; color: inherit; }
+em.due.late { background: #F6D5D0; color: #9B2C1F; } em.due.near { background: #F7E3C8; color: #8A4B08; }
+.cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; margin-top: 8px; }
+.cal-wd { text-align: center; font-size: 12px; color: var(--muted); }
+.cal-d { min-height: 46px; padding: 3px 0; border-radius: 8px; border: 1px solid transparent; background: transparent; display: flex; flex-direction: column; align-items: center; gap: 2px; font: inherit; color: inherit; }
+.cal-d b { font-weight: 500; font-size: 14px; }
+.cal-d.out { opacity: .35; }
+.cal-d.rest { background: #EFE7D8; }
+.cal-d.today b { background: var(--accent); color: #fff; border-radius: 999px; min-width: 24px; }
+.cal-d.sel { border-color: var(--accent); }
+.cal-d.has-due { box-shadow: inset 0 -3px 0 #B4530A; }
+.cal-d.late { box-shadow: inset 0 -3px 0 #C0392B; }
+.dots { display: flex; gap: 2px; min-height: 6px; }
+.dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--c); }
+.due-l::before { background: #B4530A !important; }
+.qr-big { background: #fff; padding: 10px; border-radius: 10px; max-width: 260px; margin: 0 auto; }
+.qr-big svg { width: 100%; height: auto; display: block; }
+#scan { position: fixed; inset: 0; z-index: 20; background: #000; display: flex; flex-direction: column; }
+#scan video { flex: 1; width: 100%; object-fit: cover; min-height: 0; }
+.scan-frame { position: absolute; left: 50%; top: 40%; width: 62vw; height: 62vw; max-width: 320px; max-height: 320px; transform: translate(-50%, -50%); border: 3px solid rgba(255,255,255,.85); border-radius: 18px; box-shadow: 0 0 0 100vmax rgba(0,0,0,.35); pointer-events: none; }
+.scan-bar { background: #1E3A34; color: #F1F5EF; padding: 12px 14px calc(12px + env(safe-area-inset-bottom)); }
+.scan-bar p { margin: 0 0 8px; }
 </style>
 </head>
 <body>

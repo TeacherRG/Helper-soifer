@@ -15,6 +15,7 @@ export const DEFAULTS = {
   microOn: false,      // микропаузы для глаз 20–20–20
   microEvery: 20,
   lang: '',            // '' — язык телефона; 'ru' | 'he' | 'en'
+  dueOn: true,         // напоминать о сроках заказов
 };
 
 function blank() {

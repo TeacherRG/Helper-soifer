@@ -3,7 +3,8 @@
 import { addDays, at, civilDate, clock, hm, jewishDate, restReason, setDateLang, shortDate, todayISO, toMin, weekdayShort } from './dates.js';
 import { MICRO, sessionFor, THEMES, themeAhead, themeById } from './exercises.js';
 import { DEFAULTS, exportText, importText, KINDS, load, logEvent, newWork, nextStage, save, STAGES, stageOf } from './store.js';
-import { applyArchivePhotos, archiveName, buildArchive, readArchive, shareArchive } from './archive.js';
+import { applyArchivePhotos, archiveName, buildArchive, readArchive, shareArchive, shareFile } from './archive.js';
+import { decodeFile, labelPng, qrSvgFor, qrText, sheetPngs, startCamera, workIdFrom } from './qr.js';
 import { addPhoto, deletePhoto, deleteWorkPhotos, getPhoto, hydrate, listPhotos, PHOTO_CATS, photoCount, photoSummary, photoUrl, updatePhoto } from './photos.js';
 import { breakTimes, exactAlarms, listen, microTimes, native, nextBreak, permission, reschedule, setupChannels } from './notify.js';
 import { clean, dateOfDay, dayOn, daySlides, isStudyDay, loadPlan, loadSlides, loadUnit, prefetch, slice, slideSrc } from './study.js';
@@ -11,7 +12,7 @@ import { letterDayOn, letterIndex, loadLetters } from './letters.js';
 import qrcode from 'qrcode-generator';
 import { dir, LANGS, lang, localItem, localTheme, safety, setLang, soferTip, stopText, t } from './i18n.js';
 
-const VERSION = '2.3.0';
+const VERSION = '2.4.0';
 let S = load();
 const $ = (sel, el = document) => el.querySelector(sel);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -20,6 +21,9 @@ let studyDay = null;
 let workFilter = 'active';
 let workPage = null; // открытая страница работы (id)
 let workQuery = '';
+let workMode = localStorage.getItem('sofer_day_wmode') === 'cal' ? 'cal' : 'list';
+let calMonth = null; // 'YYYY-MM'
+let calDay = null; // выбранный день календаря
 let photoSum = {}; // { workId: { n, first, last } }
 const refreshPhotos = async () => (photoSum = await photoSummary());
 let statPeriod = 'week';
@@ -55,6 +59,8 @@ const notifText = () => ({
   },
   studyTitle: t('n.study.title'), studyBody: t('n.study.body'),
   microTitle: t('n.micro.title'), microBody: t('n.micro.body'),
+  dueTitle: t('n.due.title'),
+  dueBody: (w, which) => t(`n.due.${which}`, { what: workLabel(w) }),
 });
 let timer = null;
 function commit(resched = false) {
@@ -464,7 +470,10 @@ function viewWorks() {
     if (st !== 'sold') counts.active++;
   }
   const filters = [['active', t('w.notSold')], ...STAGES.map((s) => [s.id, t(`stage.${s.id}`)]), ['all', t('w.all')]];
-  return `
+  const seg = `<div class="seg">${[['list', t('w.modeList')], ['cal', t('w.modeCal')]].map(([id, name]) => `<button class="${workMode === id ? 'on' : ''}" data-wmode="${id}">${esc(name)}</button>`).join('')}</div>`;
+  const tools = `<div class="row"><button data-act="scan">${esc(t('qr.scan'))}</button><button class="ghost" data-act="qr-sheet">${esc(t('qr.sheet'))}</button></div>`;
+  if (workMode === 'cal') return seg + tools + viewCalendar();
+  return seg + tools + `
     <input type="search" id="wsearch" class="search" placeholder="${esc(t('w.search'))}" value="${esc(workQuery)}" autocomplete="off">
     <div class="chips">${filters.map(([id, name]) => `<button class="chip ${!workQuery && workFilter === id ? 'on' : ''}" data-filter="${id}">${esc(name)} <b>${counts[id]}</b></button>`).join('')}</div>
     <div class="row"><button class="primary" data-act="start-mezuzah">${esc(t('w.startMezuzah'))}</button><button data-act="start-tefillin">${esc(t('w.startTefillin'))}</button><button data-act="new-work">${esc(t('w.other'))}</button></div>
@@ -486,6 +495,149 @@ function workCard(w) {
         <button class="ghost" data-open="${w.id}">${esc(t('w.open'))}</button>
       </div>
     </section>`;
+}
+// --- календарь заказов ----------------------------------------------------------------------
+const dayDiff = (a, b) => Math.round((at(a, 12) - at(b, 12)) / 864e5);
+const isoOf = (ts) => todayISO(new Date(ts));
+const monthTitle = (ym) => new Intl.DateTimeFormat(LANGS[lang()]?.locale, { month: 'long', year: 'numeric' }).format(at(`${ym}-01`, 12));
+const heMonth = (iso) => jewishDate(iso).replace(/^\S+\s+/, '');
+function dueText(w) {
+  const d = dayDiff(w.due, today());
+  return d < 0 ? t('cal.late', { n: -d }) : d === 0 ? t('cal.today') : d === 1 ? t('cal.tomorrow') : t('cal.inDays', { n: d });
+}
+function eventsOn(iso) {
+  const out = [];
+  for (const w of S.works) {
+    for (const st of STAGES) if (w.stages[st.id] && isoOf(w.stages[st.id]) === iso) out.push({ w, st });
+    if (w.due === iso) out.push({ w, due: true });
+  }
+  return out;
+}
+function agendaRow(w, right, cls = '') {
+  const st = stageOf(w) ?? STAGES[0];
+  return `<li data-open="${w.id}">${thumb(w)}<span class="wl-t"><b>${esc(workLabel(w))}</b><small>${esc([w.client, t(`stage.${st.id}`)].filter(Boolean).join(' · '))}</small></span><em class="due ${cls}">${esc(right)}</em></li>`;
+}
+function viewCalendar() {
+  const iso = today();
+  const ym = calMonth ?? iso.slice(0, 7);
+  const open = S.works.filter((w) => !w.stages.given && !w.stages.sold);
+  const dues = open.filter((w) => w.due).sort((a, b) => (a.due < b.due ? -1 : 1));
+  const late = dues.filter((w) => w.due < iso);
+  const soon = dues.filter((w) => w.due >= iso && w.due <= addDays(iso, 30));
+  const toCheck = S.works.filter((w) => !w.stages.checked && !w.stages.given && !w.stages.sold);
+  const toGive = S.works.filter((w) => w.stages.checked && !w.stages.given && !w.stages.sold);
+  const block = (title, arr, row) => (arr.length ? `<h4>${esc(title)} <span class="muted">${arr.length}</span></h4><ul class="wlist">${arr.slice(0, 8).map(row).join('')}</ul>` : '');
+  // сетка месяца, неделя с воскресенья
+  const first = `${ym}-01`;
+  const start = addDays(first, -new Date(at(first, 12)).getDay());
+  const [yy, mm] = ym.split('-').map(Number);
+  const last = addDays(mm === 12 ? `${yy + 1}-01-01` : `${yy}-${String(mm + 1).padStart(2, '0')}-01`, -1);
+  const cells = [];
+  for (let d = start; d <= last || cells.length % 7; d = addDays(d, 1)) cells.push(d);
+  const sel = calDay && calDay.startsWith(ym) ? calDay : ym === iso.slice(0, 7) ? iso : null;
+  const selEv = sel ? eventsOn(sel) : [];
+  const [pg, ng] = dir() === 'rtl' ? ['›', '‹'] : ['‹', '›'];
+  return `
+    <section class="card">
+      <h3>🗓 ${esc(t('cal.agenda'))}</h3>
+      ${block(t('cal.lateT'), late, (w) => agendaRow(w, dueText(w), 'late'))}
+      ${block(t('cal.soonT'), soon, (w) => agendaRow(w, dueText(w), w.due <= addDays(iso, 2) ? 'near' : ''))}
+      ${block(t('cal.toCheck'), toCheck, (w) => agendaRow(w, t('cal.since', { n: dayDiff(iso, isoOf(w.stages.started)) })))}
+      ${block(t('cal.toGive'), toGive, (w) => agendaRow(w, t('cal.since', { n: dayDiff(iso, isoOf(w.stages.checked)) })))}
+      ${late.length + soon.length + toCheck.length + toGive.length ? '' : `<p class="muted">${esc(t('cal.empty'))}</p>`}
+      <p class="muted small">${esc(t('cal.dueHint'))}</p>
+    </section>
+    <section class="card cal">
+      <nav class="dnav"><button data-cal="${addDays(first, -1).slice(0, 7)}">${pg}</button><div><b>${esc(monthTitle(ym))}</b><small>${esc(heMonth(first))} — ${esc(heMonth(last))}</small></div><button data-cal="${addDays(last, 1).slice(0, 7)}">${ng}</button></nav>
+      <div class="cal-grid">
+        ${cells.slice(0, 7).map((d) => `<span class="cal-wd">${esc(weekdayShort(d))}</span>`).join('')}
+        ${cells.map((d) => {
+          const ev = eventsOn(d);
+          const due = ev.filter((e) => e.due);
+          const lateDue = due.some((e) => !e.w.stages.given && !e.w.stages.sold && d < iso);
+          const cls = [d.slice(0, 7) !== ym && 'out', d === iso && 'today', d === sel && 'sel', restReason(d) && 'rest', due.length && 'has-due', lateDue && 'late'].filter(Boolean).join(' ');
+          return `<button class="cal-d ${cls}" data-calday="${d}"><b>${Number(d.slice(8))}</b><span class="dots">${ev.filter((e) => e.st).slice(0, 4).map((e) => `<i style="--c:${e.st.color}"></i>`).join('')}</span></button>`;
+        }).join('')}
+      </div>
+      <div class="legend">${STAGES.map((st) => `<span style="--c:${st.color}">${esc(t(`stage.${st.id}`))}</span>`).join('')}<span class="due-l">${esc(t('w.due'))}</span></div>
+    </section>
+    ${sel ? `<section class="card"><h3>${esc(civilDate(sel))}</h3><p class="muted">${esc(jewishDate(sel))}</p>
+      ${selEv.length ? `<ul class="wlist">${selEv.map((e) => `<li data-open="${e.w.id}">${thumb(e.w)}<span class="wl-t"><b>${esc(workLabel(e.w))}</b><small>${esc(e.due ? `${t('w.due')}${e.w.client ? ` · ${e.w.client}` : ''}` : t(`stage.${e.st.id}`) + (e.w.info?.[e.st.id] ? ` — ${e.w.info[e.st.id]}` : ''))}</small></span>${e.due ? `<em class="due">${esc(t('w.due'))}</em>` : `<em style="--c:${e.st.color}">${esc(t(`stage.${e.st.id}`))}</em>`}</li>`).join('')}</ul>` : `<p class="muted">${esc(t('cal.nothing'))}</p>`}
+    </section>` : ''}`;
+}
+
+// --- QR-коды ---------------------------------------------------------------------------------
+const qrItem = (w) => ({ text: qrText(w), title: workLabel(w), sub: [w.client, w.stages.started && shortDate(w.stages.started)].filter(Boolean).join(' · ') });
+async function showQr(id) {
+  const w = S.works.find((x) => x.id === id);
+  if (!w) return;
+  const r = await dialog(
+    `<h3>${esc(t('qr.title'))}</h3>
+     <div class="qr-big">${qrSvgFor(qrText(w))}</div>
+     <p class="center"><b>${esc(workLabel(w))}</b></p>
+     <p class="muted small">${esc(t('qr.note'))}</p>
+     <div class="row end"><button value="cancel" class="ghost">${esc(t('done'))}</button><button value="ok" class="primary">${esc(t('qr.save'))}</button></div>`,
+  );
+  if (r.v !== 'ok') return;
+  try {
+    await shareFile(await labelPng(qrItem(w), dir()), `qr-${w.kind}-${w.num}.png`, workLabel(w), 'image/png');
+  } catch {
+    toast(t('qr.err'));
+  }
+}
+async function qrSheet() {
+  const list = S.works.filter((w) => !w.stages.sold);
+  if (!list.length) return toast(t('w.empty'));
+  const r = await dialog(`<h3>${esc(t('qr.sheet'))}</h3><p>${esc(t('qr.sheetQ', { n: list.length, p: Math.ceil(list.length / 12) }))}</p><div class="row end"><button value="cancel" class="ghost">${esc(t('no'))}</button><button value="ok" class="primary">${esc(t('qr.save'))}</button></div>`);
+  if (r.v !== 'ok') return;
+  try {
+    const pages = await sheetPngs(list.map(qrItem), dir(), `${t('app.title')} · ${civilDate(today())}`);
+    for (let i = 0; i < pages.length; i++) await shareFile(pages[i], `qr-sheet-${today()}${pages.length > 1 ? `-${i + 1}` : ''}.png`, t('qr.sheet'), 'image/png');
+  } catch {
+    toast(t('qr.err'));
+  }
+}
+let stopScan = null;
+function closeScan() {
+  stopScan?.();
+  stopScan = null;
+  $('#scan')?.remove();
+}
+let lastBad = '';
+function foundCode(text) {
+  const id = workIdFrom(text);
+  if (!id) {
+    if (text !== lastBad) toast(t('qr.notOurs'));
+    lastBad = text;
+    return;
+  }
+  closeScan();
+  if (S.works.some((w) => w.id === id)) return openWork(id);
+  toast(t('qr.notHere'));
+}
+async function openScanner() {
+  closeScan();
+  document.body.insertAdjacentHTML('beforeend', `<div id="scan"><video muted playsinline></video><div class="scan-frame"></div>
+    <div class="scan-bar"><p id="scan-msg">${esc(t('qr.aim'))}</p>
+    <div class="row"><label class="btn">${esc(t('qr.photo'))}<input type="file" accept="image/*" capture="environment" data-qrphoto hidden></label><button class="ghost light" data-act="scan-close">✕</button></div></div></div>`);
+  try {
+    let done = false;
+    stopScan = await startCamera($('#scan video'), (code) => {
+      if (done) return;
+      if (workIdFrom(code)) done = true;
+      foundCode(code);
+    });
+  } catch {
+    if ($('#scan-msg')) $('#scan-msg').textContent = t('qr.noCamera');
+  }
+}
+async function scanPhoto(file) {
+  try {
+    const code = await decodeFile(file);
+    if (code) return foundCode(code);
+  } catch {}
+  if ($('#scan-msg')) $('#scan-msg').textContent = t('qr.notFound');
+  else toast(t('qr.notFound'));
 }
 const defaultCat = (w) => (w.stages.sold || w.stages.given ? 'done' : w.stages.checked ? 'check' : photoSum[w.id] ? 'process' : 'start');
 function viewWorkPage(id) {
@@ -528,7 +680,7 @@ function viewWorkPage(id) {
         ${w.due ? `<tr><td>${esc(t('w.due'))}</td><td>${esc(civilDate(w.due))}${overdue(w) ? ` · <b class="warn-t">${esc(t('w.overdue'))}</b>` : ''}</td></tr>` : ''}
         ${row('w.note', w.note)}
       </table>
-      <div class="row">${w.price ? `<button data-act="toggle-paid">${esc(t(w.paid ? 'w.markUnpaid' : 'w.markPaid'))}</button>` : ''}<button class="ghost" data-edit="${w.id}">${esc(t('w.edit'))}</button></div>
+      <div class="row"><button data-qr="${w.id}">${esc(t('qr.btn'))}</button>${w.price ? `<button data-act="toggle-paid">${esc(t(w.paid ? 'w.markUnpaid' : 'w.markPaid'))}</button>` : ''}<button class="ghost" data-edit="${w.id}">${esc(t('w.edit'))}</button></div>
     </section>
     <section class="card">
       <h3>${esc(t('w.history'))}</h3>
@@ -617,6 +769,7 @@ async function workForm(kindId) {
      <input name="size" placeholder="${esc(t('w.sizePh'))}">
      <label>${esc(t('w.title'))}</label><input name="title" placeholder="${esc(t('optional'))}">
      <label>${esc(t('w.client'))}</label><input name="client" placeholder="${esc(t('optional'))}">
+     <label>${esc(t('w.due'))}</label><input type="date" name="due">
      <label>${esc(t('w.note'))}</label><textarea name="note" rows="2" placeholder="${esc(t('w.notePh'))}"></textarea>
      <input type="hidden" name="kind" value="${kind.id}">
      ${btns(t('stage.started'))}`,
@@ -643,7 +796,8 @@ async function workForm(kindId) {
   if (r.v !== 'ok') return;
   const f = r.form;
   const w = newWork(S, { kind: f.kind.value, size: f.size.value.trim(), title: f.title.value.trim(), client: f.client.value.trim(), note: f.note.value.trim() });
-  commit();
+  w.due = f.due.value;
+  commit(!!w.due);
   toast(`${t('stage.started')}: ${workLabel(w)}`);
   render();
 }
@@ -681,7 +835,7 @@ async function advance(id) {
   if (st.id === 'checked' && info && !w.magiah) w.magiah = info;
   logEvent(w, st.id, info ? { info } : {});
   w.updated = Date.now();
-  commit();
+  commit(!!w.due);
   toast(`${t(`stage.${st.id}`)}: ${workLabel(w)}`);
   render();
 }
@@ -745,7 +899,7 @@ async function editWork(id) {
     }
   }
   if (!w.stages.started) w.stages.started = Date.now();
-  commit();
+  commit(true); // срок мог измениться — переставить напоминания
   render();
 }
 
@@ -990,6 +1144,11 @@ function viewSettings() {
       <label>${esc(t('set.time'))}<input type="time" name="studyTime" value="${s.studyTime}"></label>
     </section>
     <section class="card">
+      <h3>🗓 ${esc(t('set.due'))}</h3>
+      <label class="sw"><input type="checkbox" name="dueOn" ${s.dueOn !== false ? 'checked' : ''}> ${esc(t('set.dueOn'))}</label>
+      <p class="muted small">${esc(t('set.dueNote'))}</p>
+    </section>
+    <section class="card">
       <h3>${work.icon} ${esc(t('set.workplace'))}</h3>
       <p class="muted">${esc(work.why)}</p>
       ${THEMES[0].items.map((it) => {
@@ -1042,7 +1201,7 @@ function onSettingChange(e) {
 
 // --- события ---------------------------------------------------------------------------------
 document.addEventListener('click', async (e) => {
-  const b = e.target.closest('button, [data-letter], [data-go], [data-edit], [data-open], [data-photo-open]');
+  const b = e.target.closest('button, [data-letter], [data-go], [data-edit], [data-open], [data-photo-open], [data-calday]');
   if (!b) return;
   const d = b.dataset;
   if (d.tab) {
@@ -1050,6 +1209,22 @@ document.addEventListener('click', async (e) => {
     return go(d.tab);
   }
   if (d.open) return openWork(d.open);
+  if (d.qr) return showQr(d.qr);
+  if (d.wmode) {
+    workMode = d.wmode;
+    localStorage.setItem('sofer_day_wmode', workMode);
+    return render();
+  }
+  if (d.cal) {
+    calMonth = d.cal;
+    calDay = null;
+    return render();
+  }
+  if (d.calday) {
+    calDay = d.calday;
+    if (d.calday.slice(0, 7) !== (calMonth ?? today().slice(0, 7))) calMonth = d.calday.slice(0, 7);
+    return render();
+  }
   if (d.photoOpen) return viewPhoto(d.photoOpen);
   if (d.filter) {
     workFilter = d.filter;
@@ -1183,6 +1358,9 @@ document.addEventListener('click', async (e) => {
     case 'retry': return render();
     case 'micro': return openMicro();
     case 'archive': return saveArchive();
+    case 'scan': return openScanner();
+    case 'scan-close': return closeScan();
+    case 'qr-sheet': return qrSheet();
     case 'start-tefillin': return quickTefillin();
     case 'wp-back':
       workPage = null;
@@ -1233,6 +1411,11 @@ document.addEventListener('click', async (e) => {
   }
 });
 document.addEventListener('change', (e) => {
+  if (e.target.matches('input[data-qrphoto]')) {
+    const f = e.target.files[0];
+    e.target.value = '';
+    return f && scanPhoto(f);
+  }
   if (e.target.matches('input[data-archive]')) {
     const f = e.target.files[0];
     e.target.value = '';
@@ -1271,6 +1454,18 @@ setInterval(() => {
   if (tab === 'day' && !$('#dlg').open && !br) render();
 }, 30000);
 
+/** адрес из QR-кода (#w=<id>): открыть работу, если она есть на этом устройстве */
+function openFromHash() {
+  const qid = workIdFrom(location.hash);
+  if (!qid) return false;
+  history.replaceState(null, '', location.pathname + location.search);
+  if (S.works.some((w) => w.id === qid)) openWork(qid);
+  else {
+    go('day');
+    dialog(`<h3>${esc(t('qr.title'))}</h3><p>${esc(t('qr.openInApp'))}</p><div class="row end"><button value="ok" class="primary">${esc(t('done'))}</button></div>`);
+  }
+  return true;
+}
 async function start() {
   if (!native && 'serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
   if (!S.firstDay) {
@@ -1281,7 +1476,7 @@ async function start() {
   await refreshPhotos();
   applyLang();
   listen(
-    (what) => (what === 'study' ? ((studyDay = null), go('study')) : what === 'micro' ? openMicro() : openBreak()),
+    (what, extra) => (what === 'study' ? ((studyDay = null), go('study')) : what === 'micro' ? openMicro() : what === 'due' ? (extra?.work ? openWork(extra.work) : ((workMode = 'cal'), go('works'))) : openBreak()),
     () => ({ title: t('n.break.title'), body: t('n.snoozed') }),
   );
   if (S.settings.breaksOn || S.settings.studyOn) {
@@ -1295,6 +1490,8 @@ async function start() {
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') (commit(true), render());
   });
+  window.addEventListener('hashchange', () => openFromHash());
+  if (openFromHash()) return;
   const h = location.hash.slice(1);
   go(TABS.some(([id]) => id === h) ? h : 'day');
 }

@@ -10,6 +10,7 @@ import { allPhotos, replaceAllPhotos } from './photos.js';
 import { exportText, importText } from './store.js';
 
 const FORMAT = 'sofer-day-archive';
+export const shareFile = (bytes, name, title, type) => shareArchive(bytes, name, title, type);
 
 export async function buildArchive(state) {
   const photos = await allPhotos().catch(() => []);
@@ -31,8 +32,8 @@ function b64(bytes) {
   return btoa(s);
 }
 
-/** отдать архив: true — передан (сохранён/отправлен), false — пользователь отменил */
-export async function shareArchive(bytes, name, title) {
+/** отдать файл: true — передан (сохранён/отправлен), false — пользователь отменил */
+export async function shareArchive(bytes, name, title, type = 'application/zip') {
   if (native) {
     const path = name;
     const CH = 3 * 1024 * 1024; // кратно 3 — куски base64 склеиваются без разрывов
@@ -50,7 +51,7 @@ export async function shareArchive(bytes, name, title) {
       throw e;
     }
   }
-  const file = new File([bytes], name, { type: 'application/zip' });
+  const file = new File([bytes], name, { type });
   if (navigator.canShare?.({ files: [file] })) {
     try {
       await navigator.share({ files: [file], title });
