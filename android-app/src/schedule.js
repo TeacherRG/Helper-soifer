@@ -18,6 +18,7 @@ export function workWindow(state, iso) {
   const s = state.settings;
   const day = state.days?.[iso] ?? {};
   if (day.off) return null;
+  if (s.breaksBy === 'session' && !day.startedAt) return null; // расписание включает начало письма
   const from = day.startedAt ?? at(iso, toMin(s.start)).getTime();
   let to = dayEnd(state, iso);
   if (day.endedAt) to = Math.min(to, day.endedAt);
