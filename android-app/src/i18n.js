@@ -4,6 +4,7 @@
 import exHe from './i18n/exercises.he.js';
 import exEn from './i18n/exercises.en.js';
 import { MICRO, SAFETY, SOFER_TIP, STOP } from './exercises.js';
+import { CHECK, HELP as CHECK_HELP } from './i18n/check.js';
 
 export const LANGS = {
   ru: { name: 'Русский', locale: 'ru', dir: 'ltr' },
@@ -70,7 +71,7 @@ const D = {
     'study.dayOf': 'День {n} из {m}', 'study.readToday': 'Прочитано дней: {n} · сегодняшний отрывок прочитан', 'study.tap': 'Прочитано дней: {n} · нажмите, чтобы открыть',
     'study.prev': 'Предыдущий день', 'study.next': 'Следующий день', 'study.toToday': 'к сегодняшнему',
     'study.kicker': '«Кесет а-Софер»', 'study.kickerSah': 'Форма букв · Шулхан арух а-Рав',
-    'study.slidesRu': '', 'study.mark': 'Я прочитал(а)', 'study.unmark': '✅ Прочитано — снять отметку', 'study.readToast': 'Прочитано. Ихье шкойах!',
+    'study.mark': 'Я прочитал(а)', 'study.unmark': '✅ Прочитано — снять отметку', 'study.readToast': 'Прочитано. Ихье шкойах!',
     'study.tabKeset': '«Кесет а-Софер»', 'study.tabLetter': 'Буква дня',
     'let.none': 'Данные «буквы дня» не загрузились.', 'let.today': 'сегодня', 'let.toToday': 'к сегодняшней букве',
     'let.nav': 'Найти свой случай с буквой {letter} →', 'let.navHint': 'Навигатор по форуму: буква, вид дефекта, часть буквы, «похожа на»',
@@ -253,7 +254,7 @@ const D = {
     'study.dayOf': 'יום {n} מתוך {m}', 'study.readToday': 'ימים שנלמדו: {n} · הקטע של היום נלמד', 'study.tap': 'ימים שנלמדו: {n} · לחץ לפתיחה',
     'study.prev': 'היום הקודם', 'study.next': 'היום הבא', 'study.toToday': 'ללימוד של היום',
     'study.kicker': '״קסת הסופר״', 'study.kickerSah': 'צורת האותיות · שולחן ערוך הרב',
-    'study.slidesRu': 'הסברי השקופיות — ברוסית (מפרויקט ״נפלאות״).', 'study.mark': 'למדתי', 'study.unmark': '✅ נלמד — לבטל סימון', 'study.readToast': 'נלמד. יישר כוח!',
+    'study.mark': 'למדתי', 'study.unmark': '✅ נלמד — לבטל סימון', 'study.readToast': 'נלמד. יישר כוח!',
     'study.tabKeset': '״קסת הסופר״', 'study.tabLetter': 'אות היום',
     'let.none': 'נתוני ״אות היום״ לא נטענו.', 'let.today': 'היום', 'let.toToday': 'לאות של היום',
     'let.nav': 'חיפוש המקרה שלך באות {letter} ←', 'let.navHint': 'מורה דרך לפורום: אות, סוג הבעיה, חלק האות, ״דומה ל״',
@@ -436,7 +437,7 @@ const D = {
     'study.dayOf': 'Day {n} of {m}', 'study.readToday': 'Days studied: {n} · today’s portion done', 'study.tap': 'Days studied: {n} · tap to open',
     'study.prev': 'Previous day', 'study.next': 'Next day', 'study.toToday': 'to today',
     'study.kicker': '“Keset HaSofer”', 'study.kickerSah': 'Letter forms · Shulchan Aruch HaRav',
-    'study.slidesRu': 'Slide explanations are in Russian (from the Niflaot project).', 'study.mark': 'I studied it', 'study.unmark': '✅ Studied — unmark', 'study.readToast': 'Done. Yasher koach!',
+    'study.mark': 'I studied it', 'study.unmark': '✅ Studied — unmark', 'study.readToast': 'Done. Yasher koach!',
     'study.tabKeset': '“Keset HaSofer”', 'study.tabLetter': 'Letter of the day',
     'let.none': 'Letter-of-the-day data didn’t load.', 'let.today': 'today', 'let.toToday': 'to today’s letter',
     'let.nav': 'Find your own case with {letter} →', 'let.navHint': 'Forum navigator: letter, kind of defect, part of the letter, “looks like”',
@@ -574,6 +575,9 @@ const D = {
     'set.about': 'Sofer’s Day {v} · part of Helper-soifer. Study from the Niflaot project. The exercises are prevention for short breaks, not medical treatment.',
   },
 };
+
+for (const l of Object.keys(CHECK)) Object.assign(D[l], CHECK[l]);
+export const checkHelp = () => CHECK_HELP[cur] ?? CHECK_HELP.ru;
 
 /** строка интерфейса; {имя} — подстановка */
 export function t(key, vars) {

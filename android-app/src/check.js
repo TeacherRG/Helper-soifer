@@ -1,0 +1,138 @@
+// Проверка по фото в самом телефоне: снимок разбирает тот же код, что и программа на компьютере
+// (Python в WebAssembly, см. check-worker.js и py/phone.py). В интернет ничего не уходит.
+// Буквы, которые софер подтвердил («дообучение»), хранятся в телефоне (IndexedDB) и подмешиваются
+// к встроенной базе почерка при каждом запуске проверки.
+const DB = 'sofer_day_ktav';
+const STORE = 'samples';
+const MAX_SIDE = 2600;
+
+let dbp = null;
+function db() {
+  return (dbp ??= new Promise((res, rej) => {
+    const r = indexedDB.open(DB, 1);
+    r.onupgradeneeded = () => r.result.createObjectStore(STORE, { keyPath: 'id', autoIncrement: true }).createIndex('tag', 'tag');
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+  }));
+}
+async function tx(mode, fn) {
+  const d = await db();
+  return new Promise((res, rej) => {
+    const t = d.transaction(STORE, mode);
+    const out = fn(t.objectStore(STORE));
+    t.oncomplete = () => res(out?.result ?? out);
+    t.onerror = () => rej(t.error);
+    t.onabort = () => rej(t.error);
+  });
+}
+export const learnedSamples = () => tx('readonly', (s) => s.getAll());
+export const learnedCount = () => tx('readonly', (s) => s.count());
+
+let worker = null;
+let ready = null;
+let seq = 0;
+const waiting = new Map();
+let onStage = () => {};
+
+function call(op, args = {}, transfer = []) {
+  return new Promise((res, rej) => {
+    const id = ++seq;
+    waiting.set(id, { res, rej });
+    worker.postMessage({ id, op, ...args }, transfer);
+  });
+}
+function boot() {
+  worker = new Worker('check/worker.js', { type: 'module' });
+  worker.onmessage = ({ data }) => {
+    if (data.stage) return onStage(data.stage);
+    const w = waiting.get(data.id);
+    waiting.delete(data.id);
+    if (w) data.ok ? w.res(data.result) : w.rej(new Error(data.error));
+  };
+  worker.onerror = (e) => {
+    for (const w of waiting.values()) w.rej(new Error(e.message || 'worker'));
+    waiting.clear();
+    worker = ready = null;
+  };
+}
+const reinit = async () => call('init', { learned: (await learnedSamples()).map((s) => ({ letter: s.letter, png: s.png })) });
+
+/** есть ли в этой сборке проверка по фото (check/ собирается отдельно, см. tools/build_check.mjs) */
+export async function available() {
+  try {
+    return (await fetch('check/manifest.json')).ok;
+  } catch {
+    return false;
+  }
+}
+/** запускает Python и базу почерка; -> { coverage, target, total } */
+export function start(stage) {
+  if (stage) onStage = stage;
+  if (!ready) {
+    boot();
+    ready = reinit().catch((e) => {
+      worker?.terminate();
+      worker = ready = null;
+      throw e;
+    });
+  }
+  return ready;
+}
+
+export const coverageNow = () => call('coverage');
+
+async function jpegBytes(file) {
+  let bmp;
+  try {
+    bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
+  } catch {
+    bmp = await createImageBitmap(file);
+  }
+  const k = Math.min(1, MAX_SIDE / Math.max(bmp.width, bmp.height));
+  const c = document.createElement('canvas');
+  c.width = Math.round(bmp.width * k);
+  c.height = Math.round(bmp.height * k);
+  c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+  const blob = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.95));
+  return new Uint8Array(await blob.arrayBuffer());
+}
+
+/** file — снимок (File/Blob); what: '' | 'mezuzah' | номер амуда. -> результат + tag (метка этой проверки) */
+export async function checkPhoto(file, what, stage) {
+  await start(stage);
+  onStage('photo');
+  const data = await jpegBytes(file);
+  onStage('check');
+  const res = await call('check', { data, what: String(what ?? '') }, [data.buffer]);
+  res.tag = Date.now().toString(36);
+  res.imageUrl = URL.createObjectURL(new Blob([res.image], { type: 'image/jpeg' }));
+  for (const d of res.doubtful) d.url = URL.createObjectURL(new Blob([d.png], { type: 'image/png' }));
+  return res;
+}
+/** which: [номера букв] — софер подтвердил; 'ok' — все буквы, подтверждённые программой. -> { added, coverage, total } */
+export async function learn(which, tag) {
+  const r = await call('learn', { which, tag });
+  if (r.files.length) await tx('readwrite', (s) => r.files.forEach((f) => s.add({ tag, letter: f.letter, png: f.png, at: Date.now() })));
+  return r;
+}
+/** убрать образцы одной проверки (tag) или все свои (без tag); база почерка пересобирается */
+export async function forget(tag) {
+  const n = await tx('readwrite', (s) => {
+    if (!tag) {
+      const c = s.count();
+      s.clear();
+      return c;
+    }
+    let k = 0;
+    s.index('tag').openCursor(IDBKeyRange.only(tag)).onsuccess = (e) => {
+      const cur = e.target.result;
+      if (!cur) return;
+      cur.delete();
+      k++;
+      cur.continue();
+    };
+    return { get result() { return k; } };
+  });
+  const cov = worker ? await reinit() : null;
+  return { forgotten: n, ...(cov ?? {}) };
+}

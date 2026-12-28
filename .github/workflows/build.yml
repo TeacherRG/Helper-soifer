@@ -8,12 +8,30 @@ name: Собрать программу
 
 on:
   workflow_dispatch:
+  pull_request:
   push:
     branches: [main]
     tags: ['v*']
 
 jobs:
+  tests:
+    # Автотесты проверки по фото (пробная мезуза с внесёнными ошибками, настоящие снимки, дообучение).
+    # Без них релиз не выпускается.
+    runs-on: ubuntu-latest
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Зависимости
+        run: pip install numpy opencv-python-headless pillow
+      - name: Автотесты
+        run: python -m unittest discover -s tests -v
+
   build:
+    if: github.event_name != 'pull_request'    # в pull request — только автотесты
     strategy:
       fail-fast: false
       matrix:
@@ -62,6 +80,7 @@ jobs:
 
   android:
     # Приложение «День софера» для телефона (android-app/): Capacitor, собирается в APK.
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     env:
       HAS_KEY: ${{ secrets.SOFER_KEYSTORE_B64 != '' }}
@@ -79,11 +98,18 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Python — собрать базу почерка для проверки по фото
+        run: pip install numpy opencv-python-headless
       - name: Веб-часть и синхронизация с Android
         run: |
           npm ci
           npm test
           npm run build
+          npm run build:check
+          npm run test:check
           npx cap sync android
       - name: Свой ключ подписи (если задан секрет)
         if: env.HAS_KEY == 'true'
@@ -108,7 +134,7 @@ jobs:
 
   release:
     if: github.event_name == 'push'
-    needs: [build, android]
+    needs: [tests, build, android]
     runs-on: ubuntu-latest
     permissions:
       contents: write

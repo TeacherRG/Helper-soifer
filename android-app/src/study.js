@@ -92,9 +92,9 @@ export function clean(html) {
 }
 
 /** заранее скачать ближайшие дни, чтобы учёба открывалась и без интернета */
-export async function prefetch(plan, fromDay, count = 10) {
+export async function prefetch(plan, fromDay, count = 10, withSlides = true) {
   if (!plan) return;
   const units = new Set();
   for (let n = fromDay; n < fromDay + count && n <= plan.days.length; n++) units.add(plan.days[n - 1].u);
-  for (const u of units) await Promise.all([loadUnit(u), loadSlides(u)]);
+  for (const u of units) await Promise.all([loadUnit(u), withSlides ? loadSlides(u) : null]);
 }

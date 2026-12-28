@@ -199,6 +199,29 @@ a.btn { display: inline-block; text-decoration: none; border-radius: 10px; paddi
 a.btn.primary { background: var(--accent); color: #fff; }
 a.link { color: var(--accent); }
 .credit a { color: var(--accent); }
+/* проверка по фото */
+.chk-list { margin: 6px 0 0; padding-inline-start: 18px; font-size: 15px; line-height: 1.45; }
+.chk-list li { margin-bottom: 6px; }
+.card.chk-hard { border-color: #D92D20; } .card.chk-hard h3 { color: #D92D20; }
+.card.chk-soft { border-color: #E08A00; }
+.chk-ok { color: #2E9E5B; font-weight: 600; }
+.chk-wait { display: flex; align-items: center; gap: 10px; margin-top: 12px; }
+.spin { flex: none; width: 18px; height: 18px; border-radius: 50%; border: 3px solid var(--line); border-top-color: var(--accent); animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+label.btn.off { opacity: .5; pointer-events: none; }
+.viewer canvas { width: 100%; display: block; border-radius: 8px; }
+.viewer.zoom canvas { width: auto; max-width: none; }
+.cov { display: flex; flex-wrap: wrap; gap: 6px; direction: rtl; margin-top: 8px; }
+.cov span { border: 1px solid var(--line); border-radius: 8px; padding: 3px 8px; font-size: 13px; direction: ltr; }
+.cov b { font-size: 18px; margin-inline-end: 4px; }
+.cov .none, .cov .few { border-color: #D92D20; color: #D92D20; } .cov .some { border-color: #E08A00; color: #B36B00; } .cov .enough { border-color: #2E9E5B; }
+.doubt { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; margin: 10px 0; }
+.doubt > div { border: 1px solid var(--line); border-radius: 12px; padding: 8px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.doubt img { height: 72px; max-width: 100%; object-fit: contain; border-radius: 6px; background: #fff; }
+.doubt b { font-size: 24px; } .doubt small { color: var(--muted); }
+.doubt button { width: 100%; font-size: 14px; }
+.help details p { margin: 8px 0; font-size: 15px; line-height: 1.5; }
+.help { max-height: 68vh; overflow: auto; }
 
 .card.head.compact { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; padding: 10px 14px; }
 .card.head.compact b { font-size: 16px; }
