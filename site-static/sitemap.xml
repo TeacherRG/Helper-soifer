@@ -61,18 +61,28 @@
     <loc>https://teacherrg.github.io/Helper-soifer/stam/</loc>
     <xhtml:link rel="alternate" hreflang="ru" href="https://teacherrg.github.io/Helper-soifer/stam/?lang=ru"/>
     <xhtml:link rel="alternate" hreflang="he" href="https://teacherrg.github.io/Helper-soifer/stam/?lang=he"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://teacherrg.github.io/Helper-soifer/stam/?lang=en"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://teacherrg.github.io/Helper-soifer/stam/"/>
   </url>
   <url>
     <loc>https://teacherrg.github.io/Helper-soifer/stam/?lang=ru</loc>
     <xhtml:link rel="alternate" hreflang="ru" href="https://teacherrg.github.io/Helper-soifer/stam/?lang=ru"/>
     <xhtml:link rel="alternate" hreflang="he" href="https://teacherrg.github.io/Helper-soifer/stam/?lang=he"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://teacherrg.github.io/Helper-soifer/stam/?lang=en"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://teacherrg.github.io/Helper-soifer/stam/"/>
   </url>
   <url>
     <loc>https://teacherrg.github.io/Helper-soifer/stam/?lang=he</loc>
     <xhtml:link rel="alternate" hreflang="ru" href="https://teacherrg.github.io/Helper-soifer/stam/?lang=ru"/>
     <xhtml:link rel="alternate" hreflang="he" href="https://teacherrg.github.io/Helper-soifer/stam/?lang=he"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://teacherrg.github.io/Helper-soifer/stam/?lang=en"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://teacherrg.github.io/Helper-soifer/stam/"/>
+  </url>
+  <url>
+    <loc>https://teacherrg.github.io/Helper-soifer/stam/?lang=en</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://teacherrg.github.io/Helper-soifer/stam/?lang=ru"/>
+    <xhtml:link rel="alternate" hreflang="he" href="https://teacherrg.github.io/Helper-soifer/stam/?lang=he"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://teacherrg.github.io/Helper-soifer/stam/?lang=en"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://teacherrg.github.io/Helper-soifer/stam/"/>
   </url>
 </urlset>

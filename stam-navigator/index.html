@@ -9,6 +9,7 @@
 <link rel="canonical" href="https://teacherrg.github.io/Helper-soifer/stam/" id="canonical">
 <link rel="alternate" hreflang="ru" href="https://teacherrg.github.io/Helper-soifer/stam/?lang=ru">
 <link rel="alternate" hreflang="he" href="https://teacherrg.github.io/Helper-soifer/stam/?lang=he">
+<link rel="alternate" hreflang="en" href="https://teacherrg.github.io/Helper-soifer/stam/?lang=en">
 <link rel="alternate" hreflang="x-default" href="https://teacherrg.github.io/Helper-soifer/stam/">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Навигатор по буквам סת״ם">
@@ -34,21 +35,26 @@
   a { color: var(--accent); }
   button { font: inherit; color: inherit; cursor: pointer; }
   .wrap { max-width: 1180px; margin: 0 auto; padding: 0 14px; }
-  /* переходы между страницами софера: портал · «День софера» · навигатор */
+  /* шапка и переходы между страницами — как на портале и в «Дне софера» */
+  :root { --head: #3B2A1A; --head-ink: #FBF3E4; }
+  @media (prefers-color-scheme: dark) { :root { --head: #120D09; } }
+  header.top { background: var(--head); color: var(--head-ink); position: sticky; top: 0; z-index: 30; }
+  header.top .wrap { display: flex; align-items: center; gap: 12px; padding-top: 10px; padding-bottom: 10px; }
+  .logo { width: 40px; height: 40px; border-radius: 12px; background: #B4530F; color: #fff; display: grid; place-items: center; font: 700 26px/1 var(--heb); flex: none; }
+  .brand { min-width: 0; flex: 1; display: flex; align-items: center; gap: 12px; text-decoration: none; color: inherit; }
+  .brand b { display: block; font-size: 17px; line-height: 1.2; }
+  .brand small { color: #D9C9B2; font-size: 12px; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  h1 { font-size: inherit; margin: 0; font-weight: 700; }
+  .lang { margin-inline-start: auto; display: flex; gap: 2px; flex: none; }
+  .lang a { display: inline-grid; place-items: center; min-height: 36px; min-width: 36px; padding: 2px 8px; border-radius: 999px; font-size: 13px; text-decoration: none; color: #D9C9B2; }
+  .lang a[aria-pressed="true"] { background: #B4530F; color: #fff; }
   nav.sites { background: var(--card); border-bottom: 1px solid var(--line); }
   nav.sites .wrap { display: flex; gap: 6px; padding-top: 6px; padding-bottom: 6px; overflow-x: auto; }
   nav.sites a { white-space: nowrap; text-decoration: none; color: var(--muted); font-size: 14px; font-weight: 600; padding: 7px 12px; border-radius: 999px; }
   nav.sites a.on { background: var(--accent-soft); color: var(--ink); }
-  header.top { border-bottom: 1px solid var(--line); background: var(--card); }
-  header.top .wrap { display: flex; align-items: center; gap: 12px; padding-top: 10px; padding-bottom: 10px; flex-wrap: wrap; }
-  .logo { width: 40px; height: 40px; border-radius: 10px; background: var(--accent); color: var(--accent-ink); display: grid; place-items: center; font: 700 26px/1 var(--heb); flex: none; }
-  h1 { font-size: 18px; margin: 0; line-height: 1.2; }
-  .sub { font-size: 13px; color: var(--muted); margin: 2px 0 0; }
-  .grow { flex: 1 1 260px; min-width: 0; }
-  .lang { display: flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
-  .lang a { text-decoration: none; color: inherit; display: inline-block; }
-  .lang button, .lang a { border: 0; background: transparent; padding: 6px 12px; font-size: 14px; }
-  .lang button[aria-pressed="true"], .lang a[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+  nav.sites a:hover { color: var(--accent); }
+  nav.sites .he { font-family: var(--heb); }
+  .credit { font-size: 13px; color: var(--muted); margin: 12px 0 0; }
 
   section.panel, details.panel { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; margin: 14px 0; box-shadow: var(--shadow); }
   h2 { font-size: 15px; margin: 0 0 10px; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
@@ -177,26 +183,28 @@
 </style>
 </head>
 <body>
-<nav class="sites" aria-label="Страницы софера"><div class="wrap">
-  <a href="../app/" id="navBack">← <span data-t="navApp"></span></a>
-  <a href="../"><span data-t="navPortal"></span></a>
-  <a class="on" href="./"><span data-t="navHere"></span></a>
-</div></nav>
 <header class="top">
   <div class="wrap">
-    <div class="logo" aria-hidden="true">א</div>
-    <div class="grow">
-      <h1 data-t="title">Навигатор по буквам סת״ם</h1>
-      <p class="sub"><span data-t="subtitle"></span> <a href="https://hebrewstam.blogspot.com/" target="_blank" rel="noopener">hebrewstam.blogspot.com</a></p>
-    </div>
-    <div class="lang" role="group" aria-label="Язык / שפה">
-      <a href="?lang=ru" hreflang="ru" data-lang="ru">Русский</a>
-      <a href="?lang=he" hreflang="he" lang="he" data-lang="he">עברית</a>
+    <a class="brand" href="../" id="home" aria-label="">
+      <span class="logo" aria-hidden="true">א</span>
+      <span style="min-width:0"><h1 data-t="title">Навигатор по буквам סת״ם</h1><small data-t="tagline"></small></span>
+    </a>
+    <div class="lang" role="group" aria-label="Язык / שפה / Language">
+      <a href="?lang=ru" hreflang="ru" lang="ru" data-lang="ru">Рус</a>
+      <a href="?lang=he" hreflang="he" lang="he" data-lang="he">עב</a>
+      <a href="?lang=en" hreflang="en" lang="en" data-lang="en">EN</a>
     </div>
   </div>
 </header>
+<!-- три страницы софера связаны между собой -->
+<nav class="sites" aria-label="Страницы софера"><div class="wrap">
+  <a href="../" class="navl"><span data-t="navPortal"></span></a>
+  <a href="../app/" class="navl"><span data-t="navApp"></span></a>
+  <a class="on" href="./" aria-current="page"><span class="he">א</span> <span data-t="navHere"></span></a>
+</div></nav>
 
 <main class="wrap">
+  <p class="credit"><span data-t="subtitle"></span> <a href="https://hebrewstam.blogspot.com/" target="_blank" rel="noopener">hebrewstam.blogspot.com</a></p>
   <div id="loading" class="loading" data-t="loading"></div>
   <div id="app" hidden>
     <details class="panel acc" id="accLetter" open>
@@ -274,7 +282,8 @@
 
 const T = {
   ru: {
-    title: 'Навигатор по буквам סת"ם', navApp: 'День софера', navPortal: 'Портал изделий', navHere: 'Навигатор по буквам',
+    title: 'Навигатор по буквам סת"ם', navApp: '✍️ День софера', navPortal: '🏷 Портал изделий', navHere: 'Навигатор по буквам',
+    tagline: 'Разборы сомнительных букв · форум р. Моше Вайнера', home: 'На главную — портал изделий',
     subtitle: 'Разборы сомнительных букв с форума р. Моше Вайнера (с разрешения автора):',
     loading: 'Загружаю записи форума…', loadError: 'Не удалось загрузить data.json. Обновите страницу.',
     step1: 'Буква', step2: 'Что не так', gPart: 'Часть буквы', anyLetter: 'любая', notSet: 'не выбрано',
@@ -295,7 +304,8 @@ const T = {
     built: d => `Индекс собран ${d}.`,
   },
   he: {
-    title: 'מורה דרך לאותיות סת"ם', navApp: 'יום הסופר', navPortal: 'פורטל המוצרים', navHere: 'מורה דרך לאותיות',
+    title: 'מורה דרך לאותיות סת"ם', navApp: '✍️ יום סופר סת״ם', navPortal: '🏷 פורטל המוצרים', navHere: 'מורה דרך לאותיות',
+    tagline: 'שאלות בצורת האותיות · הפורום של הרב משה וינר', home: 'לדף הראשי — פורטל המוצרים',
     subtitle: 'שאלות בצורת האותיות מתוך הפורום של הרב משה וינר (ברשות המחבר):',
     loading: 'טוען את רשומות הפורום…', loadError: 'טעינת data.json נכשלה. רעננו את הדף.',
     step1: 'האות', step2: 'מה הבעיה', gPart: 'חלק האות', anyLetter: 'כל אות', notSet: 'לא נבחר',
@@ -316,6 +326,46 @@ const T = {
     built: d => `האינדקס נבנה ב־${d}.`,
   },
 };
+T.en = {
+  title: 'STaM letter navigator', navApp: "✍️ Sofer's Day", navPortal: '🏷 Items portal', navHere: 'Letter navigator',
+  tagline: "Questionable letters · Rabbi Moshe Weiner's forum", home: 'Home — items portal',
+  subtitle: "Rulings on questionable letters from Rabbi Moshe Weiner's forum (with the author's permission). Posts are in Hebrew:",
+  loading: 'Loading forum posts…', loadError: 'Could not load data.json. Please reload the page.',
+  step1: 'Letter', step2: "What's wrong", gPart: 'Part of the letter', anyLetter: 'any', notSet: 'not chosen',
+  gLikeOf: g => `What ${g} looks like`, likeSel: g => `looks like ${g}`, gPairs: 'Similar letters', pairsHint: 'common pairs',
+  show: n => `Show ${n} ${n === 1 ? 'post' : 'posts'}`, resetShort: 'Reset',
+  search: 'A Hebrew word in the title or text, e.g. עוקץ', photoOnly: 'with photo only', reset: 'Reset all',
+  topics: "All the author's topics", topicsHint: '— mezuzah, tefillin, Torah scroll and the other forum labels', topicFilter: 'Find a topic…',
+  found: n => `${n} ${n === 1 ? 'post' : 'posts'}`,
+  exact: 'Exact matches: everything is said in one sentence',
+  same: 'All the signs are said about this letter, but in different sentences',
+  loose: 'The post mentions the letter and the signs — maybe about different letters',
+  none: 'Nothing found. Remove one of the signs or choose another letter.',
+  more: n => `Show ${n} more`, close: '← Back', open: "Open the post on the author's site ↗",
+  comments: n => `comments on the site: ${n}`, photos: n => `photos: ${n}`, author: 'post author',
+  side: 'side', topicSel: 'topic', textSel: 'text',
+  foot1: 'All texts and photos belong to the author of the forum «פורום לנושאי סת"ם», Rabbi Moshe Weiner, and are shown with his permission. The full post and comments are on the author\'s site.',
+  foot2: 'Tagging by letter, part and defect is done by a program from the words of the text and may be wrong. The navigator helps find a similar case; ask a rabbi about the kashrut of a particular letter.',
+  built: d => `Index built ${d}.`,
+};
+// английские названия для таблиц data.json (там — иврит и русский)
+const EN = {
+  'א': 'alef', 'ב': 'bet', 'ג': 'gimel', 'ד': 'dalet', 'ה': 'hei', 'ו': 'vav', 'ז': 'zayin', 'ח': 'chet', 'ט': 'tet', 'י': 'yud',
+  'כ': 'kaf', 'ך': 'final kaf', 'ל': 'lamed', 'מ': 'mem', 'ם': 'final mem', 'נ': 'nun', 'ן': 'final nun', 'ס': 'samech', 'ע': 'ayin',
+  'פ': 'pei', 'ף': 'final pei', 'צ': 'tzadi', 'ץ': 'final tzadi', 'ק': 'kuf', 'ר': 'reish', 'ש': 'shin', 'ת': 'tav',
+  rosh: 'head (rosh)', gag: 'roof (gag)', regel: 'leg (regel, yerech)', moshav: 'base (moshav)', ekev: 'heel (ekev)', zavit: 'corner (zavit)',
+  yud: 'yud or dot inside the letter', tag: 'tagin, crowns', kotz: 'thorn (kotz, oketz)', tzavar: 'neck (tzavar)',
+  chalal: 'inner space (chalal)', chartom: 'nose (chartom)', chatoteret: 'hump of chet (chatoteret)', guf: 'body of the letter (guf)',
+  right: 'right', left: 'left',
+  hefsek: 'break, letter split', dibuk: 'touching, joined', closed: 'closed up or opened', like: 'looks like another letter',
+  shinui: 'lost its form', kav: 'straight line instead of the form', long: 'too long, stretched', short: 'too short, small',
+  width: 'wide or narrow', thick: 'thick or thin line', crooked: 'crooked, slanted, bent', round: 'round or angular',
+  missing: 'a part is missing', extra: 'extra part, protrusion', chalal_in: 'something enters inside the letter',
+  mukaf: 'not surrounded by parchment (mukaf gvil)', hole: 'hole in the parchment', ink: 'ink blot, drop, dirt',
+  faded: 'faded, ink flaked off', spacing: 'spacing: too close or too far', shita: 'line: leaves the line, ruling',
+  tinok: 'asking a child', tikun: 'repair: allowed and how',
+};
+const GROUP_EN = ['Integrity of the letter', 'Form', 'Size and proportions', 'Parchment and ink', 'Place in the line', 'What to do'];
 function plural(n, one, few, many) {
   const a = n % 10, b = n % 100;
   return a === 1 && b !== 11 ? one : a >= 2 && a <= 4 && (b < 12 || b > 14) ? few : many;
@@ -338,7 +388,7 @@ let D = null, posts = [], lang = 'ru', shown = PAGE, results = [];
 const sel = { letter: '', parts: [], probs: [], side: -1, like: '', label: -1, q: '', photo: false };
 
 function tr(k, ...a) { const v = T[lang][k]; return typeof v === 'function' ? v(...a) : v; }
-function nm(row) { return lang === 'he' ? row[1] : row[2]; }       // название из таблиц letters/parts/problems
+function nm(row) { return lang === 'he' ? row[1] : lang === 'en' ? EN[row[0]] || row[2] : row[2]; }       // название из таблиц letters/parts/problems
 function bits(arr) { let m = 0; for (const i of arr) m |= 1 << i; return m; }
 function esc(s) { return s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
 
@@ -445,7 +495,7 @@ function renderFacets() {
       return { i, on, n: countExact({ ...sel, probs: on ? sel.probs : [...sel.probs, i], like: i === D.likeIdx ? '' : sel.like }) };
     }).filter(x => x.n || x.on);
     if (!items.length) continue;
-    const h = document.createElement('div'); h.className = 'gh'; h.textContent = he ? g.he : g.ru;
+    const h = document.createElement('div'); h.className = 'gh'; h.textContent = he ? g.he : lang === 'en' ? GROUP_EN[GROUPS.indexOf(g)] : g.ru;
     const grid = document.createElement('div'); grid.className = 'opts';
     for (const { i, on, n } of items) {
       const row = D.problems[i];
@@ -664,6 +714,10 @@ function setLang(l) {
   lang = l;
   try { localStorage.setItem('stamnav-lang', l); } catch (e) { /* без хранилища тоже работает */ }
   document.documentElement.lang = l; document.documentElement.dir = l === 'he' ? 'rtl' : 'ltr';
+  $('home').setAttribute('aria-label', tr('home'));
+  // на портал и в «День софера» — с тем же языком
+  $('home').href = `../?lang=${l}`;
+  document.querySelectorAll('a.navl').forEach(x => { x.href = `${x.getAttribute('href').split('?')[0]}?lang=${l}`; });
   document.title = tr('title');
   document.querySelectorAll('[data-t]').forEach(el => { el.textContent = tr(el.dataset.t); });
   document.querySelectorAll('[data-lang]').forEach(b => b.setAttribute('aria-pressed', b.dataset.lang === l ? 'true' : 'false'));
@@ -693,8 +747,9 @@ window.addEventListener('hashchange', () => { if (D) { loadHash(); update(); } }
 let saved = '';
 try { saved = localStorage.getItem('stamnav-lang') || ''; } catch (e) { /* нет хранилища */ }
 const urlLang = new URLSearchParams(location.search).get('lang');
-setLang(['ru', 'he'].includes(urlLang) ? urlLang : saved || ((navigator.language || '').startsWith('he') ? 'he' : 'ru'));
-if (['ru', 'he'].includes(urlLang)) $('canonical').href = `${$('canonical').href.split('?')[0]}?lang=${urlLang}`;
+const navL = (navigator.language || '').slice(0, 2).toLowerCase();
+setLang(['ru', 'he', 'en'].includes(urlLang) ? urlLang : T[saved] ? saved : navL === 'he' || navL === 'iw' ? 'he' : ['ru', 'uk', 'be', 'kk'].includes(navL) ? 'ru' : 'en');
+if (['ru', 'he', 'en'].includes(urlLang)) $('canonical').href = `${$('canonical').href.split('?')[0]}?lang=${urlLang}`;
 fetch('data.json').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(data => {
   prepare(data); loadHash();
   $('loading').hidden = true; $('app').hidden = false;
