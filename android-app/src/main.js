@@ -20,7 +20,7 @@ import { attention, clockMs, dropWorkSessions, durText, endSession, isRunning, i
 import { byLevel, findingText } from './checktext.js';
 import { checkHelp, dir, LANGS, lang, localItem, localTheme, safety, setLang, soferTip, stopText, t } from './i18n.js';
 
-const VERSION = '2.23.2';
+const VERSION = '2.23.3';
 // номер релиза на GitHub (общий с программой для компьютера) — подставляется при сборке из файла VERSION
 const RELEASE = typeof __RELEASE__ !== 'undefined' ? __RELEASE__ : '';
 const REPO = 'TeacherRG/Helper-soifer';
@@ -2094,7 +2094,7 @@ function viewProject() {
       <p><a href="${site}?lang=${lang()}" target="_blank" rel="noopener">${esc(p.link)} ↗</a></p></section>
     <section class="card author"><h3>✍️ ${esc(p.authorTitle)}</h3>${p.author.map((x) => `<p>${esc(x)}</p>`).join('')}<p class="motto">${esc(p.motto)}</p></section>
     <section class="card"><h3>✉️ ${esc(p.contactTitle)}</h3><p>${esc(p.contact)}</p><p><a class="mail" href="mailto:${CONTACT}?subject=${encodeURIComponent(t('app.title') + ' ' + VERSION)}" dir="ltr">${CONTACT}</a></p></section>
-    <p class="credit">© 5787</p>
+    <p class="credit"><bdi lang="he" dir="rtl">© יום סופר סת״ם 5787</bdi></p>
     <div class="row center"><button data-act="help">❓ ${esc(t('help.title'))}</button><button data-act="about">ℹ️ ${esc(t('about.title'))}</button></div>`;
 }
 function viewAbout() {
@@ -2109,7 +2109,7 @@ function viewAbout() {
     <section class="card" id="terms"><h3>📜 ${esc(t('terms.title'))}</h3><p><b>${esc(t('terms.offer'))}</b> ${placesText()}</p><ul>${t('terms.items').split('|').map((x) => `<li>${esc(x)}</li>`).join('')}</ul></section>
     <section class="card"><h3>🔒 ${esc(t('about.privacy'))}</h3><p>${esc(a.privacy)}</p></section>
     <section class="card warn"><p>${esc(a.disclaimer)}</p></section>
-    <p class="credit"><a href="https://github.com/${REPO}" target="_blank" rel="noopener">github.com/${REPO}</a> · <a href="https://teacherrg.github.io/Helper-soifer/" target="_blank" rel="noopener">teacherrg.github.io/Helper-soifer</a><br>© 5787</p>`;
+    <p class="credit"><a href="https://github.com/${REPO}" target="_blank" rel="noopener">github.com/${REPO}</a> · <a href="https://teacherrg.github.io/Helper-soifer/" target="_blank" rel="noopener">teacherrg.github.io/Helper-soifer</a><br><bdi lang="he" dir="rtl">© יום סופר סת״ם 5787</bdi></p>`;
 }
 const verNum = (v) => String(v).replace(/^v/, '').split('.').map((x) => parseInt(x, 10) || 0);
 const newer = (a, b) => {
