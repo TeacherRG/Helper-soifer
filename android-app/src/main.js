@@ -20,7 +20,7 @@ import { attention, clockMs, dropWorkSessions, durText, endSession, isRunning, i
 import { byLevel, findingText } from './checktext.js';
 import { checkHelp, dir, LANGS, lang, localItem, localTheme, safety, setLang, soferTip, stopText, t } from './i18n.js';
 
-const VERSION = '2.25.0';
+const VERSION = '2.25.1';
 // номер релиза на GitHub (общий с программой для компьютера) — подставляется при сборке из файла VERSION
 const RELEASE = typeof __RELEASE__ !== 'undefined' ? __RELEASE__ : '';
 const REPO = 'TeacherRG/Helper-soifer';
@@ -636,27 +636,33 @@ async function portalPublish() {
     <div class="grid2"><label>${esc(t('w.klaf'))}<input name="klaf" maxlength="80" value="${v('klaf')}"></label><label>${esc(t('w.ink'))}<input name="dio" maxlength="80" value="${v('dio')}"></label></div>
     <label>${esc(t('pt.fSummary'))}<input name="summary" maxlength="500" placeholder="${esc(t('pt.summaryPh'))}" value="${v('summary')}"></label>
     ${photos.length ? `<label class="sw"><input type="checkbox" name="photo" checked> ${esc(t('pt.fPhoto'))}</label>` : ''}
+    <div class="row"><label class="btn small">📷 ${esc(t(photos.length ? 'pt.photoOther' : 'pt.photoPick'))}<input type="file" name="pfile" accept="image/*" hidden></label> <span class="muted small" id="pt-ph"></span></div>
     <p class="muted small">${esc(t('pt.statusNow', { status: t(`pt.st.${statusOf(w)}`) }))}</p>
     <p class="muted small">${esc(t('pt.privacy'))}</p>
-    ${btns(t(p.id ? 'pt.update' : 'pt.publish'))}`);
+    ${btns(t(p.id ? 'pt.update' : 'pt.publish'))}`, (f) => f.pfile.addEventListener('change', () => (f.querySelector('#pt-ph').textContent = f.pfile.files.length ? `✓ ${f.pfile.files[0].name}` : '')));
   if (r.v !== 'ok') return;
   const f = r.form;
   const np = { ...p, title: f.title.value.trim(), type: f.type.value.trim(), price: f.price.value.trim(), klaf: f.klaf.value.trim(), dio: f.dio.value.trim(), summary: f.summary.value.trim() };
   const item = itemFromWork(w, np);
   toast(t('pt.sending'));
   try {
-    if (f.photo?.checked) {
-      const best = photos.find((x) => x.cat === 'done') ?? photos[photos.length - 1];
-      const url = await photoDataUrl(best.blob).catch(() => '');
+    // снимок, выбранный прямо здесь, важнее снимков работы; он же остаётся в работе как «готово»
+    const picked = f.pfile.files[0];
+    const src = picked ?? (f.photo?.checked ? (photos.find((x) => x.cat === 'done') ?? photos[photos.length - 1]).blob : null);
+    let photoBad = false;
+    if (src) {
+      const url = await photoDataUrl(src).catch(() => '');
       if (url) item.photo_data = url;
+      else photoBad = true;
     }
     const saved = await portalSave(item);
+    if (picked && !photoBad) await addPhoto(w.id, picked, 'done').then(refreshPhotos).catch(() => {});
     w.portal = { ...np, id: saved.id, at: Date.now() };
     if (!p.id) logEvent(w, 'portal');
     w.updated = Date.now();
     commit();
     render();
-    toast(t('pt.done'));
+    toast(t(photoBad ? 'pt.doneNoPhoto' : 'pt.done'));
     loadPortal(true);
   } catch (e) {
     toast(t('pt.fail', { why: portalWhy(e) }));

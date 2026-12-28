@@ -317,7 +317,7 @@
           <input type="text" id="itemDio" placeholder="Партия или вид" maxlength="80" /></label>
         <label class="full">Проверка <small class="he">מגיה</small> — коротко
           <input type="text" id="itemMagiaSummary" placeholder="Проверено полностью, без замечаний" maxlength="500" /></label>
-        <label class="full">Фото <small>до 1 МБ, необязательно</small>
+        <label class="full">Фото <small>необязательно; уменьшится само</small>
           <input type="file" id="itemPhotoInput" accept="image/*" /></label>
         <div id="itemPhotoPreviewWrap" class="full hidden"><img id="itemPhotoPreview" alt="Предпросмотр фото" style="max-height:170px;border-radius:12px;border:1px solid var(--line)" /></div>
         <button type="submit" class="primary full" style="min-height:52px;font-size:17px">Опубликовать изделие</button>
@@ -508,7 +508,7 @@
       "Проверка": ["הגהה", "Check"],
       "— коротко": ["— בקצרה", "— in brief"],
       "Фото": ["תמונה", "Photo"],
-      "до 1 МБ, необязательно": ["עד 1MB, לא חובה", "up to 1 MB, optional"],
+      "необязательно; уменьшится само": ["לא חובה; תוקטן אוטומטית", "optional; it is resized automatically"],
       "Опубликовать изделие": ["לפרסם את המוצר", "Publish the item"],
       "Сохранить изменения": ["לשמור שינויים", "Save changes"],
       "Изделия попадают сюда тремя путями: с этой страницы («Добавить»), из приложения «Кабинет софера» (страница работы → «Портал») и из программы-помощника на компьютере.": ["מוצרים מגיעים לכאן בשלוש דרכים: מהדף הזה (״להוסיף״), מהאפליקציה ״חדר הסופר״ (דף העבודה ← ״פורטל״) ומתוכנת העזר במחשב.", "Items get here in three ways: from this page (“Add”), from the “Sofer’s Studio” app (work page → “Portal”) and from the helper program on a computer."],
@@ -622,8 +622,7 @@
       "Не снято: {why}": ["לא הוסר: {why}", "Not removed: {why}"],
       "Заявка отправлена — софер свяжется с вами": ["הפנייה נשלחה — הסופר יחזור אליך", "Request sent — the sofer will contact you"],
       "Заявка не отправлена: {why}": ["הפנייה לא נשלחה: {why}", "Request not sent: {why}"],
-      "Фото больше 1 МБ — уменьшите его": ["התמונה גדולה מ־1MB — הקטינו אותה", "The photo is over 1 MB — make it smaller"],
-      "Нужна картинка png, jpeg, webp или gif": ["נדרשת תמונה png, jpeg, webp או gif", "A png, jpeg, webp or gif picture is needed"],
+            "Фото не прочиталось — выберите снимок jpeg или png": ["התמונה לא נקראה — בחרו תמונת jpeg או png", "The photo could not be read — choose a jpeg or png picture"],
       "Изменения сохранены": ["השינויים נשמרו", "Changes saved"],
       "Изделие опубликовано на портале": ["המוצר פורסם בפורטל", "The item is published on the portal"],
       "Не опубликовано: {why}": ["לא פורסם: {why}", "Not published: {why}"],
@@ -750,6 +749,7 @@
     let selectedId = null;
     let orderTargetId = null;
     let pendingPhotoDataUrl = "";
+    let photoJob = null;   // идёт подготовка снимка — публикация её дождётся
     let currentTab = "catalog";
 
     // Всё, что ввели люди, вставляется в страницу только как текст
@@ -1332,6 +1332,7 @@
       editId = "";
       $("itemForm").reset();
       pendingPhotoDataUrl = "";
+      photoJob = null;
       $("itemPhotoPreviewWrap").classList.add("hidden");
       $("itemPhotoPreview").removeAttribute("src");
       resetFormTexts();
@@ -1387,30 +1388,45 @@
       }
     });
 
+    // Снимок с телефона весит 3–8 МБ — уменьшаем сами до ~1 МБ в data-URL, чтобы софер ничего не сжимал руками.
+    async function shrinkPhoto(file) {
+      let bmp;
+      try { bmp = await createImageBitmap(file, { imageOrientation: "from-image" }); }
+      catch { bmp = await createImageBitmap(file); }
+      for (const [side, q] of [[1100, 0.82], [800, 0.75], [600, 0.7]]) {
+        const k = Math.min(1, side / Math.max(bmp.width, bmp.height));
+        const c = document.createElement("canvas");
+        c.width = Math.max(1, Math.round(bmp.width * k));
+        c.height = Math.max(1, Math.round(bmp.height * k));
+        const g = c.getContext("2d");
+        g.fillStyle = "#fff";
+        g.fillRect(0, 0, c.width, c.height);
+        g.drawImage(bmp, 0, 0, c.width, c.height);
+        const url = c.toDataURL("image/jpeg", q);
+        if (url.length < 1300000) return url;
+      }
+      return "";
+    }
     $("itemPhotoInput").addEventListener("change", e => {
       const file = e.target.files?.[0];
       const wrap = $("itemPhotoPreviewWrap");
       const preview = $("itemPhotoPreview");
       const clear = () => { pendingPhotoDataUrl = ""; wrap.classList.add("hidden"); preview.removeAttribute("src"); };
-      if (!file) { clear(); return; }
-      if (file.size > 1000000) {
-        e.target.value = "";
-        clear();
-        showToast(T("Фото больше 1 МБ — уменьшите его"));
-        return;
-      }
-      const reader = new FileReader();
-      reader.onload = ev => {
-        pendingPhotoDataUrl = safePhoto(ev.target?.result);
-        if (!pendingPhotoDataUrl) { e.target.value = ""; clear(); showToast(T("Нужна картинка png, jpeg, webp или gif")); return; }
+      clear();
+      if (!file) { photoJob = null; return; }
+      const job = photoJob = shrinkPhoto(file).catch(() => "").then(url => {
+        if (photoJob !== job) return;   // уже выбрали другой файл
+        photoJob = null;
+        pendingPhotoDataUrl = safePhoto(url);
+        if (!pendingPhotoDataUrl) { e.target.value = ""; showToast(T("Фото не прочиталось — выберите снимок jpeg или png")); return; }
         preview.src = pendingPhotoDataUrl;
         wrap.classList.remove("hidden");
-      };
-      reader.readAsDataURL(file);
+      });
     });
 
     $("itemForm").addEventListener("submit", async e => {
       e.preventDefault();
+      if (photoJob) await photoJob;
       const newItem = {
         title: $("itemTitle").value.trim(),
         type: $("itemType").value.trim(),
