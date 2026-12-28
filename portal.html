@@ -189,6 +189,7 @@
     footer { text-align: center; color: var(--muted); font-size: 13px; padding: 0 16px 28px; }
     footer a { color: inherit; }
     footer .contact { margin: 10px 0 0; }
+    body.storefront nav.sites, body.storefront footer .sitelinks, body.storefront footer .contact { display: none; }
     footer .contact a { color: var(--accent, inherit); font-weight: 600; }
 
     @media (max-width: 720px) {
@@ -227,6 +228,7 @@
 
   <main class="wrap">
     <p id="modeNote" class="note hidden"></p>
+    <p id="previewNote" class="note hidden">👁 <span>Так вашу страницу видят покупатели: без кабинета и без ссылок на программы софера.</span> <a href="?" data-sofer="">Вернуться в кабинет</a></p>
 
     <!-- витрина: что это за место и как купить -->
     <section id="hero" class="card hero hidden">
@@ -253,6 +255,7 @@
         <code id="myPageUrl"></code>
         <button class="small" id="copyPage">Скопировать</button>
         <button class="small" id="sharePage">Поделиться</button>
+        <a class="btn small" id="viewPage" href="#">👁 Как видят покупатели</a>
       </div>
       <div class="mypage">
         <a class="btn primary" id="workLink" href="app/">✍️ Открыть «День софера»</a>
@@ -340,7 +343,7 @@
   </main>
 
   <footer>
-    <a href="?">Портал изделий</a> · <a href="app/" id="footApp">День софера</a> · <a href="stam/" id="footStam">Навигатор по буквам</a> · <a href="#" data-terms>Политика использования</a>
+    <span class="sitelinks"><a href="?">Портал изделий</a> · <a href="app/" id="footApp">День софера</a> · <a href="stam/" id="footStam">Навигатор по буквам</a> · </span><a href="#" data-terms>Политика использования</a>
     <p class="contact">Сделано софером для соферов. Замечания и пожелания: <a href="mailto:kosherletter@gmail.com?subject=Sofer%20portal" dir="ltr">kosherletter@gmail.com</a></p>
     <p class="copy" data-notr><bdi lang="he" dir="rtl">© יום סופר סת״ם 5787</bdi></p>
   </footer>
@@ -471,6 +474,9 @@
       "Ваша страница для покупателей — этой ссылкой можно делиться:": ["הדף שלך לקונים — אפשר לשתף את הקישור הזה:", "Your page for buyers — you can share this link:"],
       "Скопировать": ["להעתיק", "Copy"],
       "Поделиться": ["לשתף", "Share"],
+      "👁 Как видят покупатели": ["👁 כפי שהקונים רואים", "👁 As buyers see it"],
+      "Так вашу страницу видят покупатели: без кабинета и без ссылок на программы софера.": ["כך הקונים רואים את הדף שלכם: בלי האזור האישי ובלי קישורים לתוכנות הסופר.", "This is how buyers see your page: no dashboard and no links to the sofer’s tools."],
+      "Вернуться в кабинет": ["חזרה לאזור האישי", "Back to the dashboard"],
       "✍️ Открыть «День софера»": ["✍️ לפתוח את ״יום הסופר״", "✍️ Open “Sofer’s Day”"],
       "Быстрый старт": ["התחלה מהירה", "Quick start"],
       "Изделия": ["מוצרים", "Items"],
@@ -731,6 +737,7 @@
     let sofers = [];                              // соферы с изделиями на общем портале
     let me = null;                                // софер, вошедший по ключу
     let loadError = "";
+    let preview = false;  // софер открыл свою страницу для покупателей: показываем её так, как видят они
 
     let online = false;   // данные приходят от приложения софера
     let owner = true;     // владелец публикует изделия и видит заявки; покупатель — каталог, паспорт и заявка
@@ -770,10 +777,12 @@
       loadError = "";
       try {
         if (location.protocol === "file:" && !CENTRAL) throw new Error("file");
-        let url = withKey(API);
-        if (CENTRAL && !KEY && soferSlug) url += `?sofer=${encodeURIComponent(soferSlug)}`;
+        // своя или чужая страница софера (?sofer=) — всегда как у покупателя, даже если в браузере есть ключ
+        preview = !!(CENTRAL && KEY && soferSlug);
+        let url = preview ? API : withKey(API);
+        if (CENTRAL && (!KEY || preview) && soferSlug) url += `?sofer=${encodeURIComponent(soferSlug)}`;
         let r = await fetch(url, { cache: "no-store" });
-        if (CENTRAL && KEY && r.status === 403) {
+        if (CENTRAL && KEY && !preview && r.status === 403) {
           // ключ отозван или отключён — дальше как покупатель
           logout(false);
           loadError = T("Ключ софера не подошёл: вход отменён. Обратитесь к администратору портала.");
@@ -874,6 +883,9 @@
 
     function applyMode() {
       const isOwner = owner;
+      // страница софера для покупателей: без ссылок на программы софера и без кабинета
+      document.body.classList.toggle("storefront", !!(soferSlug && !isOwner));
+      $("previewNote").classList.toggle("hidden", !(preview && !isOwner));
       $("tabs").classList.toggle("hidden", !isOwner);
       $("dash").classList.toggle("hidden", !isOwner);
       $("hero").classList.toggle("hidden", isOwner || currentTab !== "catalog");
@@ -893,6 +905,7 @@
       const my = me?.page || "";
       $("myPage").classList.toggle("hidden", !my);
       $("myPageUrl").textContent = my;
+      if (me?.slug) $("viewPage").href = pageUrl({ sofer: me.slug, lang: langParam() });
       $("sharePage").classList.toggle("hidden", !navigator.share);
       // витрина
       const one = soferSlug && !isOwner;
