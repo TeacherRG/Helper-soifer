@@ -5,7 +5,7 @@ export const HELP = {
       ['☀️ День', [
         'Сверху — дата и еврейская дата; в канун Шабата и праздника — время зажигания свечей и до скольких работаем.',
         '«Моя работа»: «Начать мезузу» или «Начать тфилин» — выберите размер, номер присвоится сам, и письмо началось. Идёт таймер; «Пауза» останавливает его и напоминания, «Завершить» сохраняет время, заметку и фото. Этап работы сессия не меняет.', '«Здоровье»: когда следующий перерыв и какая тема упражнений. «Перерыв сейчас» — занятие на 3–5 минут, «20 секунд» — отдых для глаз. В перерывах только упражнения; советы о рабочем месте — ниже, в этой «Помощи».',
-        'Перерывы считаются от начала письма; перед первой сессией дня открывается чек-лист. «Закончил на сегодня» и «Сегодня не пишу» убирают напоминания до завтра.',
+        'Перерывы считаются от начала письма и идут, только пока вы пишете (вернуть «по часам рабочего дня» — Настройки → «Рабочий день и перерывы»); перед первой сессией дня открывается чек-лист. «Закончил на сегодня» и «Сегодня не пишу» убирают напоминания до завтра.',
         '«Что требует внимания»: две-три работы — просроченные, с близким сроком, ждущие проверки, передачи или оплаты.',
       ]],
       ['✍️ Работы', [
@@ -55,7 +55,7 @@ export const HELP = {
       ['☀️ יום', [
         'למעלה — התאריך הלועזי והעברי; בערב שבת וחג — זמן הדלקת נרות ועד מתי עובדים.',
         '״העבודה שלי״: ״להתחיל מזוזה״ או ״להתחיל תפילין״ — בוחרים גודל, המספר ניתן לבד, והכתיבה התחילה. השעון רץ; ״הפסקה״ עוצרת אותו ואת התזכורות, ״לסיים״ שומר זמן, הערה ותמונה. שלב העבודה לא משתנה.', '״בריאות״: מתי ההפסקה הבאה ומה נושא התרגילים. ״הפסקה עכשיו״ — אימון של 3–5 דקות, ״20 שניות״ — מנוחה לעיניים. בהפסקות יש רק תרגילים; העצות על מקום העבודה — למטה, ב״עזרה״ הזאת.',
-        'ההפסקות נספרות מתחילת הכתיבה; לפני הכתיבה הראשונה ביום נפתחת הרשימה. ״סיימתי להיום״ ו״היום לא כותב״ מבטלים תזכורות עד מחר.',
+        'ההפסקות נספרות מתחילת הכתיבה ופועלות רק בזמן כתיבה (להחזיר ״לפי שעות יום העבודה״ — הגדרות → ״יום העבודה והפסקות״); לפני הכתיבה הראשונה ביום נפתחת הרשימה. ״סיימתי להיום״ ו״היום לא כותב״ מבטלים תזכורות עד מחר.',
         '״מה דורש טיפול״: שתיים־שלוש עבודות — שמועדן עבר או קרוב, וממתינות להגהה, למסירה או לתשלום.',
       ]],
       ['✍️ עבודות', [
@@ -105,7 +105,7 @@ export const HELP = {
       ['☀️ Day', [
         'At the top — the date and Hebrew date; on Erev Shabbat and Yom Tov — candle-lighting time and when work ends.',
         '“My work”: “Start a mezuzah” or “Start tefillin” — pick a size, the number is assigned for you, and writing has begun. A timer runs; “Pause” stops it and the reminders, “Finish” saves the time, a note and a photo. A session never changes the stage.', '“Health”: when the next break is and its exercise topic. “Break now” is a 3–5 minute session, “20 seconds” rests the eyes. Breaks contain exercises only; workplace advice is below, in this Help.',
-        'Breaks are counted from when you start writing; the checklist opens before the first session of the day. “Done for today” and “Not writing today” stop reminders until tomorrow.',
+        'Breaks are counted from when you start writing and run only while you write (to return to “by working-day hours”: Settings → “Working day and breaks”); the checklist opens before the first session of the day. “Done for today” and “Not writing today” stop reminders until tomorrow.',
         '“Needs attention”: two or three works — overdue, due soon, or awaiting check, delivery or payment.',
       ]],
       ['✍️ Works', [

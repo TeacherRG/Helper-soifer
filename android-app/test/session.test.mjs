@@ -76,6 +76,17 @@ assert.equal(workWindow(st, iso).to, full.from + 90 * MIN);
 delete st.days[iso].pausedAt;
 assert.equal(workWindow(st, iso).to, full.to);
 
+// «перерывы от начала письма»: без сессии расписания нет, старт письма его включает, будущие дни пусты
+const { breakTimes } = await import('../src/schedule.js');
+st.settings.breaksBy = 'session';
+assert.equal(workWindow(st, iso), null);
+assert.equal(breakTimes(st, iso).length, 0);
+st.days[iso] = { startedAt: full.from + 30 * MIN };
+assert.equal(breakTimes(st, iso)[0], full.from + 90 * MIN);
+assert.equal(breakTimes(st, '2026-12-30').length, 0);
+st.settings.breaksBy = 'clock';
+assert.ok(breakTimes(st, '2026-12-30').length > 0);
+
 // что требует внимания
 const diff = (a, b) => Math.round((Date.parse(a) - Date.parse(b)) / 864e5);
 const W = (id, stages, extra = {}) => ({ id, stages: { started: 1, ...stages }, updated: 1, ...extra });

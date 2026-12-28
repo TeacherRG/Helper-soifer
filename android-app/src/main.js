@@ -18,7 +18,7 @@ import { attention, clockMs, dropWorkSessions, durText, endSession, isRunning, i
 import { byLevel, findingText } from './checktext.js';
 import { checkHelp, dir, LANGS, lang, localItem, localTheme, safety, setLang, soferTip, stopText, t } from './i18n.js';
 
-const VERSION = '2.11.0';
+const VERSION = '2.12.0';
 // номер релиза на GitHub (общий с программой для компьютера) — подставляется при сборке из файла VERSION
 const RELEASE = typeof __RELEASE__ !== 'undefined' ? __RELEASE__ : '';
 const REPO = 'TeacherRG/Helper-soifer';
@@ -312,12 +312,13 @@ function viewDay() {
   // состояние перерывов отдельно от темы следующего занятия
   let state;
   const planned = S.settings.breaksOn && !rest && !day.off && nb;
+  const waiting = S.settings.breaksBy === 'session' && dayEnd(S, iso) > Date.now() && !day.endedAt; // ждём начала письма
   if (!S.settings.breaksOn) state = `<p class="muted">${esc(t('day.breaksOff'))}</p>`;
   else if (rest) state = `<p class="big">${esc(t('day.rest', { what: t(`rest.${rest}`) }))}</p>`;
   else if (day.off) state = `<p class="big">${esc(t('day.off'))}</p>`;
-  else if (day.pausedAt && !nb) state = `<p class="big">${esc(t(S.session ? 'day.breaksPaused' : 'day.breaksWait'))}</p>`;
+  else if (!nb && !isRunning(S) && (waiting || day.pausedAt)) state = `<p class="big">${esc(t(S.session ? 'day.breaksPaused' : 'day.breaksWait'))}</p>`;
   else if (nb)
-    state = `<div class="nextbr"><small>${esc(t('day.nextBreak'))}</small><b>${clock(nb)}</b><span>${esc(t('day.inMin', { min: Math.max(1, Math.round((nb - Date.now()) / 60000)) }))}</span></div>
+    state = `<div class="nextbr"><small>${esc(t('day.nextBreak'))}</small><b>${clock(nb)}</b><span id="nb-in" data-nb="${nb}">${esc(t('day.inMin', { min: Math.max(1, Math.round((nb - Date.now()) / 60000)) }))}</span></div>
       <p class="muted">${esc(t('day.every', { n: S.settings.interval, from: day.startedAt ? clock(day.startedAt) : S.settings.start, to: day.endedAt ? clock(day.endedAt) : clock(dayEnd(S, iso)) }))}</p>`;
   else state = `<p class="big">${esc(t('day.noMore'))}</p>`;
   const mFrom = at(iso.slice(0, 8) + '01', 0).getTime();
@@ -337,7 +338,7 @@ function viewDay() {
     <section class="card health">
       <div class="card-h"><h3>⏱ ${esc(t('day.health'))}</h3><span class="muted small">${esc(t('day.breaksDone', { n: done.length }))}${times.length ? ` / ${times.length}` : ''}</span></div>
       ${state}
-      <p class="next-th" style="--c:${nextTh.color}">${esc(t(planned || day.pausedAt ? 'day.nextTheme' : 'day.nextThemeLater', { n: sess.number }))} <b>${nextTh.icon} ${esc(nextTh.name)}</b></p>
+      <p class="next-th" style="--c:${nextTh.color}">${esc(t(planned || day.pausedAt || waiting ? 'day.nextTheme' : 'day.nextThemeLater', { n: sess.number }))} <b>${nextTh.icon} ${esc(nextTh.name)}</b></p>
       <div class="themes">${programThemes(S.program).map((th) => {
         const L = localTheme(th);
         return `<span class="th ${byTheme[th.id] ? 'on' : ''}" style="--c:${th.color}" title="${esc(L.name)}">${th.icon}<small>${esc(L.short)}</small>${byTheme[th.id] ? `<i>${byTheme[th.id] > 1 ? byTheme[th.id] : '✓'}</i>` : ''}</span>`;
@@ -400,6 +401,7 @@ function dayWorkCard(iso, rest, day) {
         <label class="btn small">📷 ${esc(t('ses.photo'))}<input type="file" accept="image/*" capture="environment" data-sessphoto hidden></label>
         <button class="small" data-act="sess-note">📝 ${esc(t('ses.note'))}</button>
         <button class="small" data-act="sess-end">■ ${esc(t('ses.end'))}</button>
+        <button class="small" data-act="sess-open">🗂 ${esc(t('ses.card'))}</button>
       </div>
       ${todayLine}${checklistLine(day)}
       ${others.length ? `<p class="muted small">${esc(t('ses.switch'))}</p>${otherWorks(others)}` : ''}
@@ -436,6 +438,16 @@ function dayAttentionCard(iso) {
     ${items.length ? `<ul class="wlist">${items.map((x) => `<li data-open="${x.work.id}">${thumb(x.work)}<span class="wl-t"><b>${esc(workLabel(x.work))}</b><small class="${x.why === 'overdue' ? 'warn-t' : ''}">${esc(why(x))}</small></span></li>`).join('')}</ul>` : `<p class="muted">${esc(t('att.none'))}</p>`}
   </section>`;
 }
+function unwritten() {
+  const w = S.works.find((x) => x.id === workPage);
+  if (!w?.writtenAt) return;
+  delete w.writtenAt;
+  logEvent(w, 'unwritten');
+  w.updated = Date.now();
+  commit();
+  render();
+  toast(t('saved'));
+}
 /** закончить идущую сессию и записать её в историю работы; -> запись или null */
 function closeSession(note) {
   const w = sessWork();
@@ -456,7 +468,8 @@ async function startWriting(id) {
     if (c.v !== 'ok') return;
   }
   const day = (S.days[today()] ??= {});
-  if (S.settings.checkOn !== false && !day.check && !S.session) await openChecklist();
+  const fresh = S.settings.checkEach && !S.sessions.some((r) => r.workId === id) && S.session?.workId !== id;
+  if (S.settings.checkOn !== false && ((!day.check && !S.session) || fresh)) await openChecklist();
   if (cur && cur.id !== id) closeSession('');
   startSession(S, id);
   Object.assign(day, { startedAt: Date.now(), off: false });
@@ -562,6 +575,15 @@ function settleNow() {
 setInterval(() => {
   const el = $('#sess-time');
   if (el && isRunning(S)) el.textContent = clockMs(sessionMs(S));
+  const nb = $('#nb-in');
+  if (!nb) return;
+  const left = Number(nb.dataset.nb) - Date.now();
+  if (left <= 0) {
+    if (!document.querySelector('dialog[open]')) render(); // время перерыва пришло — показать следующий
+  } else {
+    const txt = t('day.inMin', { min: Math.max(1, Math.round(left / 60000)) });
+    if (nb.textContent !== txt) nb.textContent = txt;
+  }
 }, 1000);
 
 async function fillDayAsync() {
@@ -1106,7 +1128,10 @@ function viewWorkPage(id) {
       <div class="row">
         ${nx ? `<button class="primary" style="background:${nx.color}" data-advance="${w.id}">✓ ${esc(t(`stage.${nx.id}`))}</button>` : `<span class="muted">${esc(t('w.doneSold'))}</span>`}
         <button data-edit="${w.id}">${esc(t('w.edit'))}</button>
+        ${!w.stages.checked && !(S.session?.workId === w.id && isRunning(S)) ? `<button data-sess="${w.id}">✍️ ${esc(t('ses.write'))}</button>` : ''}
       </div>
+      ${workMs(S, w.id) >= 60000 ? `<p class="muted">✍️ ${esc(t('ses.workTime', { time: dur(workMs(S, w.id)), n: S.sessions.filter((r) => r.workId === w.id).length + (S.session?.workId === w.id ? 1 : 0) }))}</p>` : ''}
+      ${w.writtenAt ? `<p class="muted">${esc(t('ses.writtenOn', { date: shortDate(w.writtenAt) }))} <button class="link" data-act="unwritten">${esc(t('ses.unwritten'))}</button></p>` : ''}
     </section>
     <section class="card">
       <h3>📷 ${esc(t('w.photos'))} <span class="muted" id="pcount"></span></h3>
@@ -1211,7 +1236,7 @@ async function viewPhoto(id) {
   await updatePhoto(id, { cat: r.form.cat.value, caption: r.form.caption.value.trim() });
   render();
 }
-async function workForm(kindId) {
+async function workForm(kindId, thenWrite = false) {
   const kind = KINDS.find((k) => k.id === kindId) ?? KINDS[0];
   const r = await dialog(
     `<h3>${esc(t('w.new'))}</h3>
@@ -1225,7 +1250,7 @@ async function workForm(kindId) {
      <label>${esc(t('w.due'))}</label><input type="date" name="due">
      <label>${esc(t('w.note'))}</label><textarea name="note" rows="2" placeholder="${esc(t('w.notePh'))}"></textarea>
      <input type="hidden" name="kind" value="${kind.id}">
-     ${btns(t('stage.started'))}`,
+     ${btns(t(thenWrite ? 'ses.startWrite' : 'stage.started'))}`,
     (form) => {
       const sizes = () => {
         const k = KINDS.find((x) => x.id === form.kind.value);
@@ -1251,6 +1276,7 @@ async function workForm(kindId) {
   const w = newWork(S, { kind: f.kind.value, size: f.size.value.trim(), title: f.title.value.trim(), client: f.client.value.trim(), note: f.note.value.trim() });
   w.due = f.due.value;
   commit(!!w.due);
+  if (thenWrite) return startWriting(w.id);
   toast(`${t('stage.started')}: ${workLabel(w)}`);
   render();
 }
@@ -1531,6 +1557,7 @@ function viewStats() {
         <tr><td>${esc(t('st.nowStarted'))}</td><td>${now.started}</td></tr>
         <tr><td>${esc(t('st.nowChecked'))}</td><td>${now.checked}</td></tr>
         <tr><td>${esc(t('st.nowGiven'))}</td><td>${now.given}</td></tr>
+        ${writtenMs(S, from, to) >= 60000 ? `<tr><td>✍️ ${esc(t('st.written'))}</td><td>${esc(dur(writtenMs(S, from, to)))}</td></tr>` : ''}
       </table>
     </section>
     ${week}
@@ -1833,6 +1860,8 @@ function viewSettings() {
         <label>${esc(t('set.end'))}<input type="time" name="end" value="${s.end}"></label>
         <label>${esc(t('set.interval'))}<input type="number" name="interval" min="15" max="180" step="5" value="${s.interval}"></label>
       </div>
+      <label>${esc(t('set.breaksBy'))}<select name="breaksBy">${['session', 'clock'].map((v) => `<option value="${v}" ${(s.breaksBy ?? 'session') === v ? 'selected' : ''}>${esc(t(`set.breaksBy.${v}`))}</option>`).join('')}</select></label>
+      <p class="muted small">${esc(t('set.breaksByNote'))}</p>
       <p class="muted">${esc(t('set.restNote'))}</p>
     </section>`,
     calendar: `<section class="card" id="calendar">
@@ -1854,6 +1883,7 @@ function viewSettings() {
     checklist: `<section class="card" id="checklist">
       <h3>📋 ${esc(t('chk.title'))}</h3>
       <label class="sw"><input type="checkbox" name="checkOn" ${s.checkOn !== false ? 'checked' : ''}> ${esc(t('set.checkOn'))}</label>
+      ${s.checkOn !== false ? `<label class="sw"><input type="checkbox" name="checkEach" ${s.checkEach ? 'checked' : ''}> ${esc(t('set.checkEach'))}</label>` : ''}
       <ul class="chk set">${CHECK_IDS.map((id) => `<li><label class="sw"><input type="checkbox" data-chk-off="${id}" ${(S.checklist.off ?? []).includes(id) ? '' : 'checked'}> <span><b>${esc(t(`chk.${id}`))}</b><small>${esc(t(`chk.${id}.note`))}</small></span></label></li>`).join('')}
         ${(S.checklist.custom ?? []).map((x) => `<li><span class="sw"><span>✍️ <b>${esc(x.text)}</b></span></span><button class="ghost small" data-chk-del="${x.id}" aria-label="${esc(t('chk.del'))}">✕</button></li>`).join('')}</ul>
       <div class="row"><input id="chk-new" placeholder="${esc(t('chk.addPh'))}" maxlength="120"><button data-act="chk-add">${esc(t('chk.add'))}</button></div>
@@ -1984,7 +2014,7 @@ function onSettingChange(e) {
   if (el.name === 'font') applyFont();
   if (['land', 'city', 'cholOff'].includes(el.name)) applyCalendar();
   commit(true);
-  if (['lang', 'theme', 'font', 'land', 'city', 'erevMode', 'erevBefore', 'fridayEnd', 'cholOff', 'checkOn'].includes(el.name)) render();
+  if (['lang', 'theme', 'font', 'land', 'city', 'erevMode', 'erevBefore', 'fridayEnd', 'cholOff', 'checkOn', 'breaksBy'].includes(el.name)) render();
   toast(t('saved'));
 }
 
@@ -2153,10 +2183,13 @@ document.addEventListener('click', async (e) => {
       day.off = false;
       delete day.endedAt;
       delete day.pausedAt;
+      if (S.settings.breaksBy === 'session' && day.startedAt && !isRunning(S)) day.pausedAt = Date.now(); // перерывы ждут письма
       commit(true);
       return render();
     case 'start-mezuzah': return quickMezuzah();
-    case 'new-work': return workForm('mezuzah');
+    case 'new-work': return workForm('other', tab === 'day');
+    case 'unwritten': return unwritten();
+    case 'sess-open': return S.session && openWork(S.session.workId);
     case 'perm':
       await permission(true);
       commit(true);

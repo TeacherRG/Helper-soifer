@@ -1,6 +1,10 @@
 // Тексты главного экрана 2.11: «Моя работа», рабочая сессия, «Что требует внимания».
 export const DAY = {
   ru: {
+    'ses.startWrite': 'Начать писать', 'ses.card': 'Карточка', 'ses.workTime': 'За письмом: {time} · сессий: {n}', 'ses.writtenOn': 'Письмо закончено: {date}', 'ses.unwritten': 'Снять отметку',
+    'h.unwritten': 'Отметка «письмо закончено» снята', 'st.written': 'Время за письмом',
+    'set.checkEach': 'И перед началом каждой новой работы', 'set.breaksBy': 'Перерывы считать', 'set.breaksBy.session': 'От начала письма', 'set.breaksBy.clock': 'По часам рабочего дня',
+    'set.breaksByNote': '«От начала письма»: напоминания идут, только пока идёт сессия письма; пауза их останавливает. «По часам»: каждый рабочий день с начала до конца, даже если сессию не запускать.',
     'unit.h': 'ч',
     'ses.myDay': 'Мой рабочий день', 'ses.current': 'Моя текущая работа', 'ses.nothing': 'Работа ещё не начата. С чего начнём?',
     'ses.startedOn': 'начата {date}', 'ses.writing': 'Пишу', 'ses.paused': 'Пауза', 'ses.total': 'всего {time}', 'ses.today': 'Сегодня за письмом: {time}',
@@ -23,6 +27,10 @@ export const DAY = {
     'set.programNote': 'Четыре темы упражнений по кругу: шея и плечи, глаза, спина, кисти. Тема сменяется, только когда занятие завершено.',
   },
   he: {
+    'ses.startWrite': 'להתחיל לכתוב', 'ses.card': 'כרטיס', 'ses.workTime': 'בכתיבה: {time} · פעמים: {n}', 'ses.writtenOn': 'הכתיבה הסתיימה: {date}', 'ses.unwritten': 'לבטל סימון',
+    'h.unwritten': 'הסימון ״הכתיבה הסתיימה״ בוטל', 'st.written': 'זמן כתיבה',
+    'set.checkEach': 'וגם לפני תחילת כל עבודה חדשה', 'set.breaksBy': 'לספור הפסקות', 'set.breaksBy.session': 'מתחילת הכתיבה', 'set.breaksBy.clock': 'לפי שעות יום העבודה',
+    'set.breaksByNote': '״מתחילת הכתיבה״: התזכורות פועלות רק בזמן כתיבה; הפסקה עוצרת אותן. ״לפי שעות״: בכל יום עבודה מתחילתו עד סופו, גם בלי להפעיל כתיבה.',
     'unit.h': 'ש׳',
     'ses.myDay': 'יום העבודה שלי', 'ses.current': 'העבודה הנוכחית שלי', 'ses.nothing': 'עוד לא התחלתי עבודה. במה מתחילים?',
     'ses.startedOn': 'התחלתי {date}', 'ses.writing': 'כותב', 'ses.paused': 'הפסקה', 'ses.total': 'סה״כ {time}', 'ses.today': 'היום בכתיבה: {time}',
@@ -44,6 +52,10 @@ export const DAY = {
     'set.programNote': 'ארבעה נושאי תרגילים בסבב: צוואר וכתפיים, עיניים, גב, ידיים. הנושא מתחלף רק כשהאימון הושלם.',
   },
   en: {
+    'ses.startWrite': 'Start writing', 'ses.card': 'Card', 'ses.workTime': 'Writing: {time} · sessions: {n}', 'ses.writtenOn': 'Writing finished: {date}', 'ses.unwritten': 'Clear the mark',
+    'h.unwritten': '“Writing finished” mark cleared', 'st.written': 'Writing time',
+    'set.checkEach': 'And before starting each new work', 'set.breaksBy': 'Count breaks', 'set.breaksBy.session': 'From the start of writing', 'set.breaksBy.clock': 'By working-day hours',
+    'set.breaksByNote': '“From the start of writing”: reminders run only while a writing session runs; a pause stops them. “By hours”: every working day from start to end, even without a session.',
     'unit.h': 'h',
     'ses.myDay': 'My working day', 'ses.current': 'My current work', 'ses.nothing': 'No work started yet. What shall we begin with?',
     'ses.startedOn': 'started {date}', 'ses.writing': 'Writing', 'ses.paused': 'Paused', 'ses.total': '{time} in total', 'ses.today': 'Writing today: {time}',
