@@ -63,4 +63,30 @@ r = await call('GET', '/api/portal');
 assert.equal(r.d.items.length, 1); assert.equal(r.d.sofers[0].slug, 'ivan-petrov');
 r = await call('GET', '/api/admin/applications', null, 'ADMIN');
 assert.deepEqual(r.d.applications.map((a) => a.status).sort(), ['approved', 'new', 'rejected']);
+
+// общая база почерков: снимок настроечной мезузы с ктавом -> R2 + строка в D1; админ видит счётчики и снимок
+const R2 = new Map();
+env.KTAV = { put: async (k, v) => R2.set(k, v), get: async (k) => (R2.has(k) ? { body: R2.get(k) } : null) };
+const jpg = (x) => { const b = new Uint8Array(5000); b[0] = 0xff; b[1] = 0xd8; b[2] = x; return b; };
+const up = async (q, body) => {
+  const res = await worker.fetch(new Request('https://w.test/api/ktav/photos?' + q, { method: 'POST', body, headers: { 'Content-Type': 'image/jpeg', 'CF-Connecting-IP': '10.0.9.9' } }), env);
+  return { status: res.status, d: await res.json() };
+};
+r = await up('ktav=chabad&set=abcdef0123&n=1', jpg(1));
+assert.equal(r.status, 201); const pid = r.d.id;
+assert.equal(R2.size, 1); assert.ok([...R2.keys()][0].startsWith('chabad/'));
+assert.equal((await up('ktav=chabad&set=abcdef0123&n=1', jpg(1))).d.duplicate, true, 'тот же снимок второй раз не хранится');
+assert.equal(R2.size, 1);
+assert.equal((await up('ktav=xxx&set=abcdef0123&n=2', jpg(2))).status, 400, 'неизвестный ктав');
+assert.equal((await up('ktav=ari&set=abcdef0123&n=2', new Uint8Array(5000))).status, 400, 'не JPEG');
+assert.equal((await up('ktav=ari&set=abcdef0123&n=2', jpg(2))).status, 201);
+r = await call('GET', '/api/admin/ktav', null, 'ADMIN');
+assert.deepEqual(r.d.counts.map((c) => `${c.ktav}:${c.photos}:${c.sofers}`).sort(), ['ari:1:1', 'chabad:1:1']);
+assert.equal((await call('GET', '/api/admin/ktav')).status, 401);
+const ph = await worker.fetch(new Request(`https://w.test/api/admin/ktav/${pid}`, { headers: { Authorization: 'Bearer ADMIN' } }), env);
+assert.equal(ph.headers.get('Content-Type'), 'image/jpeg');
+for (let i = 3; i <= 12; i++) await up(`ktav=velish&set=abcdef0123&n=${i % 20 || 1}`, jpg(i));
+assert.equal((await up('ktav=velish&set=abcdef0123&n=4', jpg(99))).status, 429, 'не больше 12 снимков с адреса в день');
+delete env.KTAV;
+assert.equal((await up('ktav=ari&set=abcdef0123&n=3', jpg(50))).status, 503);
 console.log('portal-worker: OK');

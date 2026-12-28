@@ -14,12 +14,13 @@ import qrcode from 'qrcode-generator';
 import { HELP } from './help.js';
 import { Share } from '@capacitor/share';
 import * as photoCheck from './check.js';
+import * as ktavShare from './ktavshare.js';
 import { itemFromWork, keyFrom, markRequestsSeen, newRequests, photoDataUrl, portalDelete, loadPlaces, portalApply, portalKey, portalLoad, portalPlaces, portalSave, setPortalKey, SITE_URL, statusOf } from './portal.js';
 import { attention, clockMs, dropWorkSessions, durText, endSession, isRunning, isWriting, pauseSession, resumeSession, sessionMs, settleSession, startSession, workMs, writtenMs } from './session.js';
 import { byLevel, findingText } from './checktext.js';
 import { checkHelp, dir, LANGS, lang, localItem, localTheme, safety, setLang, soferTip, stopText, t } from './i18n.js';
 
-const VERSION = '2.16.0';
+const VERSION = '2.17.0';
 // номер релиза на GitHub (общий с программой для компьютера) — подставляется при сборке из файла VERSION
 const RELEASE = typeof __RELEASE__ !== 'undefined' ? __RELEASE__ : '';
 const REPO = 'TeacherRG/Helper-soifer';
@@ -33,7 +34,7 @@ let workFilter = 'active';
 let workPage = null; // открытая страница работы (id)
 let workQuery = '';
 let checkOpen = false; // открыт экран «Проверка по фото»
-const chk = { avail: null, setup: null, busy: false, stage: '', res: null, error: '', cov: null, own: 0, what: '', amud: '', msg: '', learned: new Set(), addedAll: false };
+const chk = { avail: null, setup: null, outbox: 0, busy: false, stage: '', res: null, error: '', cov: null, own: 0, what: '', amud: '', msg: '', learned: new Set(), addedAll: false };
 let workMode = localStorage.getItem('sofer_day_wmode') === 'cal' ? 'cal' : 'list';
 let calMonth = null; // 'YYYY-MM'
 let calDay = null; // выбранный день календаря
@@ -1002,12 +1003,15 @@ function viewCheck() {
     h += `<section class="card">
       <h3>${esc(t('fc.setup.title'))}</h3>
       <p class="muted">${esc(t('fc.setup.intro', { n }))}</p>
+      <label>${esc(t('fc.ktav'))}<select data-ktav ${chk.busy ? 'disabled' : ''}><option value="">${esc(t('fc.ktav.pick'))}</option>${ktavShare.KTAVS.map((k) => `<option value="${k}" ${ktavShare.chosenKtav() === k ? 'selected' : ''}>${esc(t(`fc.ktav.${k}`))}</option>`).join('')}</select></label>
+      <p class="muted small">${esc(t('fc.share.note'))}</p>
       <p><b>${esc(t('fc.setup.progress', { done: chk.setup, n }))}</b></p>
       <progress class="setup-bar" max="${n}" value="${chk.setup}"></progress>
-      <div class="row"><label class="btn primary ${chk.busy ? 'off' : ''}">${esc(t('fc.setup.pick', { k: chk.setup + 1 }))}<input type="file" accept="image/*" data-setupphoto hidden ${chk.busy ? 'disabled' : ''}></label></div>
+      ${ktavShare.chosenKtav() ? `<div class="row"><label class="btn primary ${chk.busy ? 'off' : ''}">${esc(t('fc.setup.pick', { k: chk.setup + 1 }))}<input type="file" accept="image/*" data-setupphoto hidden ${chk.busy ? 'disabled' : ''}></label></div>` : `<p class="warn-t">${esc(t('fc.ktav.need'))}</p>`}
       ${chk.busy ? `<p class="chk-wait"><i class="spin"></i> ${esc(t(`fc.stage.${chk.stage || 'python'}`))}</p>` : ''}
       ${chk.error ? `<p class="warn-t">${esc(chk.error)}</p>` : ''}
       ${chk.msg ? `<p class="chk-ok">${esc(chk.msg)}</p>` : ''}
+      ${chk.outbox ? `<p class="muted small">${esc(t('fc.share.wait', { n: chk.outbox }))}</p>` : ''}
     </section>`;
   } else h += `<section class="card">
       <p class="muted">${esc(t('fc.intro'))}</p>
@@ -1017,6 +1021,7 @@ function viewCheck() {
       ${chk.busy ? `<p class="chk-wait"><i class="spin"></i> ${esc(t(`fc.stage.${chk.stage || 'python'}`))}</p>` : ''}
       ${chk.error ? `<p class="warn-t">${esc(chk.error)}</p>` : ''}
       ${!r && chk.msg ? `<p class="chk-ok">${esc(chk.msg)}</p>` : ''}
+      ${chk.outbox ? `<p class="muted small">${esc(t('fc.share.wait', { n: chk.outbox }))}</p>` : ''}
     </section>`;
   if (r && !setupLeft) {
     const li = (level) => byLevel(r.found, level).map((f) => `<li>${esc(findingText(f, t))}</li>`).join('');
@@ -1101,8 +1106,16 @@ async function openCheck() {
     chk.avail = await photoCheck.available();
     chk.own = await photoCheck.learnedCount().catch(() => 0);
     chk.setup = await photoCheck.setupDone().catch(() => 0);
+    chk.outbox = await ktavShare.pendingCount();
     if (checkOpen) render();
   }
+  shareFlush();
+}
+// снимки настроечных мезуз, которые ещё не дошли до общей базы почерков
+async function shareFlush() {
+  const before = chk.outbox;
+  chk.outbox = await ktavShare.flush();
+  if (chk.outbox !== before && checkOpen && tab === 'works' && !chk.busy) render();
 }
 function runCheck(file) {
   const what = chk.what === 'amud' ? String(parseInt(chk.amud, 10) || '') : chk.what;
@@ -1131,6 +1144,11 @@ function runSetup(file) {
       chk.error = t(`fc.setup.why.${r.why}`, { n: r.n });
       return;
     }
+    // в общую базу почерков — снимок, уменьшенный так же, как для проверки (в фоне: ждать сети не нужно)
+    photoCheck.jpegBytes(file).then((b) => ktavShare.share(b, k)).then((n) => {
+      chk.outbox = n ?? chk.outbox;
+      if (checkOpen && tab === 'works' && !chk.busy) render();
+    }).catch(() => {});
     chk.cov = { coverage: r.coverage, target: r.target, total: r.total };
     chk.msg = k >= photoCheck.SETUP_N ? `${t('fc.setup.added', { k, n: r.added })} ${t('fc.setup.done')}` : t('fc.setup.added', { k, n: r.added });
   });
@@ -2578,6 +2596,10 @@ document.addEventListener('change', (e) => {
     return render();
   }
   if (e.target.matches('[data-chkamud]')) return void (chk.amud = e.target.value);
+  if (e.target.matches('select[data-ktav]')) {
+    ktavShare.chooseKtav(e.target.value);
+    return render();
+  }
   if (e.target.matches('input[data-addphoto]')) {
     const files = [...e.target.files];
     e.target.value = '';
@@ -2638,6 +2660,7 @@ async function start() {
     (what, extra) => (what === 'study' ? ((studyDay = null), go('study')) : what === 'micro' ? openMicro() : what === 'due' || what === 'recheck' || what === 'elul' ? (extra?.work ? openWork(extra.work) : ((workMode = 'cal'), (workPage = null), go('works'))) : openBreak()),
     () => ({ title: t('n.break.title'), body: t('n.snoozed') }),
   );
+  setTimeout(() => ktavShare.flush().catch(() => {}), 5000); // снимки для общей базы почерков, не дошедшие раньше
   if (native) checkUpdate(false); // раз в 6 часов, тихо: найденная версия покажется полосой на главном экране
   if (!S.onboarded) openOnboarding();
   else if (S.settings.breaksOn || S.settings.studyOn) {

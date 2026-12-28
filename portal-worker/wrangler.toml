@@ -8,6 +8,11 @@ binding = "DB"
 database_name = "sofer-portal"
 database_id = "8d412320-95c7-4089-a0a0-3a2ec0dced49"
 
+# Общая база почерков: снимки настроечных мезуз (бакет создаётся один раз: npx wrangler r2 bucket create sofer-ktav)
+[[r2_buckets]]
+binding = "KTAV"
+bucket_name = "sofer-ktav"
+
 [vars]
 # Адрес страницы портала: из него собираются ссылки для соферов
 PAGE_URL = "https://teacherrg.github.io/Helper-soifer/"

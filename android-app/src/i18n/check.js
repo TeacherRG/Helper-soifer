@@ -3,7 +3,7 @@
 export const CHECK = {
   ru: {
     'fc.archiveNote': "Образцы почерка, добавленные при обучении, в архив пока не входят: при переустановке приложения их нужно добавить заново.",
-    'fc.about': "Проверка по фото работает в самом телефоне: тот же код, что и в программе для компьютера. Снимки и образцы почерка остаются в телефоне. Программа не выносит решения о кашерности и не заменяет проверку магиа.",
+    'fc.about': "Проверка по фото работает в самом телефоне: тот же код, что и в программе для компьютера. Снимки проверок и образцы почерка остаются в телефоне; в общую базу почерков уходят только 4 снимка настроечных мезуз с ктавом. Программа не выносит решения о кашерности и не заменяет проверку магиа.",
     'fc.aboutLibs': "Проверка по фото — открытые программы Pyodide (MPL-2.0), NumPy (BSD) и OpenCV (Apache-2.0).",
     'fc.open': '🔍 Проверка по фото', 'fc.title': 'Проверка по фото', 'fc.back': '‹ Назад',
     'fc.intro': 'Сфотографируйте готовую мезузу или амуд целиком — программа сверит каждую букву с эталоном и с образцами почерка. Всё считается в телефоне, снимок никуда не отправляется.',
@@ -52,7 +52,11 @@ export const CHECK = {
     'fc.own': 'Добавлено вами: {n}', 'fc.ownClear': 'Удалить всё добавленное мной', 'fc.ownClearQ': 'Удалить все образцы, которые вы добавили в этом телефоне ({n})? Встроенная база останется.',
     'fc.baseLoad': 'Показать базу почерка',
     'fc.setup.title': 'Сначала — ваш почерк',
-    'fc.setup.intro': 'Перед первой проверкой программа выучит ваш почерк. Сфотографируйте {n} разные мезузы своего письма — уже проверенные, без ошибок. Каждую снимайте целиком, сверху, при ровном свете. Программа сама разложит буквы по тикуну и добавит их в базу почерка — больше ничего делать не нужно. Снимки остаются в телефоне.',
+    'fc.ktav': 'Ваш ктав', 'fc.ktav.pick': '— выберите ктав —', 'fc.ktav.need': 'Сначала выберите ваш ктав.',
+    'fc.ktav.ari': 'Ари (Аризаль)', 'fc.ktav.beit-yosef': 'Бейт Йосеф', 'fc.ktav.chabad': 'Хабад (Алтер Ребе)', 'fc.ktav.velish': 'Велиш (сефардский)',
+    'fc.share.note': 'Снимки этих 4 мезуз вместе с выбранным ктавом мы получаем в общую базу почерков: по ним программа учится правильно разбирать разные почерки. Имя, телефон и данные о работах не передаются — только снимки и ктав. Обычные проверки по фото никуда не отправляются.',
+    'fc.share.wait': 'Ждут отправки в общую базу почерков: {n} — уйдут сами, когда будет связь.',
+    'fc.setup.intro': 'Перед первой проверкой программа выучит ваш почерк. Сфотографируйте {n} разные мезузы своего письма — уже проверенные, без ошибок. Каждую снимайте целиком, сверху, при ровном свете. Программа сама разложит буквы по тикуну и добавит их в базу почерка — больше ничего делать не нужно.',
     'fc.setup.progress': 'Выучено мезуз: {done} из {n}', 'fc.setup.pick': '📷 Снять мезузу № {k}',
     'fc.setup.added': 'Мезуза № {k} выучена: образцов почерка — {n}.', 'fc.setup.done': 'Почерк выучен — проверка по фото включена.',
     'fc.setup.why.kind': 'На снимке не мезуза — для настройки нужна мезуза целиком.',
@@ -64,7 +68,7 @@ export const CHECK = {
   },
   he: {
     'fc.archiveNote': "דוגמאות הכתב שנוספו בלימוד עדיין אינן נכללות בארכיון: אחרי התקנה מחדש יש להוסיפן שוב.",
-    'fc.about': "הבדיקה לפי תמונה פועלת בטלפון עצמו: אותו קוד שבתוכנה למחשב. התמונות ודוגמאות הכתב נשארות בטלפון. התוכנה אינה פוסקת על כשרות ואינה מחליפה בדיקת מגיה.",
+    'fc.about': "הבדיקה לפי תמונה פועלת בטלפון עצמו: אותו קוד שבתוכנה למחשב. תמונות הבדיקות ודוגמאות הכתב נשארות בטלפון; למאגר הכתבים המשותף נשלחות רק 4 התמונות של מזוזות ההתאמה, עם הכתב. התוכנה אינה פוסקת על כשרות ואינה מחליפה בדיקת מגיה.",
     'fc.aboutLibs': "בדיקה לפי תמונה — התוכנות הפתוחות Pyodide ‏(MPL-2.0), ‏NumPy ‏(BSD) ו־OpenCV ‏(Apache-2.0).",
     'fc.open': '🔍 בדיקה לפי תמונה', 'fc.title': 'בדיקה לפי תמונה', 'fc.back': '› חזרה',
     'fc.intro': 'צלמו את המזוזה או העמוד בשלמותם — התוכנה תשווה כל אות לתיקון ולדוגמאות הכתב. הכול מחושב בטלפון, התמונה אינה נשלחת לשום מקום.',
@@ -113,7 +117,11 @@ export const CHECK = {
     'fc.own': 'הוספתם: {n}', 'fc.ownClear': 'למחוק את כל מה שהוספתי', 'fc.ownClearQ': 'למחוק את כל הדוגמאות שהוספתם בטלפון זה ({n})? המאגר המובנה יישאר.',
     'fc.baseLoad': 'להציג את מאגר הכתב',
     'fc.setup.title': 'קודם — הכתב שלכם',
-    'fc.setup.intro': 'לפני הבדיקה הראשונה התוכנה תלמד את הכתב שלכם. צלמו {n} מזוזות שונות בכתב ידכם — שכבר נבדקו ואין בהן טעויות. צלמו כל אחת בשלמותה, מלמעלה, באור אחיד. התוכנה תסדר בעצמה את האותיות לפי התיקון ותוסיף אותן למאגר הכתב — אין צורך לעשות דבר נוסף. התמונות נשארות בטלפון.',
+    'fc.ktav': 'הכתב שלכם', 'fc.ktav.pick': '— בחרו כתב —', 'fc.ktav.need': 'קודם בחרו את הכתב שלכם.',
+    'fc.ktav.ari': 'האר״י', 'fc.ktav.beit-yosef': 'בית יוסף', 'fc.ktav.chabad': 'חב״ד (אדמו״ר הזקן)', 'fc.ktav.velish': 'וועליש (ספרדי)',
+    'fc.share.note': 'את התמונות של 4 המזוזות האלה, יחד עם הכתב שבחרתם, אנו מקבלים למאגר כתבים משותף: לפיהן התוכנה לומדת לזהות נכון כתבים שונים. שם, טלפון ונתוני עבודות אינם נשלחים — רק התמונות והכתב. בדיקות רגילות לפי תמונה אינן נשלחות לשום מקום.',
+    'fc.share.wait': 'ממתינות לשליחה למאגר הכתבים: {n} — יישלחו מעצמן כשיהיה חיבור.',
+    'fc.setup.intro': 'לפני הבדיקה הראשונה התוכנה תלמד את הכתב שלכם. צלמו {n} מזוזות שונות בכתב ידכם — שכבר נבדקו ואין בהן טעויות. צלמו כל אחת בשלמותה, מלמעלה, באור אחיד. התוכנה תסדר בעצמה את האותיות לפי התיקון ותוסיף אותן למאגר הכתב — אין צורך לעשות דבר נוסף.',
     'fc.setup.progress': 'מזוזות שנלמדו: {done} מתוך {n}', 'fc.setup.pick': '📷 לצלם מזוזה מס׳ {k}',
     'fc.setup.added': 'מזוזה מס׳ {k} נלמדה: דוגמאות כתב — {n}.', 'fc.setup.done': 'הכתב נלמד — הבדיקה לפי תמונה פעילה.',
     'fc.setup.why.kind': 'בתמונה אין מזוזה — להתאמה צריך מזוזה שלמה.',
@@ -125,7 +133,7 @@ export const CHECK = {
   },
   en: {
     'fc.archiveNote': "Handwriting samples added by teaching are not yet part of the archive: after reinstalling the app they must be added again.",
-    'fc.about': "The photo check runs on the phone itself — the same code as the desktop program. Photos and handwriting samples stay on the phone. The app gives no ruling on kashrut and does not replace a magiah.",
+    'fc.about': "The photo check runs on the phone itself — the same code as the desktop program. Check photos and handwriting samples stay on the phone; only the 4 setup mezuzah photos, with the ktav, go to the shared handwriting database. The app gives no ruling on kashrut and does not replace a magiah.",
     'fc.aboutLibs': "Photo check — the open-source Pyodide (MPL-2.0), NumPy (BSD) and OpenCV (Apache-2.0).",
     'fc.open': '🔍 Check by photo', 'fc.title': 'Check by photo', 'fc.back': '‹ Back',
     'fc.intro': 'Photograph the whole finished mezuzah or column — the app compares every letter with the tikkun and with the handwriting samples. Everything is computed on the phone; the photo is not sent anywhere.',
@@ -174,7 +182,11 @@ export const CHECK = {
     'fc.own': 'Added by you: {n}', 'fc.ownClear': 'Delete everything I added', 'fc.ownClearQ': 'Delete all samples you added on this phone ({n})? The built-in database stays.',
     'fc.baseLoad': 'Show the handwriting database',
     'fc.setup.title': 'First — your handwriting',
-    'fc.setup.intro': 'Before the first check the app learns your handwriting. Photograph {n} different mezuzot you wrote — already checked, with no errors. Shoot each one whole, from straight above, in even light. The app lays the letters onto the tikkun by itself and adds them to the handwriting database — nothing else to do. The photos stay on the phone.',
+    'fc.ktav': 'Your ktav', 'fc.ktav.pick': '— choose a ktav —', 'fc.ktav.need': 'First choose your ktav.',
+    'fc.ktav.ari': 'Ari (Arizal)', 'fc.ktav.beit-yosef': 'Beit Yosef', 'fc.ktav.chabad': 'Chabad (Alter Rebbe)', 'fc.ktav.velish': 'Velish (Sephardic)',
+    'fc.share.note': 'We receive the photos of these 4 mezuzot, together with the ktav you chose, into a shared handwriting database: from them the app learns to read different handwritings correctly. Your name, phone and work records are not sent — only the photos and the ktav. Regular photo checks are not sent anywhere.',
+    'fc.share.wait': 'Waiting to be sent to the handwriting database: {n} — they will go by themselves when there is a connection.',
+    'fc.setup.intro': 'Before the first check the app learns your handwriting. Photograph {n} different mezuzot you wrote — already checked, with no errors. Shoot each one whole, from straight above, in even light. The app lays the letters onto the tikkun by itself and adds them to the handwriting database — nothing else to do.',
     'fc.setup.progress': 'Mezuzot learned: {done} of {n}', 'fc.setup.pick': '📷 Photograph mezuzah no. {k}',
     'fc.setup.added': 'Mezuzah no. {k} learned: handwriting samples — {n}.', 'fc.setup.done': 'Handwriting learned — the photo check is on.',
     'fc.setup.why.kind': 'This is not a mezuzah — setup needs a whole mezuzah.',
@@ -191,7 +203,7 @@ export const HELP = {
   ru: [
     { title: 'Первый шаг: 4 мезузы вашего письма', items: [
       'Перед первой проверкой программа просит сфотографировать 4 разные мезузы, написанные вами, — проверенные, без ошибок. Каждая буква такой мезузы сама встаёт на своё место в тикуне и становится образцом вашего почерка: из четырёх мезуз набирается больше тысячи образцов, около ста на каждую букву.',
-      'Ничего отправлять и подтверждать не нужно: всё делается в телефоне, сразу после снимка. Если снимок не подходит (не мезуза, нерезко, много несошедшихся слов), программа скажет, что переснять, и этот снимок не засчитает.',
+      'Перед первым снимком выберите свой ктав: Ари, Бейт Йосеф, Хабад или Велиш. Подтверждать буквы не нужно: разбор идёт в телефоне, сразу после снимка. Сами снимки этих 4 мезуз с ктавом уходят в общую базу почерков проекта (без имени и контактов) — по ним программа учится разным почеркам; без связи они ждут в телефоне и уходят позже. Если снимок не подходит (не мезуза, нерезко, много несошедшихся слов), программа скажет, что переснять, и этот снимок не засчитает.',
       'Снимайте только мезузы без ошибок: всё, что на них написано, программа считает правильным. Ошиблись — «Удалить всё добавленное мной» и пройдите настройку заново.',
     ] },
     { title: 'Проверка по фото: как снимать', items: [
@@ -220,7 +232,7 @@ export const HELP = {
   he: [
     { title: 'צעד ראשון: 4 מזוזות בכתב ידכם', items: [
       'לפני הבדיקה הראשונה התוכנה מבקשת לצלם 4 מזוזות שונות שכתבתם — בדוקות, בלי טעויות. כל אות במזוזה כזו נכנסת בעצמה למקומה בתיקון והופכת לדוגמה של הכתב שלכם: מארבע מזוזות מצטברות יותר מאלף דוגמאות, כמאה לכל אות.',
-      'אין צורך לשלוח או לאשר דבר: הכול נעשה בטלפון, מיד אחרי הצילום. אם התמונה אינה מתאימה (לא מזוזה, לא חדה, הרבה מילים שלא התאימו), התוכנה תגיד מה לצלם שוב ולא תספור אותה.',
+      'לפני הצילום הראשון בחרו את הכתב שלכם: האר״י, בית יוסף, חב״ד או וועליש. אין צורך לאשר אותיות: הניתוח נעשה בטלפון, מיד אחרי הצילום. התמונות של 4 המזוזות האלה, עם הכתב, נשלחות למאגר הכתבים המשותף של הפרויקט (בלי שם ופרטי קשר) — לפיהן התוכנה לומדת כתבים שונים; בלי חיבור הן ממתינות בטלפון ונשלחות אחר כך. אם התמונה אינה מתאימה (לא מזוזה, לא חדה, הרבה מילים שלא התאימו), התוכנה תגיד מה לצלם שוב ולא תספור אותה.',
       'צלמו רק מזוזות בלי טעויות: כל מה שכתוב בהן התוכנה מחשיבה לנכון. טעיתם — ״למחוק את כל מה שהוספתי״ ולעבור את ההתאמה מחדש.',
     ] },
     { title: 'בדיקה לפי תמונה: איך לצלם', items: [
@@ -249,7 +261,7 @@ export const HELP = {
   en: [
     { title: 'First step: 4 mezuzot you wrote', items: [
       'Before the first check the app asks you to photograph 4 different mezuzot you wrote — checked, with no errors. Every letter of such a mezuzah falls into its place in the tikkun by itself and becomes a sample of your handwriting: four mezuzot give over a thousand samples, about a hundred of every letter.',
-      'Nothing to send or confirm: it all happens on the phone, right after the photo. If a photo does not fit (not a mezuzah, not sharp, many words that did not match), the app says what to retake and does not count it.',
+      'Before the first photo choose your ktav: Ari, Beit Yosef, Chabad or Velish. No letters to confirm: the analysis runs on the phone, right after the photo. The photos of these 4 mezuzot, with the ktav, go to the project’s shared handwriting database (no name or contacts) — from them the app learns different handwritings; with no connection they wait on the phone and go later. If a photo does not fit (not a mezuzah, not sharp, many words that did not match), the app says what to retake and does not count it.',
       'Use only mezuzot with no errors: the app treats everything written on them as correct. Made a mistake — “Delete everything I added” and do the setup again.',
     ] },
     { title: 'Check by photo: how to shoot', items: [

@@ -89,7 +89,7 @@ export function start(stage) {
 
 export const coverageNow = () => call('coverage');
 
-async function jpegBytes(file) {
+export async function jpegBytes(file) {
   let bmp;
   try {
     bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });

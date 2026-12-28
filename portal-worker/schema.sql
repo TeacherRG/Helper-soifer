@@ -55,3 +55,20 @@ CREATE TABLE IF NOT EXISTS applications (
 );
 CREATE INDEX IF NOT EXISTS applications_by_status ON applications(status, created_ts DESC);
 CREATE INDEX IF NOT EXISTS applications_by_ip ON applications(ip_hash, created_ts);
+
+-- Общая база почерков: снимки настроечных мезуз из приложения «День софера» (сами файлы — в R2, привязка KTAV).
+-- Без имён и контактов: ктав, метка набора (случайная, одна на установку приложения), номер мезузы в наборе.
+CREATE TABLE IF NOT EXISTS ktav_photos (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  ktav       TEXT NOT NULL,                 -- ari | beit-yosef | chabad | velish
+  r2_key     TEXT NOT NULL,
+  size       INTEGER NOT NULL,
+  set_id     TEXT NOT NULL,
+  n          INTEGER NOT NULL,
+  hash       TEXT NOT NULL UNIQUE,          -- тот же снимок второй раз не хранится
+  created_at TEXT NOT NULL,
+  created_ts INTEGER NOT NULL,
+  ip_hash    TEXT NOT NULL DEFAULT ''        -- только для ограничения частоты
+);
+CREATE INDEX IF NOT EXISTS ktav_photos_by_ktav ON ktav_photos(ktav, created_ts DESC);
+CREATE INDEX IF NOT EXISTS ktav_photos_by_ip ON ktav_photos(ip_hash, created_ts);

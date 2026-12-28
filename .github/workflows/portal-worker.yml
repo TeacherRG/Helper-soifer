@@ -1,6 +1,7 @@
 # Выкладывает сервер общего портала (portal-worker/) на Cloudflare Workers и обновляет схему базы D1.
 # Нужны секреты репозитория (Settings -> Secrets and variables -> Actions):
-#   CLOUDFLARE_API_TOKEN   — токен Cloudflare с правами «Workers Scripts: Edit» и «D1: Edit»
+#   CLOUDFLARE_API_TOKEN   — токен Cloudflare с правами «Workers Scripts: Edit», «D1: Edit» и «Workers R2 Storage: Edit»
+#                            (R2 — общая база почерков, бакет sofer-ktav)
 #   CLOUDFLARE_ACCOUNT_ID  — ID аккаунта Cloudflare (на главной странице панели Cloudflare, справа)
 #   PORTAL_ADMIN_KEY       — ключ администратора портала (любая длинная случайная строка)
 name: Общий портал — сервер

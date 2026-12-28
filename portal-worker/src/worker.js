@@ -17,8 +17,12 @@
 //   GET  /api/admin/applications              заявки соферов на регистрацию
 //   POST /api/admin/applications/<id>/approve {slug, name?} → софер создан, ключ и ссылка-приглашение
 //   POST /api/admin/applications/<id>/reject  отклонить заявку
+//   GET  /api/admin/ktav                      общая база почерков: сколько снимков каждого ктава, последние снимки
+//   GET  /api/admin/ktav/<id>                 сам снимок (JPEG)
 // Без ключа:
 //   POST /api/portal/applications             {name, contact, about?, lang?} — заявка софера на регистрацию
+//   POST /api/ktav/photos?ktav=…&set=…&n=…    снимок проверенной мезузы для общей базы почерков (тело — JPEG);
+//                                             софер согласился на это в приложении, когда выбрал ктав
 //
 // Заявки — чужие имена и телефоны: каждый софер видит только заявки на свои изделия.
 // Ключи хранятся только в виде SHA-256.
@@ -30,6 +34,12 @@ const MAX_REQUESTS_PER_IP_HOUR = 10;
 const PHOTO_RE = /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/;
 const ID_RE = /^[A-Za-z0-9_\-]{1,64}$/;
 const SLUG_RE = /^[a-z0-9][a-z0-9\-]{1,39}$/;
+// Общая база почерков: снимки настроечных мезуз из приложения «День софера». Сами снимки — в R2 (KTAV),
+// в D1 — только ктав, размер и время. Имён, телефонов и ключей при снимке нет.
+export const KTAVS = ["ari", "beit-yosef", "chabad", "velish"];
+const MAX_KTAV_PHOTO = 6_000_000;     // байт JPEG
+const MAX_KTAV_PER_IP_DAY = 12;
+const SET_RE = /^[a-f0-9]{8,32}$/;
 
 class HttpError extends Error {
   constructor(status, reason) { super(reason); this.status = status; }
@@ -252,6 +262,50 @@ async function addApplication(env, request) {
   return json({ id: r.meta.last_row_id, places: await places(env) }, 201);
 }
 
+async function addKtavPhoto(env, request, url) {
+  if (!env.KTAV) throw new HttpError(503, "хранилище снимков не подключено");
+  const ktav = url.searchParams.get("ktav") || "";
+  const set = url.searchParams.get("set") || "";
+  const n = Number(url.searchParams.get("n") || 0);
+  if (!KTAVS.includes(ktav)) throw new HttpError(400, "неизвестный ктав");
+  if (!SET_RE.test(set) || !(n >= 1 && n <= 20)) throw new HttpError(400, "неверная метка снимка");
+  const len = Number(request.headers.get("Content-Length") || 0);
+  if (len > MAX_KTAV_PHOTO) throw new HttpError(413, "снимок слишком большой");
+  const body = new Uint8Array(await request.arrayBuffer());
+  if (body.length > MAX_KTAV_PHOTO) throw new HttpError(413, "снимок слишком большой");
+  if (body.length < 1000 || body[0] !== 0xff || body[1] !== 0xd8) throw new HttpError(400, "ожидается снимок JPEG");
+  const now = Date.now();
+  const ipHash = await sha256(`${request.headers.get("CF-Connecting-IP") || ""}|${new Date().toISOString().slice(0, 10)}`);
+  const mine = await env.DB.prepare("SELECT COUNT(*) AS n FROM ktav_photos WHERE ip_hash = ? AND created_ts > ?")
+    .bind(ipHash, now - 86_400_000).first();
+  if (mine.n >= MAX_KTAV_PER_IP_DAY) throw new HttpError(429, "слишком много снимков за день — попробуйте завтра");
+  const hash = [...new Uint8Array(await crypto.subtle.digest("SHA-256", body))].slice(0, 8)
+    .map(b => b.toString(16).padStart(2, "0")).join("");
+  const dup = await env.DB.prepare("SELECT id FROM ktav_photos WHERE hash = ?").bind(hash).first();
+  if (dup) return json({ id: dup.id, duplicate: true });
+  const key = `${ktav}/${new Date(now).toISOString().slice(0, 10)}/${set}-${n}-${hash}.jpg`;
+  await env.KTAV.put(key, body, { httpMetadata: { contentType: "image/jpeg" } });
+  const r = await env.DB.prepare(
+    "INSERT INTO ktav_photos (ktav, r2_key, size, set_id, n, hash, created_at, created_ts, ip_hash) VALUES (?,?,?,?,?,?,?,?,?)"
+  ).bind(ktav, key, body.length, set, n, hash, new Date(now).toISOString(), now, ipHash).run();
+  return json({ id: r.meta.last_row_id }, 201);
+}
+
+async function adminKtav(env) {
+  const { results: counts } = await env.DB.prepare(
+    "SELECT ktav, COUNT(*) AS photos, COUNT(DISTINCT set_id) AS sofers FROM ktav_photos GROUP BY ktav").all();
+  const { results: recent } = await env.DB.prepare(
+    "SELECT id, ktav, size, set_id, n, created_at FROM ktav_photos ORDER BY created_ts DESC LIMIT 200").all();
+  return json({ counts, recent });
+}
+
+async function adminKtavPhoto(env, id) {
+  const row = await env.DB.prepare("SELECT r2_key FROM ktav_photos WHERE id = ?").bind(id).first();
+  const obj = row && env.KTAV ? await env.KTAV.get(row.r2_key) : null;
+  if (!obj) throw new HttpError(404, "нет такого снимка");
+  return new Response(obj.body, { headers: { "Content-Type": "image/jpeg", "Cache-Control": "no-store", ...CORS } });
+}
+
 async function adminApplications(env) {
   const r = await env.DB.prepare(
     "SELECT id, name, contact, about, lang, status, slug, created_at FROM applications ORDER BY (status = 'new') DESC, created_ts DESC LIMIT 500"
@@ -350,6 +404,7 @@ async function route(request, env) {
   if (r && m === "DELETE") return deleteItem(env, request, url, r[1]);
   if (p === "/api/portal/requests" && m === "POST") return addRequest(env, request);
   if (p === "/api/portal/applications" && m === "POST") return addApplication(env, request);
+  if (p === "/api/ktav/photos" && m === "POST") return addKtavPhoto(env, request, url);
 
   if (p.startsWith("/api/admin/")) {
     await requireAdmin(env, request, url);
@@ -360,6 +415,9 @@ async function route(request, env) {
     if (p === "/api/admin/applications" && m === "GET") return adminApplications(env);
     r = p.match(/^\/api\/admin\/applications\/(\d{1,9})\/(approve|reject)$/);
     if (r && m === "POST") return r[2] === "approve" ? adminApprove(env, request, Number(r[1])) : adminReject(env, Number(r[1]));
+    if (p === "/api/admin/ktav" && m === "GET") return adminKtav(env);
+    r = p.match(/^\/api\/admin\/ktav\/(\d{1,9})$/);
+    if (r && m === "GET") return adminKtavPhoto(env, Number(r[1]));
   }
   throw new HttpError(404, "нет такого адреса");
 }
