@@ -1146,6 +1146,10 @@ CHECK_PAGE = r"""<!doctype html>
   .hard { border-color:#e5484d; } .hard h2 { color:#ff8a8e; } .okc h2 { color:#3fb27f; }
   .heb { unicode-bidi: plaintext; }
   img { max-width:100%; border-radius:10px; background:#fff; }
+  #editor { display:none; }
+  #view { width:100%; border-radius:10px; background:#000; touch-action:none; cursor:crosshair; display:block; }
+  .tool { background:#14171b; border:1px solid #2c333d; color:#eef1f4; }
+  .tool.on { background:#f2c94c; color:#14171b; border-color:#f2c94c; font-weight:600; }
   .warn { color:#e9a23b; }
 </style>
 </head>
@@ -1153,9 +1157,23 @@ CHECK_PAGE = r"""<!doctype html>
   <h1>Проверка готовой работы по фото</h1>
   <div class="card">
     <p>Сфотографируйте мезузу (или один амуд) целиком: сверху, резко, без бликов и теней. Буквы сверяются
-       с эталоном по вашей базе почерка.</p>
+       с эталоном по вашей базе почерка. Перед проверкой снимок можно обрезать, повернуть и стереть с него лишнее.</p>
     <div class="row">
       <input type="file" id="f" accept="image/*">
+    </div>
+    <div id="editor">
+      <p class="dim" id="hint"></p>
+      <canvas id="view"></canvas>
+      <div class="row">
+        <button class="tool on" id="tCrop" onclick="setTool('crop')">Обрезка</button>
+        <button class="tool" id="tErase" onclick="setTool('erase')">Стёрка</button>
+        <button class="tool" id="rot" onclick="rotate()">Повернуть</button>
+        <button class="tool" id="undo" onclick="undo()" disabled>Отменить</button>
+        <button class="tool" id="reset" onclick="resetAll()">Сбросить</button>
+      </div>
+      <div class="row" id="sizeRow" style="display:none">
+        <label class="dim">Размер стёрки <input type="range" id="size" min="1" max="10" value="4"></label>
+      </div>
     </div>
     <div class="row">
       <select id="what">
@@ -1181,11 +1199,126 @@ function list(title, items, cls) {
   return '<div class="card ' + (cls || '') + '"><h2>' + title + '</h2><ul>' +
     items.map(x => '<li class="heb">' + esc(x) + '</li>').join('') + '</ul></div>';
 }
+// ---- Редактор снимка: обрезка, стёрка, поворот. Правки делаются на снимке в полном размере. ----
+let work = null, orig = null, tool = 'crop', crop = null, drag = null, fill = '#e6e2d8', history = [];
+const view = $('view'), vctx = view.getContext('2d');
+const HINTS = {
+  crop: 'Обрезка: обведите пальцем или мышью работу целиком, с небольшими полями. Лишнее вокруг в проверку не пойдёт.',
+  erase: 'Стёрка: закрасьте то, что мешает, — край соседнего листа, инструмент, тень, пятно рядом с текстом. Буквы не задевайте.'
+};
+function setTool(t) {
+  tool = t;
+  $('tCrop').classList.toggle('on', t === 'crop'); $('tErase').classList.toggle('on', t === 'erase');
+  $('sizeRow').style.display = t === 'erase' ? '' : 'none';
+  $('hint').textContent = HINTS[t];
+}
+function canvasOf(src, w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h;
+  if (src) c.getContext('2d').drawImage(src, 0, 0, w, h); return c; }
+function paperColor(c) {            // цвет пергамента: светлая часть снимка
+  const s = canvasOf(c, 64, 64), d = s.getContext('2d').getImageData(0, 0, 64, 64).data, px = [];
+  for (let i = 0; i < d.length; i += 4) px.push([d[i] + d[i + 1] + d[i + 2], d[i], d[i + 1], d[i + 2]]);
+  px.sort((a, b) => a[0] - b[0]);
+  const p = px[Math.floor(px.length * 0.75)];
+  return 'rgb(' + p[1] + ',' + p[2] + ',' + p[3] + ')';
+}
+function draw() {
+  if (!work) return;
+  const w = Math.min(1400, work.width), k = w / work.width;
+  if (view.width !== w || view.height !== Math.round(work.height * k)) { view.width = w; view.height = Math.round(work.height * k); }
+  vctx.drawImage(work, 0, 0, view.width, view.height);
+  if (crop) {
+    const x = crop.x * k, y = crop.y * k, cw = crop.w * k, ch = crop.h * k;
+    vctx.fillStyle = 'rgba(0,0,0,.55)';
+    vctx.fillRect(0, 0, view.width, y); vctx.fillRect(0, y + ch, view.width, view.height - y - ch);
+    vctx.fillRect(0, y, x, ch); vctx.fillRect(x + cw, y, view.width - x - cw, ch);
+    vctx.strokeStyle = '#f2c94c'; vctx.lineWidth = 3; vctx.strokeRect(x, y, cw, ch);
+  }
+}
+function snapshot() {
+  history.push({img: canvasOf(work, work.width, work.height), crop: crop && {...crop}});
+  if (history.length > 6) history.shift();
+  $('undo').disabled = false;
+}
+function undo() {
+  const s = history.pop(); if (!s) return;
+  work = s.img; crop = s.crop; $('undo').disabled = !history.length; draw();
+}
+function rotate() {
+  if (!work) return;
+  snapshot();
+  const c = canvasOf(null, work.height, work.width), x = c.getContext('2d');
+  x.translate(c.width, 0); x.rotate(Math.PI / 2); x.drawImage(work, 0, 0);
+  x.setTransform(1, 0, 0, 1, 0, 0);     // иначе стёрка потом рисует в повёрнутых координатах
+  work = c; crop = null; draw();
+}
+function resetAll() {
+  if (!orig) return;
+  work = canvasOf(orig, orig.width, orig.height); crop = null; history = []; $('undo').disabled = true; draw();
+}
+function pos(e) {
+  const r = view.getBoundingClientRect();
+  return {x: Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * work.width,
+          y: Math.max(0, Math.min(1, (e.clientY - r.top) / r.height)) * work.height};
+}
+function stroke(a, b) {
+  const x = work.getContext('2d');
+  x.strokeStyle = fill; x.lineCap = 'round'; x.lineJoin = 'round';
+  x.lineWidth = Math.max(work.width, work.height) * 0.006 * $('size').value;
+  x.beginPath(); x.moveTo(a.x, a.y); x.lineTo(b.x + 0.01, b.y + 0.01); x.stroke();
+}
+view.addEventListener('pointerdown', e => {
+  if (!work) return;
+  e.preventDefault(); view.setPointerCapture(e.pointerId);
+  snapshot();
+  drag = pos(e);
+  if (tool === 'erase') { stroke(drag, drag); draw(); } else { crop = null; }
+});
+view.addEventListener('pointermove', e => {
+  if (!drag) return;
+  const p = pos(e);
+  if (tool === 'erase') { stroke(drag, p); drag = p; }
+  else crop = {x: Math.min(drag.x, p.x), y: Math.min(drag.y, p.y), w: Math.abs(p.x - drag.x), h: Math.abs(p.y - drag.y)};
+  draw();
+});
+function endDrag() {
+  if (!drag) return;
+  drag = null;
+  if (crop && (crop.w < work.width * 0.05 || crop.h < work.height * 0.05)) crop = null;   // случайное касание
+  draw();
+}
+view.addEventListener('pointerup', endDrag); view.addEventListener('pointercancel', endDrag);
+$('f').onchange = async () => {
+  const file = $('f').files[0];
+  $('out').innerHTML = ''; $('msg').textContent = '';
+  if (!file) { $('editor').style.display = 'none'; work = orig = null; return; }
+  try {
+    const bmp = await createImageBitmap(file, {imageOrientation: 'from-image'});
+    const lim = 4096, k = Math.min(1, lim / Math.max(bmp.width, bmp.height));    // больше холст телефона не тянет
+    orig = canvasOf(bmp, Math.round(bmp.width * k), Math.round(bmp.height * k));
+    fill = paperColor(orig);
+    $('editor').style.display = 'block'; setTool('crop'); resetAll();
+  } catch (e) {     // формат, который браузер не показывает: проверим файл как есть
+    $('editor').style.display = 'none'; work = orig = null;
+    $('msg').textContent = 'Показать снимок для правки не получилось — он будет проверен как есть.';
+  }
+};
+function edited() {
+  // Отправляем правленый снимок, только если что-то меняли: иначе — исходный файл, без пересжатия.
+  if (!work || (!crop && !history.length)) return Promise.resolve(null);
+  let c = work;
+  if (crop) {
+    const x = Math.round(crop.x), y = Math.round(crop.y), w = Math.round(crop.w), h = Math.round(crop.h);
+    c = canvasOf(null, w, h); c.getContext('2d').drawImage(work, x, y, w, h, 0, 0, w, h);
+  }
+  return new Promise(res => c.toBlob(res, 'image/jpeg', 0.95));
+}
+
 async function run() {
   const file = $('f').files[0];
   if (!file) { $('msg').textContent = 'Сначала выберите фото.'; return; }
   const fd = new FormData();
-  fd.append('file', file);
+  const blob = await edited();
+  if (blob) fd.append('file', blob, 'edited.jpg'); else fd.append('file', file);
   fd.append('what', $('what').value === 'amud' ? ($('amud').value || '') : $('what').value);
   $('go').disabled = true; $('out').innerHTML = '';
   $('msg').textContent = 'Проверяю… это занимает до минуты.';
@@ -1199,6 +1332,10 @@ async function run() {
       d.warnings.map(w => '<p class="warn">Внимание: ' + esc(w) + '</p>').join('') +
       '<p id="sum">Букв в эталоне: ' + s.letters + ' · подтверждено: ' + s.ok + ' · мест с возможной ошибкой: ' +
       d.hard.length + ' · проверить глазами: ' + d.soft.length + '</p></div>';
+    if (d.poor || d.hard.length > 8)
+      h += '<div class="card"><p>Много замечаний или текст плохо лёг на эталон? Часто мешает лишнее в кадре. ' +
+           'Попробуйте <b>обрезать</b> снимок по краям работы и <b>стёркой</b> убрать то, что рядом с текстом, ' +
+           'затем проверьте ещё раз.</p></div>';
     h += d.hard.length ? list('Возможные ошибки — посмотрите на пергаменте', d.hard, 'hard')
                        : '<div class="card okc"><h2>Пропущенных, лишних и неправильных букв программа не нашла</h2></div>';
     h += list('Проверить глазами', d.soft);
@@ -1256,7 +1393,7 @@ def api_check_photo(what: str = Form(""), file: UploadFile = File(...)):
         pass
     s = res["summary"]
     return {"ok": True, "name": res["name"], "warnings": res["warnings"], "hard": res["hard"], "soft": res["soft"],
-            "gaps": res["gaps"], "layout": res["layout"], "summary": {"letters": s["letters"], "ok": s["ok"]},
+            "gaps": res["gaps"], "layout": res["layout"], "poor": res["poor"], "summary": {"letters": s["letters"], "ok": s["ok"]},
             "file": f"{stamp}_marked.jpg", "image": "data:image/jpeg;base64," + base64.b64encode(img).decode()}
 
 

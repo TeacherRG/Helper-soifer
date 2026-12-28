@@ -144,7 +144,10 @@ def segment(bgr: np.ndarray) -> dict:
                     best, best_in = (k, xs_[i] - k * ys_[i]), near
         if best_in is None or best_in.sum() < 3:
             return (0.0, float(np.median(xs_)))
-        return tuple(np.polyfit(ys_[best_in], xs_[best_in], 1))
+        # лист бывает выгнут, и поле идёт дугой: по строкам рядом с найденной прямой — плавная кривая
+        k, b0 = best
+        close = np.abs(xs_ - (k * ys_ + b0)) < 0.9 * body_h
+        return tuple(np.polyfit(ys_[close], xs_[close], 2 if close.sum() >= 8 else 1))
 
     if len(full) >= 4:
         cy = lambda gl: float(np.median([(g["y0"] + g["y1"]) / 2 for g in gl]))
@@ -385,7 +388,8 @@ def run_check(bgr: np.ndarray, torah: Reference, db: kc.KtavDB, what=None, log=p
     n_ref = sum(len(w) for w in item["words"])
     n_gl = sum(len(g) for g in seg["glyph_lines"])
     warnings = []
-    if item["cost"] > 0.15 * n_ref:
+    poor = item["cost"] > 0.15 * n_ref
+    if poor:
         warnings.append("текст на фото плохо ложится на эталон — проверьте, что работа видна целиком, снята сверху "
                         "и резко; список ниже может быть неверным")
     if what is None and name != "мезуза" and item["second"] is not None:
@@ -400,7 +404,7 @@ def run_check(bgr: np.ndarray, torah: Reference, db: kc.KtavDB, what=None, log=p
     hard, soft, gaps = findings(recs)
     layout = layout_notes(seg, recs, ref) if name == "мезуза" else []
     return {"name": name, "item": item, "recs": recs, "hard": hard, "soft": soft, "gaps": gaps, "layout": layout,
-            "summary": summary(recs), "warnings": warnings, "ref": ref}
+            "summary": summary(recs), "warnings": warnings, "ref": ref, "poor": poor}
 
 
 def report_text(res: dict, photo: str = "") -> str:
