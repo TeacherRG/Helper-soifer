@@ -12,7 +12,7 @@ import { letterDayOn, letterIndex, loadLetters } from './letters.js';
 import qrcode from 'qrcode-generator';
 import { dir, LANGS, lang, localItem, localTheme, safety, setLang, soferTip, stopText, t } from './i18n.js';
 
-const VERSION = '2.5.3';
+const VERSION = '2.5.4';
 let S = load();
 const $ = (sel, el = document) => el.querySelector(sel);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
