@@ -438,6 +438,7 @@ ul.chk.set .sw { margin: 0; flex: 1; }
 .hdr-lang { position: relative; flex-shrink: 0; margin-inline-start: 6px; border: 0; padding: 0; }
 .hdr-lang > summary { list-style: none; cursor: pointer; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.3); font-size: 17px; line-height: 1; }
 .hdr-lang > summary::-webkit-details-marker { display: none; }
+.hdr-lang > summary::marker { content: ''; }
 .hdr-lang[open] > summary { background: rgba(255,255,255,.25); }
 .hdr-lang .lmenu { position: absolute; top: 38px; inset-inline-end: 0; min-width: 150px; background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 8px 24px rgba(0,0,0,.25); padding: 6px; display: grid; gap: 2px; z-index: 20; }
 .hdr-lang .lmenu button { background: none; border: 0; text-align: start; padding: 10px 12px; min-height: 0; border-radius: 8px; font-size: 16px; color: inherit; display: flex; justify-content: space-between; gap: 10px; }
@@ -488,6 +489,21 @@ ul.tour span { font-size: 28px; } ul.tour div { display: flex; flex-direction: c
 :root[data-font=xl] header.top .ttl { font-size: 15px; letter-spacing: 0; }
 :root[data-font=xl] header.top .he { font-size: 15px; }
 :root[data-font] header.top .ttl { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+/* узкий телефон: шапка теснее, чтобы название, ивритская надпись, «🌐» и «?» помещались целиком */
+@media (max-width: 400px) {
+  header.top { padding-inline: 10px; gap: 6px; }
+  header.top .hdr-home { gap: 6px; }
+  header.top .ttl { font-size: 17px; }
+  header.top .he { font-size: 18px; }
+  .hdr-lang { margin-inline-start: 2px; }
+  .hdr-lang > summary, .hdr-help { width: 30px !important; height: 30px !important; font-size: 15px; }
+  .hdr-home ~ .hdr-help { margin-inline-start: 4px; }
+  :root[data-font] header.top .ttl { font-size: 15px; }
+  :root[data-font] header.top .he { font-size: 15px; }
+  :root[data-font=xl] header.top .ttl { font-size: 13px; }
+  :root[data-font=xl] header.top .he { font-size: 13px; }
+  :root[data-font=xl] header.top { padding-inline: 8px; }
+}
 :root[data-font] .hdr-help { margin-inline-start: auto; }
 :root[data-font=xl] .tiles { grid-template-columns: repeat(2, 1fr); }
 :root[data-font=large] nav.tabs { zoom: .92; } :root[data-font=xl] nav.tabs { zoom: .85; }
