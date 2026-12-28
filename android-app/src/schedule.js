@@ -2,10 +2,11 @@
 // id уведомлений постоянные: 10000 + день*100 + номер — перерыв, 20000 + день — учёба, 30000 — «через 10 минут»,
 // 40000 + день*100 + номер — микропауза для глаз, 50000 + k — срок заказа (накануне и в день срока). Перед каждой расстановкой все наши (кроме отложенного) снимаются,
 // поэтому повторов не бывает.
-import { addDays, at, isErev, restReason, todayISO, toMin } from './dates.js';
+import { hebrewParts, addDays, at, isErev, restReason, todayISO, toMin } from './dates.js';
 import { candles } from './zmanim.js';
+import { clientItems, nextCheck } from './store.js';
 
-export const IDS = { BREAK: 10000, STUDY: 20000, SNOOZE: 30000, MICRO: 40000, DUE: 50000, END: 51000 };
+export const IDS = { BREAK: 10000, STUDY: 20000, SNOOZE: 30000, MICRO: 40000, DUE: 50000, RECHECK: 50600, ELUL: 50995, END: 51000 };
 export const DUE_DAYS = 30;
 export const DAYS_AHEAD = 14;
 export const MICRO_DAYS = 7;
@@ -107,7 +108,7 @@ export function buildSchedule(state, text, isStudyDay, now = Date.now()) {
       .sort((a, b) => (a.due < b.due ? -1 : 1));
     for (const w of soon)
       for (const [iso, which] of [[addDays(w.due, -1), 'tomorrow'], [w.due, 'today']]) {
-        if (restReason(iso) || n >= 999) continue;
+        if (restReason(iso) || n >= 590) continue;
         const t = at(iso, when).getTime();
         if (t <= now + 30000) continue;
         list.push({
@@ -116,6 +117,47 @@ export function buildSchedule(state, text, isStudyDay, now = Date.now()) {
           schedule: { at: new Date(t), allowWhileIdle: true },
         });
       }
+  }
+  // проверка мезуз у заказчиков: за неделю и в сам день (если выпало на Шабат — в ближайший рабочий день после)
+  if (state.settings.recheckOn !== false && text.recheckTitle) {
+    let n = 0;
+    const when = toMin(state.settings.start || '09:00');
+    const due = state.works.map((w) => ({ w, d: nextCheck(w) })).filter((x) => x.d && x.d >= addDays(today, -7) && x.d <= addDays(today, DUE_DAYS));
+    for (const { w, d } of due)
+      for (const [base, which] of [[addDays(d, -7), 'week'], [d, 'today']]) {
+        let iso = base;
+        for (let k = 0; k < 4 && restReason(iso); k++) iso = addDays(iso, 1);
+        if (restReason(iso) || n >= 390) continue;
+        const t = at(iso, when).getTime();
+        if (t <= now + 30000) continue;
+        list.push({
+          id: IDS.RECHECK + n++, title: text.recheckTitle, body: text.recheckBody(w, which),
+          channelId: 'study', extra: { kind: 'recheck', work: w.id }, smallIcon: 'ic_stat_sofer',
+          schedule: { at: new Date(t), allowWhileIdle: true },
+        });
+      }
+  }
+  // Элуль: по обычаю Хабада каждый год проверяют тфилин и мезузы — напомнить в первый рабочий день месяца и в середине
+  if (state.settings.elulOn !== false && text.elulTitle) {
+    const when = toMin(state.settings.start || '09:00');
+    let k = 0;
+    for (let i = 0; i <= DUE_DAYS + 30 && k < 2; i++) {
+      const iso = addDays(today, i);
+      const h = hebrewParts(iso);
+      if (h.month !== 'Elul' || (h.day !== 1 && h.day !== 15)) continue;
+      let d = iso;
+      for (let j = 0; j < 4 && restReason(d); j++) d = addDays(d, 1);
+      const elulStart = at(addDays(iso, 1 - h.day), 0).getTime();
+      const n = clientItems(state.works, elulStart).length;
+      const t = at(d, when).getTime();
+      if (n && t > now + 30000)
+        list.push({
+          id: IDS.ELUL + k, title: text.elulTitle, body: text.elulBody(n, h.day === 1 ? 'start' : 'mid'),
+          channelId: 'study', extra: { kind: 'elul' }, smallIcon: 'ic_stat_sofer',
+          schedule: { at: new Date(t), allowWhileIdle: true },
+        });
+      k++;
+    }
   }
   return list;
 }

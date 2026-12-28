@@ -1,9 +1,9 @@
 // «День софера» — приложение для телефона: программа здоровья (пять тематических занятий по кругу),
 // учёт работ (начал → проверено → отдано → продано), учёба «Кесет а-Софер» и статистика. Языки: ru / he / en.
-import { addDays, at, civilDate, clock, hm, isCholHamoed, isErev, jewishDate, restReason, setCalendar, setDateLang, shortDate, todayISO, toMin, weekdayShort } from './dates.js';
+import { addDays, at, hebrewParts, yearDate, civilDate, clock, hm, isCholHamoed, isErev, jewishDate, restReason, setCalendar, setDateLang, shortDate, todayISO, toMin, weekdayShort } from './dates.js';
 import { candles, CITIES, cityById } from './zmanim.js';
 import { MICRO, programThemes, programView, sessionFor, SIZES, THEMES, themeAhead, themeById } from './exercises.js';
-import { DEFAULTS, exportText, importText, KINDS, load, logEvent, newWork, nextStage, save, STAGES, stageOf } from './store.js';
+import { clientItems, DEFAULTS, exportText, importText, KINDS, load, logEvent, newWork, nextCheck, nextStage, save, STAGES, stageOf } from './store.js';
 import { applyArchivePhotos, archiveName, buildArchive, readArchive, shareArchive, shareFile } from './archive.js';
 import { decodeFile, labelPng, qrSvgFor, qrText, sheetPngs, startCamera, workIdFrom } from './qr.js';
 import { addPhoto, deletePhoto, deleteWorkPhotos, getPhoto, hydrate, listPhotos, PHOTO_CATS, photoCount, photoSummary, photoUrl, updatePhoto } from './photos.js';
@@ -11,11 +11,17 @@ import { breakTimes, dayEnd, exactAlarms, listen, microTimes, native, nextBreak,
 import { clean, dateOfDay, dayOn, daySlides, isStudyDay, loadPlan, loadSlides, loadUnit, prefetch, slice, slideSrc } from './study.js';
 import { letterDayOn, letterIndex, loadLetters } from './letters.js';
 import qrcode from 'qrcode-generator';
-import { aboutText, dir, helpSections, LANGS, lang, localItem, localTheme, safety, setLang, soferTip, stopText, t } from './i18n.js';
+import { HELP } from './help.js';
+import { Share } from '@capacitor/share';
 import * as photoCheck from './check.js';
 import { byLevel, findingText } from './checktext.js';
+import { checkHelp, dir, LANGS, lang, localItem, localTheme, safety, setLang, soferTip, stopText, t } from './i18n.js';
 
-const VERSION = '2.7.0';
+const VERSION = '2.9.0';
+// номер релиза на GitHub (общий с программой для компьютера) — подставляется при сборке из файла VERSION
+const RELEASE = typeof __RELEASE__ !== 'undefined' ? __RELEASE__ : '';
+const REPO = 'TeacherRG/Helper-soifer';
+let setPage = null; // подстраница настроек: 'help' | 'about'
 let S = load();
 const $ = (sel, el = document) => el.querySelector(sel);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -74,7 +80,7 @@ function applyLang() {
   document.documentElement.lang = lang();
   document.documentElement.dir = dir();
   document.title = t('app.title');
-  $('header.top').innerHTML = `<h1>${esc(t('app.title'))}</h1>${lang() === 'he' ? '' : '<span class="he">יום הסופר</span>'}`;
+  $('header.top').innerHTML = `<h1>${esc(t('app.title'))}</h1>${lang() === 'he' ? '' : '<span class="he">יום הסופר</span>'}<button class="hdr-help" data-act="help" aria-label="${esc(t('help.title'))}">?</button>`;
   $('nav.tabs').innerHTML = TABS.map(([id, ic]) => `<button data-tab="${id}" class="${tab === id ? 'on' : ''}"><span>${ic}</span>${esc(t(`tab.${id}`))}</button>`).join('');
   setupChannels(t).catch(() => {});
 }
@@ -95,6 +101,10 @@ const notifText = () => ({
   microTitle: t('n.micro.title'), microBody: t('n.micro.body'),
   dueTitle: t('n.due.title'),
   dueBody: (w, which) => t(`n.due.${which}`, { what: workLabel(w) }),
+  recheckTitle: t('n.recheck.title'),
+  recheckBody: (w, which) => t(`n.recheck.${which}`, { what: workLabel(w), client: w.client || w.buyer || '—' }),
+  elulTitle: t('n.elul.title'),
+  elulBody: (n, which) => t(`n.elul.${which}`, { n }),
 });
 let timer = null;
 function commit(resched = false) {
@@ -157,6 +167,11 @@ function render() {
     viewStudy().then((h) => tab === 'study' && (main.innerHTML = h));
   } else if (tab === 'stats') main.innerHTML = viewStats();
   else {
+    if (setPage === 'help') return void (main.innerHTML = viewHelp());
+    if (setPage === 'about') {
+      main.innerHTML = viewAbout();
+      return void checkUpdate(false);
+    }
     main.innerHTML = viewSettings();
     photoCount().then((n) => n && $('#photos-note') && ($('#photos-note').textContent = t('set.photosNote', { n })));
   }
@@ -313,6 +328,7 @@ function viewDay() {
     </section>
     <div id="warn"></div>
     ${erevStrip(iso)}
+    ${native && localStorage.getItem('sofer_day_upd') ? `<section class="dl-strip"><span>🔄 ${esc(t('about.newVer', { v: localStorage.getItem('sofer_day_upd') }))}</span><button class="primary small" data-act="about">${esc(t('about.open'))}</button></section>` : ''}
     ${!native && !localStorage.getItem('sofer_day_dl_hide') ? `<section class="dl-strip"><span>📲 ${esc(t('dl.short'))}</span><button class="primary small" data-act="dl-show">${esc(t('dl.get'))}</button><button class="ghost small" data-act="dl-hide" aria-label="${esc(t('dl.hide'))}">✕</button></section>` : ''}
     ${archiveDue() ? `<section class="dl-strip warn"><span>💾 ${esc(S.lastArchive ? t('day.archiveOld', { n: Math.floor((Date.now() - S.lastArchive) / 864e5) }) : t('day.archiveNone'))}</span><button class="primary small" data-act="archive">${esc(t('day.archiveBtn'))}</button></section>` : ''}
     <section class="tiles">
@@ -386,7 +402,7 @@ async function fillDayAsync() {
     <p class="he big" lang="he">${esc(u?.where ?? '')} — ${esc(u?.title ?? '')}</p>
     <div class="bar"><i style="width:${Math.round((100 * read) / plan.days.length)}%"></i></div>
     <p class="link-line">${esc(t('day.continue'))}</p>`;
-  prefetch(plan, n).catch(() => {});
+  prefetch(plan, n, 10, lang() === 'ru').catch(() => {});
   const L = await loadLetters();
   if (L && $('#study-sum')) {
     const ln = letterDayOn(L);
@@ -579,7 +595,7 @@ function viewWorks() {
 const covChips = (cov) => `<div class="cov">${cov.map((c) => `<span class="${c.level}"><b>${c.letter}</b>${c.n}</span>`).join('')}</div>`;
 function viewCheck() {
   const r = chk.res;
-  let h = `<div class="row"><button class="ghost" data-act="chk-back">${esc(t('fc.back'))}</button><button class="ghost" data-act="help">${esc(t('help.btn'))}</button></div>
+  let h = `<div class="row"><button class="ghost" data-act="chk-back">${esc(t('fc.back'))}</button><button class="ghost" data-act="chk-help">❓ ${esc(t('help.title'))}</button></div>
     <section class="card head"><h2>${esc(t('fc.title'))}</h2></section>`;
   if (chk.avail === false) return `${h}<section class="card"><p>${esc(t('fc.none'))}</p></section>`;
   h += `<section class="card">
@@ -704,12 +720,6 @@ const chkForget = (tag) => chkBusy(async (stage) => {
   chk.msg = t('fc.forgotten', { n: r.forgotten });
 });
 
-// --- помощь и «О программе» ------------------------------------------------------------------
-const closeBtn = () => `<div class="row end"><button value="ok" class="primary">${esc(t('close'))}</button></div>`;
-const showHelp = () => dialog(`<h3>${esc(t('help.title'))}</h3><div class="help">${helpSections().map((s) => `<details><summary>${esc(s.title)}</summary>${s.items.map((p) => `<p>${esc(p)}</p>`).join('')}</details>`).join('')}</div>${closeBtn()}`);
-const showAbout = () => dialog(`<h3>${esc(t('about.title'))}</h3><p class="muted">${esc(t('app.title'))} · ${esc(t('about.version', { v: VERSION }))}</p><div class="help">${aboutText().map((p) => `<p>${esc(p)}</p>`).join('')}
-  <p><a class="link" href="${RELEASES_URL}" target="_blank" rel="noopener">${esc(t('dl.releases'))}</a></p></div>${closeBtn()}`);
-
 const overdue = (w) => w.due && !w.stages.sold && !w.stages.given && w.due < today();
 function workCard(w) {
   const nx = nextStage(w);
@@ -748,6 +758,23 @@ function agendaRow(w, right, cls = '') {
   const st = stageOf(w) ?? STAGES[0];
   return `<li data-open="${w.id}">${thumb(w)}<span class="wl-t"><b>${esc(workLabel(w))}</b><small>${esc([w.client, t(`stage.${st.id}`)].filter(Boolean).join(' · '))}</small></span><em class="due ${cls}">${esc(right)}</em></li>`;
 }
+function recheckMsg(w) {
+  return t(hebrewParts(today()).month === 'Elul' ? 'rc.textElul' : 'rc.text', { client: w.client || w.buyer || '', what: kindName(w.kind), year: w.stages.given || w.stages.sold ? new Date(w.stages.given || w.stages.sold).getFullYear() : '' }).replace(/^,\s*/, '');
+}
+async function shareMsg(text) {
+  try {
+    if (native) return void (await Share.share({ text }));
+    if (navigator.share) return void (await navigator.share({ text }));
+  } catch (e) {
+    if (e?.name === 'AbortError' || /cancel/i.test(String(e?.message))) return;
+  }
+  try {
+    await navigator.clipboard.writeText(text);
+    toast(t('rc.copied'));
+  } catch {
+    await dialog(`<p>${esc(text)}</p>`);
+  }
+}
 function viewCalendar() {
   const iso = today();
   const ym = calMonth ?? iso.slice(0, 7);
@@ -757,6 +784,9 @@ function viewCalendar() {
   const soon = dues.filter((w) => w.due >= iso && w.due <= addDays(iso, 30));
   const toCheck = S.works.filter((w) => !w.stages.checked && !w.stages.given && !w.stages.sold);
   const toGive = S.works.filter((w) => w.stages.checked && !w.stages.given && !w.stages.sold);
+  const checks = S.settings.recheckOn === false ? [] : S.works.map((w) => ({ w, d: nextCheck(w) })).filter((x) => x.d && x.d <= addDays(iso, 60)).sort((a, b) => (a.d < b.d ? -1 : 1));
+  const h = hebrewParts(iso);
+  const elul = S.settings.elulOn !== false && h.month === 'Elul' ? clientItems(S.works, at(addDays(iso, 1 - h.day), 0).getTime()) : [];
   const block = (title, arr, row) => (arr.length ? `<h4>${esc(title)} <span class="muted">${arr.length}</span></h4><ul class="wlist">${arr.slice(0, 8).map(row).join('')}</ul>` : '');
   // сетка месяца, неделя с воскресенья
   const first = `${ym}-01`;
@@ -775,7 +805,9 @@ function viewCalendar() {
       ${block(t('cal.soonT'), soon, (w) => agendaRow(w, dueText(w), w.due <= addDays(iso, 2) ? 'near' : ''))}
       ${block(t('cal.toCheck'), toCheck, (w) => agendaRow(w, t('cal.since', { n: dayDiff(iso, isoOf(w.stages.started)) })))}
       ${block(t('cal.toGive'), toGive, (w) => agendaRow(w, t('cal.since', { n: dayDiff(iso, isoOf(w.stages.checked)) })))}
-      ${late.length + soon.length + toCheck.length + toGive.length ? '' : `<p class="muted">${esc(t('cal.empty'))}</p>`}
+      ${elul.length ? `<h4>🕯 ${esc(t('rc.elulT'))} <span class="muted">${elul.length}</span></h4><p class="muted small">${esc(t('rc.elulNote'))}</p><ul class="wlist">${elul.map((w) => agendaRow(w, String(new Date(w.stages.given || w.stages.sold).getFullYear()))).join('')}</ul>` : ''}
+      ${checks.length ? `<h4>${esc(t('rc.calT'))} <span class="muted">${checks.length}</span></h4><ul class="wlist">${checks.slice(0, 12).map(({ w, d }) => agendaRow(w, d < iso ? t('cal.late', { n: dayDiff(iso, d) }) : yearDate(d), d < iso ? 'late' : '')).join('')}</ul>` : ''}
+      ${late.length + soon.length + toCheck.length + toGive.length + checks.length + elul.length ? '' : `<p class="muted">${esc(t('cal.empty'))}</p>`}
       <p class="muted small">${esc(t('cal.dueHint'))}</p>
     </section>
     <section class="card cal">
@@ -910,9 +942,12 @@ function viewWorkPage(id) {
         ${w.price ? `<tr><td>${esc(t('w.price'))}</td><td>${esc(w.price)} · <b class="${w.paid ? 'ok' : 'warn-t'}">${esc(t(w.paid ? 'w.paid' : 'w.unpaid'))}</b>${w.paid ? ` ${shortDate(w.paid)}` : ''}</td></tr>` : ''}
         ${row('w.klaf', w.klaf)}${row('w.ink', w.ink)}
         ${w.due ? `<tr><td>${esc(t('w.due'))}</td><td>${esc(civilDate(w.due))}${overdue(w) ? ` · <b class="warn-t">${esc(t('w.overdue'))}</b>` : ''}</td></tr>` : ''}
+        ${row('w.phone', w.phone)}
+        ${nextCheck(w) ? `<tr><td>${esc(t('rc.next'))}</td><td>${esc(yearDate(nextCheck(w)))}${nextCheck(w) < today() ? ` · <b class="warn-t">${esc(t('rc.overdue'))}</b>` : ''}${w.lastCheck ? `<br><small class="muted">${esc(t('rc.last', { d: shortDate(w.lastCheck) }))}</small>` : ''}</td></tr>` : ''}
         ${row('w.note', w.note)}
       </table>
       <div class="row"><button data-qr="${w.id}">${esc(t('qr.btn'))}</button>${w.price ? `<button data-act="toggle-paid">${esc(t(w.paid ? 'w.markUnpaid' : 'w.markPaid'))}</button>` : ''}<button class="ghost" data-edit="${w.id}">${esc(t('w.edit'))}</button></div>
+      ${(w.stages.given || w.stages.sold) && ['mezuzah', 'tefillin'].includes(w.kind) ? `<div class="row"><button data-act="rechecked">✓ ${esc(t('rc.done'))}</button><button data-act="rc-msg">💬 ${esc(t('rc.msg'))}</button></div>` : ''}
     </section>
     <section class="card">
       <h3>${esc(t('w.history'))}</h3>
@@ -1089,6 +1124,9 @@ async function editWork(id) {
      <label>${esc(t('w.klaf'))}</label><input name="klaf" value="${esc(w.klaf)}">
      <label>${esc(t('w.ink'))}</label><input name="ink" value="${esc(w.ink)}">
      <label>${esc(t('w.due'))}</label><input type="date" name="due" value="${esc(w.due)}">
+     <label>${esc(t('w.phone'))}</label><input name="phone" type="tel" value="${esc(w.phone)}">
+     <label>${esc(t('rc.every'))}</label><select name="recheck">${[['', t('rc.auto')], ['42', t('rc.42')], ['12', t('rc.12')], ['84', t('rc.84')], ['300', t('rc.300')], ['none', t('rc.none')]].map(([v, l]) => `<option value="${v}" ${(w.recheck || '') === v ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>
+     <label>${esc(t('rc.dueManual'))}</label><input type="date" name="checkDue" value="${esc(w.checkDue)}">
      <label>${esc(t('w.note'))}</label><textarea name="note" rows="2">${esc(w.note)}</textarea>
      ${STAGES.map((st) => `<label>${esc(t(`stage.${st.id}`))}</label><div class="row tight"><input type="date" name="d_${st.id}" value="${dateInput(w.stages[st.id])}">${st.ask ? `<input name="i_${st.id}" placeholder="${esc(t(`ask.${st.id}`))}" value="${esc(w.info?.[st.id] ?? '')}">` : ''}</div>`).join('')}
      ${btns(t('save'), null, `<button value="delete" class="ghost danger" formnovalidate>${esc(t('chk.del'))}</button>`)}`,
@@ -1110,6 +1148,7 @@ async function editWork(id) {
   Object.assign(w, {
     kind: f.kind.value, size: f.size.value.trim(), num: Number(f.num.value) || w.num, title: f.title.value.trim(), client: f.client.value.trim(), note: f.note.value.trim(),
     buyer: f.buyer.value.trim(), magiah: f.magiah.value.trim(), price: f.price.value.trim(), klaf: f.klaf.value.trim(), ink: f.ink.value.trim(), due: f.due.value,
+    phone: f.phone.value.trim(), recheck: f.recheck.value, checkDue: f.checkDue.value,
   });
   if (f.paid.checked !== wasPaid) {
     w.paid = f.paid.checked ? Date.now() : 0;
@@ -1177,7 +1216,8 @@ async function viewKeset() {
   const todayN = Math.min(dayOn(), total);
   const n = Math.min(Math.max(1, studyDay ?? todayN), total);
   const entry = plan.days[n - 1];
-  const [unit, slides] = await Promise.all([loadUnit(entry.u), loadSlides(entry.u)]);
+  // слайды к «Кесет а-Софер» пока только по-русски: на иврите и английском не показываем, пока нет перевода
+  const [unit, slides] = await Promise.all([loadUnit(entry.u), lang() === 'ru' ? loadSlides(entry.u) : null]);
   const date = dateOfDay(n);
   const ok = (S.studyDone[n] ?? 0) > 0;
   const sections = unit ? slice(unit, entry) : [];
@@ -1196,7 +1236,7 @@ async function viewKeset() {
       <h2 class="he" lang="he">${esc(unit.where)}</h2>
       <p class="he sub" lang="he">${esc(unit.title)}</p>
     </section>
-    ${sl.length ? `${lang() !== 'ru' ? `<p class="muted">${esc(t('study.slidesRu'))}</p>` : ''}<div class="slides" dir="ltr">${sl.map((s) => `<figure><img src="${slideSrc(entry.u, s.img)}" width="${s.w}" height="${s.h}" loading="lazy" alt=""><figcaption lang="ru"><b>${esc(s.title)}</b><span>${esc(s.text)}</span></figcaption></figure>`).join('')}</div>` : ''}
+    ${sl.length ? `<div class="slides" dir="ltr">${sl.map((s) => `<figure><img src="${slideSrc(entry.u, s.img)}" width="${s.w}" height="${s.h}" loading="lazy" alt=""><figcaption lang="ru"><b>${esc(s.title)}</b><span>${esc(s.text)}</span></figcaption></figure>`).join('')}</div>` : ''}
     <section class="card text he" lang="he" dir="rtl">
       ${sections.map((s) => `<h4>${esc(s.letter)}${s.title ? ` · ${esc(s.title)}` : ''}</h4>${s.parts.map((p) => `<p>${clean(p)}</p>`).join('')}`).join('')}
     </section>
@@ -1404,6 +1444,160 @@ async function programReset() {
   render();
   toast(t('saved'));
 }
+// --- помощь и «О программе» ------------------------------------------------------------------
+function openPage(name) {
+  setPage = name;
+  if (tab !== 'settings') go('settings');
+  else render();
+  window.scrollTo(0, 0);
+}
+const H = () => HELP[lang()] ?? HELP.ru;
+function viewHelp() {
+  const h = H();
+  return `
+    <button class="ghost back" data-act="page-back">${dir() === 'rtl' ? '→' : '←'} ${esc(t('set.title'))}</button>
+    <h2 class="page-h">❓ ${esc(t('help.title'))}</h2>
+    <section class="card"><h3>${esc(t('help.screens'))}</h3>
+      ${h.tabs.map(([title, lines], i) => `<details class="hlp" ${i ? '' : 'open'}><summary>${esc(title)}</summary><ul>${lines.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></details>`).join('')}
+    </section>
+    <section class="card"><h3>${esc(t('fc.open'))}</h3>
+      ${checkHelp().map((s) => `<details class="hlp"><summary>${esc(s.title)}</summary>${s.items.map((x) => `<p>${esc(x)}</p>`).join('')}</details>`).join('')}
+      <p class="muted small">${esc(t('fc.archiveNote'))}</p>
+    </section>
+    <section class="card"><h3>${esc(t('help.faq'))}</h3>
+      ${h.faq.map(([q, a]) => `<details class="hlp"><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('')}
+    </section>
+    <div class="row center"><button data-act="onb-again">🧭 ${esc(t('onb.again'))}</button><button data-act="about">ℹ️ ${esc(t('about.title'))}</button></div>`;
+}
+function viewAbout() {
+  const a = H().about;
+  return `
+    <button class="ghost back" data-act="page-back">${dir() === 'rtl' ? '→' : '←'} ${esc(t('set.title'))}</button>
+    <section class="card about-h"><img src="icons/icon-192.png" alt="" width="72" height="72" onerror="this.remove()"><div><h2>${esc(t('app.title'))}</h2><p class="muted">${esc(t('about.version', { v: VERSION, r: RELEASE || '—' }))}</p></div></section>
+    <section class="card"><p>${esc(a.what)}</p><p>${esc(t('fc.about'))}</p></section>
+    <section class="card" id="upd"><h3>🔄 ${esc(t('about.updates'))}</h3><p class="muted" id="upd-msg">${esc(t(native ? 'about.updNative' : 'about.updWeb'))}</p>
+      <div class="row"><button class="primary" data-act="update">${esc(t('about.check'))}</button></div></section>
+    <section class="card"><h3>📚 ${esc(t('about.sources'))}</h3><ul>${[...a.sources, t('fc.aboutLibs')].map((x) => `<li>${esc(x)}</li>`).join('')}</ul></section>
+    <section class="card"><h3>🔒 ${esc(t('about.privacy'))}</h3><p>${esc(a.privacy)}</p></section>
+    <section class="card warn"><p>${esc(a.disclaimer)}</p></section>
+    <p class="credit"><a href="https://github.com/${REPO}" target="_blank" rel="noopener">github.com/${REPO}</a> · <a href="https://teacherrg.github.io/Helper-soifer/" target="_blank" rel="noopener">teacherrg.github.io/Helper-soifer</a></p>`;
+}
+const verNum = (v) => String(v).replace(/^v/, '').split('.').map((x) => parseInt(x, 10) || 0);
+const newer = (a, b) => {
+  const x = verNum(a), y = verNum(b);
+  for (let i = 0; i < 3; i++) if ((x[i] ?? 0) !== (y[i] ?? 0)) return (x[i] ?? 0) > (y[i] ?? 0);
+  return false;
+};
+/** последний релиз на GitHub; manual — по кнопке (показывает и «уже последняя») */
+async function checkUpdate(manual) {
+  const box = $('#upd-msg');
+  const last = Number(localStorage.getItem('sofer_day_upd_at') || 0);
+  if (!manual && Date.now() - last < 6 * 3600e3 && !localStorage.getItem('sofer_day_upd')) return;
+  if (box && manual) box.textContent = t('about.checking');
+  try {
+    const r = await fetch(`https://api.github.com/repos/${REPO}/releases/latest`, { headers: { Accept: 'application/vnd.github+json' } });
+    if (!r.ok) throw new Error(String(r.status));
+    const j = await r.json();
+    const tag = String(j.tag_name || '').replace(/^v/, '');
+    localStorage.setItem('sofer_day_upd_at', String(Date.now()));
+    localStorage.setItem('sofer_day_upd', RELEASE && newer(tag, RELEASE) ? tag : '');
+    const b = $('#upd-msg');
+    if (!b) return;
+    if (RELEASE && newer(tag, RELEASE)) {
+      b.innerHTML = `<b>${esc(t('about.newVer', { v: tag }))}</b> ${esc(t(native ? 'about.newNative' : 'about.newWeb'))}`;
+      if (native) b.insertAdjacentHTML('afterend', `<div class="row"><a class="btn primary" href="https://github.com/${REPO}/releases/latest/download/sofer-day.apk" target="_blank" rel="noopener">⬇️ ${esc(t('about.download'))}</a></div>`);
+    } else b.textContent = t('about.latest', { v: RELEASE || tag });
+  } catch {
+    const b = $('#upd-msg');
+    if (b && manual) b.textContent = t('about.offline');
+  }
+}
+
+// --- первый запуск ---------------------------------------------------------------------------
+let onb = null;
+function openOnboarding() {
+  onb = { step: 0 };
+  let el = $('#onb');
+  if (!el) {
+    document.body.insertAdjacentHTML('beforeend', '<div id="onb"></div>');
+    el = $('#onb');
+  }
+  el.hidden = false;
+  drawOnb();
+}
+const ONB_STEPS = 5;
+function drawOnb() {
+  const s = S.settings;
+  const st = onb.step;
+  const opt = (name, v, label, cur) => `<label class="opt ${cur === v ? 'on' : ''}"><input type="radio" name="${name}" value="${v}" ${cur === v ? 'checked' : ''}>${label}</label>`;
+  let body = '';
+  if (st === 0)
+    body = `<div class="onb-hero">✍️</div><h2>${esc(t('onb.hello'))}</h2><p>${esc(t('onb.helloText'))}</p>
+      <h4>${esc(t('set.lang'))}</h4><div class="opts">${opt('lang', '', esc(t('set.langAuto')), s.lang || '')}${Object.entries(LANGS).map(([id, l]) => opt('lang', id, esc(l.name), s.lang)).join('')}</div>`;
+  else if (st === 1)
+    body = `<div class="onb-hero">🕯</div><h2>${esc(t('onb.where'))}</h2><p>${esc(t('onb.whereText'))}</p>
+      <div class="opts">${opt('land', 'il', esc(t('set.land.il')), inIsrael() ? 'il' : 'abroad')}${opt('land', 'abroad', esc(t('set.land.abroad')), inIsrael() ? 'il' : 'abroad')}</div>
+      <label>${esc(t('set.city'))}<select name="city"><option value="">${esc(t('set.cityNone'))}</option>${CITIES.filter((c) => !!c.il === inIsrael()).map((c) => `<option value="${c.id}" ${s.city === c.id ? 'selected' : ''}>${esc(cityName(c))}</option>`).join('')}</select></label>
+      ${s.city ? `<p class="erev-ok">✓ ${esc(t('onb.cityOk'))}</p>` : ''}`;
+  else if (st === 2)
+    body = `<div class="onb-hero">⏱</div><h2>${esc(t('onb.hours'))}</h2><p>${esc(t('onb.hoursText'))}</p>
+      <div class="grid2"><label>${esc(t('set.start'))}<input type="time" name="start" value="${s.start}"></label><label>${esc(t('set.end'))}<input type="time" name="end" value="${s.end}"></label></div>
+      <label>${esc(t('set.interval'))}<select name="interval">${[30, 45, 60, 90].map((n) => `<option value="${n}" ${Number(s.interval) === n ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+      ${s.city ? `<label>${esc(t('set.erevBefore'))}<select name="erevBefore">${[30, 45, 60, 90, 120, 180].map((n) => `<option value="${n}" ${Number(s.erevBefore) === n ? 'selected' : ''}>${n}</option>`).join('')}</select></label>` : `<label>${esc(t('set.friday'))}<input type="time" name="fridayEnd" value="${s.fridayEnd}"></label>`}`;
+  else if (st === 3)
+    body = `<div class="onb-hero">🔔</div><h2>${esc(t('onb.notif'))}</h2><p>${esc(t(native ? 'onb.notifText' : 'onb.notifWeb'))}</p>
+      <div class="row center"><button class="primary" data-onb="perm">${esc(t('onb.allow'))}</button></div><p class="muted center" id="onb-perm"></p>`;
+  else
+    body = `<div class="onb-hero">🧭</div><h2>${esc(t('onb.tour'))}</h2>
+      <ul class="tour">${TABS.map(([id, ic]) => `<li><span>${ic}</span><div><b>${esc(t(`tab.${id}`))}</b><small>${esc(t(`onb.t.${id}`))}</small></div></li>`).join('')}</ul>
+      <p class="muted">${esc(t('onb.helpHint'))}</p>`;
+  $('#onb').innerHTML = `<div class="onb">
+    <div class="onb-top"><span class="dots">${Array.from({ length: ONB_STEPS }, (_, i) => `<i class="${i === st ? 'on' : i < st ? 'done' : ''}"></i>`).join('')}</span><button class="ghost light small" data-onb="skip">${esc(t('onb.skip'))}</button></div>
+    <div class="onb-body">${body}</div>
+    <div class="onb-ctl">${st ? `<button class="light" data-onb="back">${esc(t('onb.back'))}</button>` : '<span></span>'}<button class="primary light" data-onb="${st === ONB_STEPS - 1 ? 'done' : 'next'}">${esc(t(st === ONB_STEPS - 1 ? 'onb.start' : 'onb.next'))}</button></div>
+  </div>`;
+}
+async function onbAction(a) {
+  if (a === 'next') onb.step = Math.min(ONB_STEPS - 1, onb.step + 1);
+  else if (a === 'back') onb.step = Math.max(0, onb.step - 1);
+  else if (a === 'perm') {
+    const p = await permission(true);
+    S.asked = true;
+    if (p === 'granted') await exactAlarms(true).catch(() => {});
+    const m = $('#onb-perm');
+    if (m) m.textContent = t(p === 'granted' ? 'onb.permOk' : 'onb.permNo');
+    return;
+  } else if (a === 'skip' || a === 'done') {
+    S.onboarded = Date.now();
+    commit(true);
+    $('#onb').hidden = true;
+    onb = null;
+    render();
+    if (a === 'done') toast(t('onb.ready'));
+    return;
+  }
+  drawOnb();
+}
+function onbChange(el) {
+  const s = S.settings;
+  if (el.name === 'lang') {
+    s.lang = el.value;
+    applyLang();
+  } else if (el.name === 'land') {
+    s.land = el.value;
+    if (s.city && !!cityById(s.city)?.il !== (el.value === 'il')) s.city = '';
+    applyCalendar();
+  } else if (el.name === 'city') {
+    s.city = el.value;
+    s.erevMode = el.value ? 'candles' : 'fixed';
+    applyCalendar();
+  } else if (el.name === 'interval' || el.name === 'erevBefore') s[el.name] = Number(el.value);
+  else if (['start', 'end', 'fridayEnd'].includes(el.name) && el.value) s[el.name] = el.value;
+  else return;
+  save(S);
+  drawOnb();
+}
+
 /** ближайший канун: свечи и конец работы — для проверки настройки */
 function nextErevInfo() {
   for (let d = today(), k = 0; k < 14; k++, d = addDays(d, 1)) {
@@ -1426,10 +1620,6 @@ function viewSettings() {
         <option value="" ${!s.lang ? 'selected' : ''}>${esc(t('set.langAuto'))}</option>
         ${Object.entries(LANGS).map(([id, l]) => `<option value="${id}" ${s.lang === id ? 'selected' : ''}>${l.name}</option>`).join('')}
       </select>
-    </section>
-    <section class="card">
-      <h3>${esc(t('set.help'))}</h3>
-      <div class="row"><button data-act="help">${esc(t('help.btn'))}</button><button data-act="about">${esc(t('about.btn'))}</button></div>
     </section>
     <section class="card">
       <h3>🌓 ${esc(t('set.theme'))}</h3>
@@ -1483,6 +1673,9 @@ function viewSettings() {
       <h3>🗓 ${esc(t('set.due'))}</h3>
       <label class="sw"><input type="checkbox" name="dueOn" ${s.dueOn !== false ? 'checked' : ''}> ${esc(t('set.dueOn'))}</label>
       <p class="muted small">${esc(t('set.dueNote'))}</p>
+      <label class="sw"><input type="checkbox" name="recheckOn" ${s.recheckOn !== false ? 'checked' : ''}> ${esc(t('set.recheckOn'))}</label>
+      <label class="sw"><input type="checkbox" name="elulOn" ${s.elulOn !== false ? 'checked' : ''}> ${esc(t('set.elulOn'))}</label>
+      <p class="muted small">${esc(t('set.recheckNote'))}</p>
     </section>
     <section class="card">
       <h3>${work.icon} ${esc(t('set.workplace'))}</h3>
@@ -1529,6 +1722,10 @@ function viewSettings() {
       <p class="muted" id="photos-note"></p>
       <div class="row"><button data-act="export">${esc(t('set.export'))}</button><button data-act="import">${esc(t('set.import'))}</button></div>
     </section>
+    <section class="card">
+      <h3>ℹ️ ${esc(t('help.card'))}</h3>
+      <div class="row"><button data-act="help">❓ ${esc(t('help.title'))}</button><button data-act="about">ℹ️ ${esc(t('about.title'))}</button><button class="ghost" data-act="onb-again">🧭 ${esc(t('onb.again'))}</button></div>
+    </section>
     <p class="credit">${esc(t('set.about', { v: VERSION }))}</p>`;
 }
 function onSettingChange(e) {
@@ -1553,8 +1750,10 @@ document.addEventListener('click', async (e) => {
   const b = e.target.closest('button, [data-letter], [data-go], [data-edit], [data-open], [data-photo-open], [data-calday]');
   if (!b) return;
   const d = b.dataset;
+  if (d.onb) return onbAction(d.onb);
   if (d.tab) {
     if (d.tab === 'works') (workPage = null), (checkOpen = false);
+    if (d.tab === 'settings') setPage = null;
     return go(d.tab);
   }
   if (d.open) return openWork(d.open);
@@ -1721,12 +1920,18 @@ document.addEventListener('click', async (e) => {
     case 'retry': return render();
     case 'micro': return openMicro();
     case 'archive': return saveArchive();
+    case 'help': return openPage('help');
+    case 'about': return openPage('about');
+    case 'page-back': return openPage(null);
+    case 'update': return checkUpdate(true);
+    case 'onb-again': return openOnboarding();
     case 'checklist': return openChecklist().then(render);
     case 'chk-add': return checklistAdd();
     case 'scan': return openScanner();
-    case 'help': return showHelp();
-    case 'about': return showAbout();
     case 'chk-open': return openCheck();
+    case 'chk-help':
+      checkOpen = false;
+      return openPage('help');
     case 'chk-back':
       checkOpen = false;
       return render();
@@ -1744,6 +1949,21 @@ document.addEventListener('click', async (e) => {
       workPage = null;
       render();
       return window.scrollTo(0, 0);
+    case 'rechecked': {
+      const w = S.works.find((x) => x.id === workPage);
+      if (!w) return;
+      w.lastCheck = Date.now();
+      w.checkDue = '';
+      logEvent(w, 'recheck');
+      w.updated = Date.now();
+      commit(true);
+      toast(t('rc.saved', { d: nextCheck(w) ? yearDate(nextCheck(w)) : '—' }));
+      return render();
+    }
+    case 'rc-msg': {
+      const w = S.works.find((x) => x.id === workPage);
+      return w && shareMsg(recheckMsg(w));
+    }
     case 'toggle-paid': {
       const w = S.works.find((x) => x.id === workPage);
       if (!w) return;
@@ -1789,6 +2009,7 @@ document.addEventListener('click', async (e) => {
   }
 });
 document.addEventListener('change', (e) => {
+  if (e.target.closest('#onb')) return onbChange(e.target);
   if (e.target.matches('input[data-range]')) {
     if (!e.target.value) return;
     if (e.target.dataset.range === 'from') statFrom = e.target.value;
@@ -1885,10 +2106,12 @@ async function start() {
   await refreshPhotos();
   applyLang();
   listen(
-    (what, extra) => (what === 'study' ? ((studyDay = null), go('study')) : what === 'micro' ? openMicro() : what === 'due' ? (extra?.work ? openWork(extra.work) : ((workMode = 'cal'), go('works'))) : openBreak()),
+    (what, extra) => (what === 'study' ? ((studyDay = null), go('study')) : what === 'micro' ? openMicro() : what === 'due' || what === 'recheck' || what === 'elul' ? (extra?.work ? openWork(extra.work) : ((workMode = 'cal'), (workPage = null), go('works'))) : openBreak()),
     () => ({ title: t('n.break.title'), body: t('n.snoozed') }),
   );
-  if (S.settings.breaksOn || S.settings.studyOn) {
+  if (native) checkUpdate(false); // раз в 6 часов, тихо: найденная версия покажется полосой на главном экране
+  if (!S.onboarded) openOnboarding();
+  else if (S.settings.breaksOn || S.settings.studyOn) {
     const p = await permission(!S.asked);
     if (!S.asked) {
       S.asked = true;

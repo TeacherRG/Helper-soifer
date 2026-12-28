@@ -37,7 +37,7 @@ export function listen(onAction, snoozeText) {
       });
       return;
     }
-    onAction(kind === 'study' || kind === 'micro' || kind === 'due' ? kind : 'break', notification?.extra);
+    onAction(['study', 'micro', 'due', 'recheck', 'elul'].includes(kind) ? kind : 'break', notification?.extra);
   });
 }
 

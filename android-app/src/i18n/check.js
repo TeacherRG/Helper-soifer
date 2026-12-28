@@ -1,7 +1,10 @@
-// Тексты проверки по фото, «Помощи» и «О программе» на трёх языках.
+// Тексты проверки по фото и разделы помощи о ней на трёх языках.
 // Цифры о точности — из опыта на трёх амудим одного софера (см. README, раздел «Сколько образцов нужно»).
 export const CHECK = {
   ru: {
+    'fc.archiveNote': "Образцы почерка, добавленные при обучении, в архив пока не входят: при переустановке приложения их нужно добавить заново.",
+    'fc.about': "Проверка по фото работает в самом телефоне: тот же код, что и в программе для компьютера. Снимки и образцы почерка остаются в телефоне. Программа не выносит решения о кашерности и не заменяет проверку магиа.",
+    'fc.aboutLibs': "Проверка по фото — открытые программы Pyodide (MPL-2.0), NumPy (BSD) и OpenCV (Apache-2.0).",
     'fc.open': '🔍 Проверка по фото', 'fc.title': 'Проверка по фото', 'fc.back': '‹ Назад',
     'fc.intro': 'Сфотографируйте готовую мезузу или амуд целиком — программа сверит каждую букву с эталоном и с образцами почерка. Всё считается в телефоне, снимок никуда не отправляется.',
     'fc.what': 'Что на фото', 'fc.what.auto': 'Определить само', 'fc.what.mezuzah': 'Мезуза', 'fc.what.amud': 'Амуд Торы №',
@@ -48,10 +51,11 @@ export const CHECK = {
     'fc.baseLow': 'Не хватает: {letters}', 'fc.baseFull': 'Хватает всех букв.',
     'fc.own': 'Добавлено вами: {n}', 'fc.ownClear': 'Удалить всё добавленное мной', 'fc.ownClearQ': 'Удалить все образцы, которые вы добавили в этом телефоне ({n})? Встроенная база останется.',
     'fc.baseLoad': 'Показать базу почерка',
-    'help.btn': '❓ Помощь', 'about.btn': 'ℹ️ О программе', 'help.title': 'Помощь', 'about.title': 'О программе', 'set.help': 'Помощь и о программе',
-    'about.version': 'Версия {v}',
   },
   he: {
+    'fc.archiveNote': "דוגמאות הכתב שנוספו בלימוד עדיין אינן נכללות בארכיון: אחרי התקנה מחדש יש להוסיפן שוב.",
+    'fc.about': "הבדיקה לפי תמונה פועלת בטלפון עצמו: אותו קוד שבתוכנה למחשב. התמונות ודוגמאות הכתב נשארות בטלפון. התוכנה אינה פוסקת על כשרות ואינה מחליפה בדיקת מגיה.",
+    'fc.aboutLibs': "בדיקה לפי תמונה — התוכנות הפתוחות Pyodide ‏(MPL-2.0), ‏NumPy ‏(BSD) ו־OpenCV ‏(Apache-2.0).",
     'fc.open': '🔍 בדיקה לפי תמונה', 'fc.title': 'בדיקה לפי תמונה', 'fc.back': '› חזרה',
     'fc.intro': 'צלמו את המזוזה או העמוד בשלמותם — התוכנה תשווה כל אות לתיקון ולדוגמאות הכתב. הכול מחושב בטלפון, התמונה אינה נשלחת לשום מקום.',
     'fc.what': 'מה בתמונה', 'fc.what.auto': 'לזהות לבד', 'fc.what.mezuzah': 'מזוזה', 'fc.what.amud': 'עמוד בספר תורה מס׳',
@@ -98,10 +102,11 @@ export const CHECK = {
     'fc.baseLow': 'חסרות: {letters}', 'fc.baseFull': 'יש די דוגמאות לכל האותיות.',
     'fc.own': 'הוספתם: {n}', 'fc.ownClear': 'למחוק את כל מה שהוספתי', 'fc.ownClearQ': 'למחוק את כל הדוגמאות שהוספתם בטלפון זה ({n})? המאגר המובנה יישאר.',
     'fc.baseLoad': 'להציג את מאגר הכתב',
-    'help.btn': '❓ עזרה', 'about.btn': 'ℹ️ אודות', 'help.title': 'עזרה', 'about.title': 'אודות', 'set.help': 'עזרה ואודות',
-    'about.version': 'גרסה {v}',
   },
   en: {
+    'fc.archiveNote': "Handwriting samples added by teaching are not yet part of the archive: after reinstalling the app they must be added again.",
+    'fc.about': "The photo check runs on the phone itself — the same code as the desktop program. Photos and handwriting samples stay on the phone. The app gives no ruling on kashrut and does not replace a magiah.",
+    'fc.aboutLibs': "Photo check — the open-source Pyodide (MPL-2.0), NumPy (BSD) and OpenCV (Apache-2.0).",
     'fc.open': '🔍 Check by photo', 'fc.title': 'Check by photo', 'fc.back': '‹ Back',
     'fc.intro': 'Photograph the whole finished mezuzah or column — the app compares every letter with the tikkun and with the handwriting samples. Everything is computed on the phone; the photo is not sent anywhere.',
     'fc.what': 'What is in the photo', 'fc.what.auto': 'Detect automatically', 'fc.what.mezuzah': 'Mezuzah', 'fc.what.amud': 'Torah column no.',
@@ -148,22 +153,12 @@ export const CHECK = {
     'fc.baseLow': 'Not enough: {letters}', 'fc.baseFull': 'Enough samples of every letter.',
     'fc.own': 'Added by you: {n}', 'fc.ownClear': 'Delete everything I added', 'fc.ownClearQ': 'Delete all samples you added on this phone ({n})? The built-in database stays.',
     'fc.baseLoad': 'Show the handwriting database',
-    'help.btn': '❓ Help', 'about.btn': 'ℹ️ About', 'help.title': 'Help', 'about.title': 'About', 'set.help': 'Help and About',
-    'about.version': 'Version {v}',
   },
 };
 
-// «Помощь»: разделы-гармошки. Каждый пункт — абзац.
+// Разделы помощи о проверке по фото (остальная помощь — в help.js). Каждый пункт — абзац.
 export const HELP = {
   ru: [
-    { title: 'День: перерывы и здоровье', items: [
-      'Нажмите «Начал писать» — приложение будет напоминать о перерывах через заданное время и предложит короткое занятие: глаза, шея, спина, кисти, дыхание. Занятия идут по кругу, их состав настраивается в «Настройках».',
-      'В Шабат, праздники и 9 Ава напоминаний нет. Упражнения — профилактика, а не лечение: при боли остановитесь.',
-    ] },
-    { title: 'Работы', items: [
-      'Каждая мезуза, тфилин, мегила или свиток — карточка: начал → проверено → отдано → продано. К работе можно приложить фото, срок сдачи, заказчика и цену.',
-      'QR-наклейка на работе открывает её карточку. В календаре видны сроки и события.',
-    ] },
     { title: 'Проверка по фото: как снимать', items: [
       'Вкладка «Работы» → «Проверка по фото». Положите работу ровно, снимите её целиком, строго сверху, при ровном свете, без тени от руки и телефона. Буквы должны быть резкими.',
       'Лишнее в кадре (стол, соседний лист) не мешает, но текст должен занимать большую часть снимка. Если отчёт пишет, что текст плохо ложится на эталон, — переснимите.',
@@ -186,22 +181,8 @@ export const HELP = {
       'Чужую букву за правильную программа принимала примерно в 3 сравнениях из 10 000 — почти всегда это редкие ץ и ף, которых в базе мало, и пары ה–ת и ד–ר. При 1–3 образцах таких ошибок в десять раз больше.',
       'Стопроцентной проверки не бывает, и программа её не обещает. Она устроена так, чтобы при сомнении не молчать, а просить вас посмотреть. Три вещи дают максимум: резкий снимок сверху, около 30 образцов каждой буквы вашего почерка и ваш взгляд на всё, что она отметила.',
     ] },
-    { title: 'Учёба и статистика', items: [
-      '«Учёба» — ежедневный урок «Кесет а-Софер» и буква дня. «Статистика» — перерывы, начатые и законченные работы за период.',
-    ] },
-    { title: 'Сохранность данных', items: [
-      'Всё хранится в телефоне. В «Настройках» → «Архив» сохраните работы и фото в файл и держите копию вне телефона. Образцы почерка, добавленные при обучении, в архив пока не входят: при переустановке приложения их нужно добавить заново.',
-    ] },
   ],
   he: [
-    { title: 'היום: הפסקות ובריאות', items: [
-      'לחצו ״התחלתי לכתוב״ — היישום יזכיר על הפסקות ויציע תרגול קצר: עיניים, צוואר, גב, כפות ידיים, נשימה. התרגולים מתחלפים, והרכבם נקבע ב״הגדרות״.',
-      'בשבת, בחגים ובתשעה באב אין תזכורות. התרגילים הם מניעה ולא טיפול: אם כואב — הפסיקו.',
-    ] },
-    { title: 'עבודות', items: [
-      'כל מזוזה, תפילין, מגילה או ספר — כרטיס: התחלתי ← נבדק ← נמסר ← נמכר. אפשר לצרף תמונות, מועד מסירה, מזמין ומחיר.',
-      'מדבקת QR על העבודה פותחת את הכרטיס שלה. בלוח השנה נראים המועדים והאירועים.',
-    ] },
     { title: 'בדיקה לפי תמונה: איך לצלם', items: [
       'לשונית ״עבודות״ ← ״בדיקה לפי תמונה״. הניחו את העבודה ישר, צלמו אותה בשלמותה, בדיוק מלמעלה, באור אחיד, בלי צל של היד או הטלפון. האותיות צריכות להיות חדות.',
       'דברים נוספים בתמונה (שולחן, דף סמוך) אינם מפריעים, אבל הטקסט צריך לתפוס את רוב התמונה. אם הדוח כותב שהטקסט אינו מתיישב על התיקון — צלמו שוב.',
@@ -224,22 +205,8 @@ export const HELP = {
       'אות אחרת התקבלה כנכונה בכ־3 השוואות מתוך 10,000 — כמעט תמיד באותיות הנדירות ץ ו־ף, שיש מהן מעט במאגר, ובזוגות ה–ת ו־ד–ר. עם 1–3 דוגמאות יש פי עשרה טעויות כאלה.',
       'אין בדיקה של מאה אחוז, והתוכנה אינה מבטיחה זאת. היא בנויה כך שבמקום ספק לא תשתוק אלא תבקש מכם להסתכל. שלושה דברים נותנים את המרב: תמונה חדה מלמעלה, כ־30 דוגמאות לכל אות בכתבכם, ועיניכם על כל מה שסומן.',
     ] },
-    { title: 'לימוד וסטטיסטיקה', items: [
-      '״לימוד״ — שיעור יומי ב״קסת הסופר״ ואות היום. ״סטטיסטיקה״ — הפסקות ועבודות שהתחילו והסתיימו בתקופה.',
-    ] },
-    { title: 'שמירת הנתונים', items: [
-      'הכול נשמר בטלפון. ב״הגדרות״ ← ״ארכיון״ שמרו את העבודות והתמונות לקובץ והחזיקו עותק מחוץ לטלפון. דוגמאות הכתב שנוספו בלימוד עדיין אינן נכללות בארכיון: אחרי התקנה מחדש יש להוסיפן שוב.',
-    ] },
   ],
   en: [
-    { title: 'Day: breaks and health', items: [
-      'Tap “Started writing” — the app reminds you about breaks and offers a short session: eyes, neck, back, hands, breathing. Sessions rotate; their contents are set in Settings.',
-      'No reminders on Shabbat, festivals and Tisha B’Av. The exercises are prevention, not treatment: stop if it hurts.',
-    ] },
-    { title: 'Works', items: [
-      'Every mezuzah, tefillin, megillah or scroll is a card: started → checked → handed over → sold. You can attach photos, a due date, the client and the price.',
-      'A QR sticker on the work opens its card. The calendar shows due dates and events.',
-    ] },
     { title: 'Check by photo: how to shoot', items: [
       'Works tab → “Check by photo”. Lay the work flat and photograph all of it, straight from above, in even light, with no shadow from your hand or phone. The letters must be sharp.',
       'Other things in the frame (the table, a neighbouring sheet) do not matter, but the text should fill most of the photo. If the report says the text fits the tikkun poorly, shoot again.',
@@ -262,32 +229,5 @@ export const HELP = {
       'A different letter was accepted as correct in about 3 comparisons out of 10,000 — almost always the rare ץ and ף, which have few samples, and the pairs ה–ת and ד–ר. With 1–3 samples such errors are ten times more frequent.',
       'There is no such thing as a 100% check, and the app does not promise one. It is built so that when in doubt it does not stay silent but asks you to look. Three things give the maximum: a sharp photo from above, about 30 samples of every letter in your hand, and your own eyes on everything it marked.',
     ] },
-    { title: 'Study and statistics', items: [
-      '“Study” — the daily Keset ha-Sofer lesson and the letter of the day. “Statistics” — breaks and works started and finished over a period.',
-    ] },
-    { title: 'Keeping your data', items: [
-      'Everything is stored on the phone. In Settings → Archive, save works and photos to a file and keep a copy outside the phone. Handwriting samples added by teaching are not yet part of the archive: after reinstalling the app they must be added again.',
-    ] },
-  ],
-};
-
-export const ABOUT = {
-  ru: [
-    '«День софера» — приложение для сойфера СТаМ: перерывы и упражнения, учёт работ, ежедневная учёба и проверка готовой работы по фото. Часть проекта «Помощник софера».',
-    'Проверка по фото работает в самом телефоне: тот же код, что и в программе для компьютера. Снимки, работы и образцы почерка остаются в телефоне и никуда не отправляются. Интернет нужен только для уроков «Учёбы» и обновления приложения.',
-    'Программа — помощник. Она не выносит решения о кашерности и не заменяет проверку магиа. Упражнения — профилактика, а не лечение.',
-    'Учёба — из проекта «Нифлаот». Внутри используются открытые программы Pyodide (MPL-2.0), NumPy (BSD) и OpenCV (Apache-2.0).',
-  ],
-  he: [
-    '״יום הסופר״ — יישום לסופר סת״ם: הפסקות ותרגילים, מעקב עבודות, לימוד יומי ובדיקת עבודה גמורה לפי תמונה. חלק מהמיזם ״עוזר הסופר״.',
-    'הבדיקה לפי תמונה פועלת בטלפון עצמו: אותו קוד שבתוכנה למחשב. התמונות, העבודות ודוגמאות הכתב נשארות בטלפון ואינן נשלחות לשום מקום. אינטרנט נדרש רק לשיעורי ה״לימוד״ ולעדכון היישום.',
-    'התוכנה היא עזר. היא אינה פוסקת על כשרות ואינה מחליפה בדיקת מגיה. התרגילים הם מניעה ולא טיפול.',
-    'הלימוד — ממיזם ״נפלאות״. בפנים משמשות התוכנות הפתוחות Pyodide ‏(MPL-2.0), ‏NumPy ‏(BSD) ו־OpenCV ‏(Apache-2.0).',
-  ],
-  en: [
-    'Sofer’s Day is an app for a sofer STaM: breaks and exercises, tracking works, daily study, and checking a finished work from a photo. Part of the Helper-soifer project.',
-    'The photo check runs on the phone itself — the same code as the desktop program. Photos, works and handwriting samples stay on the phone and are not sent anywhere. Internet is needed only for the Study lessons and for updating the app.',
-    'The app is an aid. It gives no ruling on kashrut and does not replace a magiah. The exercises are prevention, not treatment.',
-    'Study content comes from the Niflaot project. Inside, the open-source Pyodide (MPL-2.0), NumPy (BSD) and OpenCV (Apache-2.0) are used.',
   ],
 };

@@ -1,7 +1,7 @@
 // Тексты проверки по фото: каждый код находки переводится на все три языка, подстановки заполняются.
 import assert from 'node:assert/strict';
 import { byLevel, FINDING_KEYS, findingText, lineText } from '../src/checktext.js';
-import { ABOUT, CHECK, HELP } from '../src/i18n/check.js';
+import { CHECK, HELP } from '../src/i18n/check.js';
 
 const tr = (l) => (key, vars) => {
   let s = CHECK[l][key];
@@ -42,7 +42,7 @@ for (const l of ['ru', 'he', 'en']) {
     assert.ok(s.title && s.items.length === HELP.ru[i].items.length, `${l}: помощь, раздел ${i + 1}`);
     s.items.forEach((p) => assert.ok(p.length > 30));
   });
-  assert.equal(ABOUT[l].length, ABOUT.ru.length);
+  assert.equal(HELP[l].length, 4);
 }
 assert.equal(lineText({ lines: [3] }, tr('ru')), 'строка 3');
 assert.equal(lineText({ lines: [3, 4] }, tr('ru')), 'строки 3, 4');
