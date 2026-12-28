@@ -1,6 +1,6 @@
 {
   "name": "sofer-day",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "private": true,
   "description": "День софера: перерывы, работы, ежедневная учёба «Кесет а-Софер»",
   "scripts": {
@@ -12,7 +12,10 @@
   "dependencies": {
     "@capacitor/android": "^9.0.0",
     "@capacitor/core": "^9.0.0",
+    "@capacitor/filesystem": "^9.0.0",
     "@capacitor/local-notifications": "^9.0.0",
+    "@capacitor/share": "^9.0.3",
+    "fflate": "^0.8.4",
     "qrcode-generator": "^2.0.4"
   },
   "devDependencies": {

@@ -3,6 +3,7 @@
 import { addDays, at, civilDate, clock, hm, jewishDate, restReason, setDateLang, shortDate, todayISO, toMin, weekdayShort } from './dates.js';
 import { MICRO, sessionFor, THEMES, themeAhead, themeById } from './exercises.js';
 import { DEFAULTS, exportText, importText, KINDS, load, logEvent, newWork, nextStage, save, STAGES, stageOf } from './store.js';
+import { applyArchivePhotos, archiveName, buildArchive, readArchive, shareArchive } from './archive.js';
 import { addPhoto, deletePhoto, deleteWorkPhotos, getPhoto, hydrate, listPhotos, PHOTO_CATS, photoCount, photoSummary, photoUrl, updatePhoto } from './photos.js';
 import { breakTimes, exactAlarms, listen, microTimes, native, nextBreak, permission, reschedule, setupChannels } from './notify.js';
 import { clean, dateOfDay, dayOn, daySlides, isStudyDay, loadPlan, loadSlides, loadUnit, prefetch, slice, slideSrc } from './study.js';
@@ -10,7 +11,7 @@ import { letterDayOn, letterIndex, loadLetters } from './letters.js';
 import qrcode from 'qrcode-generator';
 import { dir, LANGS, lang, localItem, localTheme, safety, setLang, soferTip, stopText, t } from './i18n.js';
 
-const VERSION = '2.2.0';
+const VERSION = '2.3.0';
 let S = load();
 const $ = (sel, el = document) => el.querySelector(sel);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -137,6 +138,55 @@ function thumb(w, cls = 'thumb') {
   const ps = photoSum[w.id];
   return ps ? `<span class="${cls}"><img data-photo="${ps.last}" alt=""></span>` : `<span class="${cls} none">${esc(kindName(w.kind).slice(0, 1))}</span>`;
 }
+// напомнить об архиве: есть работы, и архива не было 14 дней (или ни разу — через неделю в приложении)
+function archiveDue() {
+  if (!S.works.length) return false;
+  if (S.lastArchive) return Date.now() - S.lastArchive > 14 * 864e5;
+  return S.firstDay && S.firstDay <= addDays(today(), -7);
+}
+let archiving = false;
+async function saveArchive() {
+  if (archiving) return;
+  archiving = true;
+  toast(t('set.archiving'));
+  try {
+    const { bytes, photos } = await buildArchive(S);
+    const ok = await shareArchive(bytes, archiveName(today()), t('set.archive'));
+    if (ok) {
+      S.lastArchive = Date.now();
+      commit();
+      toast(t('set.archiveDone', { n: photos, mb: (bytes.length / 1048576).toFixed(1) }));
+      render();
+    }
+  } catch {
+    toast(t('set.archiveErr'));
+  } finally {
+    archiving = false;
+  }
+}
+async function loadArchive(file) {
+  let a;
+  try {
+    a = await readArchive(file);
+  } catch {
+    return toast(t('set.archiveBad'));
+  }
+  const c = await dialog(`<h3>${esc(t('set.archiveLoad'))}</h3><p>${esc(t('set.archiveQ', { date: a.created ? shortDate(a.created) : '—', w: a.state.works.length, p: a.photos.length }))}</p><div class="row end"><button value="cancel" class="ghost">${esc(t('no'))}</button><button value="ok" class="primary">${esc(t('set.restore'))}</button></div>`);
+  if (c.v !== 'ok') return;
+  try {
+    await applyArchivePhotos(a.photos);
+  } catch {
+    return toast(t('set.archiveErr'));
+  }
+  S = a.state;
+  S.lastArchive = a.created ?? Date.now();
+  workPage = null;
+  await refreshPhotos();
+  applyLang();
+  commit(true);
+  toast(t('set.archiveRestored', { w: S.works.length, p: a.photos.length }));
+  render();
+}
 function viewDay() {
   const iso = today();
   const rest = restReason(iso);
@@ -169,6 +219,7 @@ function viewDay() {
     </section>
     <div id="warn"></div>
     ${!native && !localStorage.getItem('sofer_day_dl_hide') ? `<section class="dl-strip"><span>📲 ${esc(t('dl.short'))}</span><button class="primary small" data-act="dl-show">${esc(t('dl.get'))}</button><button class="ghost small" data-act="dl-hide" aria-label="${esc(t('dl.hide'))}">✕</button></section>` : ''}
+    ${archiveDue() ? `<section class="dl-strip warn"><span>💾 ${esc(S.lastArchive ? t('day.archiveOld', { n: Math.floor((Date.now() - S.lastArchive) / 864e5) }) : t('day.archiveNone'))}</span><button class="primary small" data-act="archive">${esc(t('day.archiveBtn'))}</button></section>` : ''}
     <section class="tiles">
       ${tile(STAGES[0], ev.started, t('day.t.started'))}
       ${tile(STAGES[1], ev.checked, t('day.t.checked'))}
@@ -958,6 +1009,15 @@ function viewSettings() {
       }).join('')}
       <div class="muted">${safety().map((x) => `<p>${esc(x)}</p>`).join('')}</div>
     </section>
+    <section class="card" id="archive">
+      <h3>💾 ${esc(t('set.archive'))}</h3>
+      <p class="muted">${esc(t('set.archiveNote'))}</p>
+      <p class="${S.lastArchive ? 'muted' : 'warn-t'}">${esc(S.lastArchive ? t('set.archiveLast', { date: shortDate(S.lastArchive) }) : t('set.archiveNever'))}</p>
+      <div class="row">
+        <button class="primary" data-act="archive">${esc(t('set.archiveSave'))}</button>
+        <label class="btn">${esc(t('set.archiveLoad'))}<input type="file" accept="application/zip,.zip" data-archive hidden></label>
+      </div>
+    </section>
     <section class="card">
       <h3>${esc(t('set.backup'))}</h3>
       <p class="muted">${esc(t('set.backupNote', { w: S.works.length, b: sumBreaks, s: Object.values(S.studyDone).filter((x) => x > 0).length }))}</p>
@@ -1122,6 +1182,7 @@ document.addEventListener('click', async (e) => {
       return render();
     case 'retry': return render();
     case 'micro': return openMicro();
+    case 'archive': return saveArchive();
     case 'start-tefillin': return quickTefillin();
     case 'wp-back':
       workPage = null;
@@ -1172,6 +1233,11 @@ document.addEventListener('click', async (e) => {
   }
 });
 document.addEventListener('change', (e) => {
+  if (e.target.matches('input[data-archive]')) {
+    const f = e.target.files[0];
+    e.target.value = '';
+    return f && loadArchive(f);
+  }
   if (e.target.matches('input[data-addphoto]')) {
     const files = [...e.target.files];
     e.target.value = '';
