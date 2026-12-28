@@ -16,6 +16,7 @@ export const DEFAULTS = {
   microEvery: 20,
   lang: '',            // '' — язык телефона; 'ru' | 'he' | 'en'
   dueOn: true,         // напоминать о сроках заказов
+  font: 'normal',      // размер шрифта: normal | large | xl
   recheckOn: true,     // напоминать о проверке мезуз у заказчиков
   elulOn: true,        // в Элуль — проверка у всех заказчиков (обычай Хабада)
   theme: 'auto',       // 'auto' — как в телефоне; 'light' | 'dark'

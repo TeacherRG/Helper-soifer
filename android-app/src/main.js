@@ -15,7 +15,7 @@ import { HELP } from './help.js';
 import { Share } from '@capacitor/share';
 import { dir, LANGS, lang, localItem, localTheme, safety, setLang, soferTip, stopText, t } from './i18n.js';
 
-const VERSION = '2.8.0';
+const VERSION = '2.9.0';
 // номер релиза на GitHub (общий с программой для компьютера) — подставляется при сборке из файла VERSION
 const RELEASE = typeof __RELEASE__ !== 'undefined' ? __RELEASE__ : '';
 const REPO = 'TeacherRG/Helper-soifer';
@@ -70,6 +70,7 @@ function applyCalendar() {
 }
 function applyLang() {
   applyTheme();
+  applyFont();
   applyCalendar();
   setLang(S.settings.lang);
   setDateLang(LANGS[lang()].locale);
@@ -1392,7 +1393,8 @@ function drawOnb() {
   let body = '';
   if (st === 0)
     body = `<div class="onb-hero">✍️</div><h2>${esc(t('onb.hello'))}</h2><p>${esc(t('onb.helloText'))}</p>
-      <h4>${esc(t('set.lang'))}</h4><div class="opts">${opt('lang', '', esc(t('set.langAuto')), s.lang || '')}${Object.entries(LANGS).map(([id, l]) => opt('lang', id, esc(l.name), s.lang)).join('')}</div>`;
+      <h4>${esc(t('set.lang'))}</h4><div class="opts">${opt('lang', '', esc(t('set.langAuto')), s.lang || '')}${Object.entries(LANGS).map(([id, l]) => opt('lang', id, esc(l.name), s.lang)).join('')}</div>
+      <h4>${esc(t('set.font'))}</h4><div class="opts row3">${FONTS.map((v) => opt('font', v, `<span class="fs-${v}">${esc(t(`set.font.${v}`))}</span>`, s.font ?? 'normal')).join('')}</div>`;
   else if (st === 1)
     body = `<div class="onb-hero">🕯</div><h2>${esc(t('onb.where'))}</h2><p>${esc(t('onb.whereText'))}</p>
       <div class="opts">${opt('land', 'il', esc(t('set.land.il')), inIsrael() ? 'il' : 'abroad')}${opt('land', 'abroad', esc(t('set.land.abroad')), inIsrael() ? 'il' : 'abroad')}</div>
@@ -1442,6 +1444,9 @@ function onbChange(el) {
   if (el.name === 'lang') {
     s.lang = el.value;
     applyLang();
+  } else if (el.name === 'font') {
+    s.font = el.value;
+    applyFont();
   } else if (el.name === 'land') {
     s.land = el.value;
     if (s.city && !!cityById(s.city)?.il !== (el.value === 'il')) s.city = '';
@@ -1471,20 +1476,20 @@ function viewSettings() {
   const s = S.settings;
   const sumBreaks = Object.values(S.breaks).flat().filter(isDone).length;
   const work = localTheme(THEMES[0]);
-  return `
-    ${native ? '' : downloadCard()}
-    <section class="card">
+  const C = {
+    download: `${native ? '' : downloadCard()}`,
+    lang: `<section class="card">
       <h3>${esc(t('set.lang'))}</h3>
       <select name="lang">
         <option value="" ${!s.lang ? 'selected' : ''}>${esc(t('set.langAuto'))}</option>
         ${Object.entries(LANGS).map(([id, l]) => `<option value="${id}" ${s.lang === id ? 'selected' : ''}>${l.name}</option>`).join('')}
       </select>
-    </section>
-    <section class="card">
+    </section>`,
+    theme: `<section class="card">
       <h3>🌓 ${esc(t('set.theme'))}</h3>
       <div class="seg three">${['auto', 'light', 'dark'].map((v) => `<label class="${(s.theme ?? 'auto') === v ? 'on' : ''}"><input type="radio" name="theme" value="${v}" ${(s.theme ?? 'auto') === v ? 'checked' : ''} hidden>${esc(t(`set.theme.${v}`))}</label>`).join('')}</div>
-    </section>
-    <section class="card">
+    </section>`,
+    day: `<section class="card">
       <h3>${esc(t('set.day'))}</h3>
       <label class="sw"><input type="checkbox" name="breaksOn" ${s.breaksOn ? 'checked' : ''}> ${esc(t('set.breaksOn'))}</label>
       <div class="grid2">
@@ -1493,8 +1498,8 @@ function viewSettings() {
         <label>${esc(t('set.interval'))}<input type="number" name="interval" min="15" max="180" step="5" value="${s.interval}"></label>
       </div>
       <p class="muted">${esc(t('set.restNote'))}</p>
-    </section>
-    <section class="card" id="calendar">
+    </section>`,
+    calendar: `<section class="card" id="calendar">
       <h3>🕯 ${esc(t('set.cal'))}</h3>
       <label>${esc(t('set.land'))}<select name="land">${['auto', 'il', 'abroad'].map((v) => `<option value="${v}" ${(s.land ?? 'auto') === v ? 'selected' : ''}>${esc(t(`set.land.${v}`))}</option>`).join('')}</select></label>
       <p class="muted small">${esc(t(inIsrael() ? 'set.landIl' : 'set.landAbroad'))}</p>
@@ -1509,42 +1514,42 @@ function viewSettings() {
       ${nextErevInfo()}
       <label class="sw"><input type="checkbox" name="cholOff" ${s.cholOff ? 'checked' : ''}> ${esc(t('set.cholOff'))}</label>
       <p class="muted small">${esc(t('set.cholNote'))}</p>
-    </section>
-    <section class="card" id="checklist">
+    </section>`,
+    checklist: `<section class="card" id="checklist">
       <h3>📋 ${esc(t('chk.title'))}</h3>
       <label class="sw"><input type="checkbox" name="checkOn" ${s.checkOn !== false ? 'checked' : ''}> ${esc(t('set.checkOn'))}</label>
       <ul class="chk set">${CHECK_IDS.map((id) => `<li><label class="sw"><input type="checkbox" data-chk-off="${id}" ${(S.checklist.off ?? []).includes(id) ? '' : 'checked'}> <span><b>${esc(t(`chk.${id}`))}</b><small>${esc(t(`chk.${id}.note`))}</small></span></label></li>`).join('')}
         ${(S.checklist.custom ?? []).map((x) => `<li><span class="sw"><span>✍️ <b>${esc(x.text)}</b></span></span><button class="ghost small" data-chk-del="${x.id}" aria-label="${esc(t('chk.del'))}">✕</button></li>`).join('')}</ul>
       <div class="row"><input id="chk-new" placeholder="${esc(t('chk.addPh'))}" maxlength="120"><button data-act="chk-add">${esc(t('chk.add'))}</button></div>
-    </section>
-    <section class="card">
+    </section>`,
+    micro: `<section class="card">
       <h3>👁 ${esc(t('set.micro'))}</h3>
       <label class="sw"><input type="checkbox" name="microOn" ${s.microOn ? 'checked' : ''}> ${esc(t('set.microOn'))}</label>
       <label>${esc(t('set.microEvery'))}<select name="microEvery">${[20, 30, 40].map((n) => `<option value="${n}" ${Number(s.microEvery) === n ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
       <p class="muted">${esc(t('set.microNote'))}</p>
-    </section>
-    <section class="card">
+    </section>`,
+    study: `<section class="card">
       <h3>${esc(t('set.study'))}</h3>
       <label class="sw"><input type="checkbox" name="studyOn" ${s.studyOn ? 'checked' : ''}> ${esc(t('set.studyOn'))}</label>
       <label>${esc(t('set.time'))}<input type="time" name="studyTime" value="${s.studyTime}"></label>
-    </section>
-    <section class="card">
+    </section>`,
+    due: `<section class="card">
       <h3>🗓 ${esc(t('set.due'))}</h3>
       <label class="sw"><input type="checkbox" name="dueOn" ${s.dueOn !== false ? 'checked' : ''}> ${esc(t('set.dueOn'))}</label>
       <p class="muted small">${esc(t('set.dueNote'))}</p>
       <label class="sw"><input type="checkbox" name="recheckOn" ${s.recheckOn !== false ? 'checked' : ''}> ${esc(t('set.recheckOn'))}</label>
       <label class="sw"><input type="checkbox" name="elulOn" ${s.elulOn !== false ? 'checked' : ''}> ${esc(t('set.elulOn'))}</label>
       <p class="muted small">${esc(t('set.recheckNote'))}</p>
-    </section>
-    <section class="card">
+    </section>`,
+    workplace: `<section class="card">
       <h3>${work.icon} ${esc(t('set.workplace'))}</h3>
       <p class="muted">${esc(work.why)}</p>
       ${THEMES[0].items.map((it) => {
         const x = localItem(it, 'work');
         return `<details><summary>${esc(x.title)}</summary><p class="muted">${esc(x.purpose)}</p><ol>${x.steps.map((st) => `<li>${esc(st)}</li>`).join('')}</ol>${x.right ? `<p><b>${esc(t('br.right'))}</b> ${esc(x.right)}</p>` : ''}${x.mistakes?.length ? `<p><b>${esc(t('br.mistakes'))}</b></p>${list(x.mistakes)}` : ''}${x.tip ? `<p class="muted">✍️ ${esc(x.tip)}</p>` : ''}</details>`;
       }).join('')}
-    </section>
-    <section class="card" id="program">
+    </section>`,
+    program: `<section class="card" id="program">
       <h3>${esc(t('set.program'))}</h3>
       <p class="muted">${esc(t('prog.note'))}</p>
       <label>${esc(t('prog.size'))}<select data-psize>${Object.keys(SIZES).map((k) => `<option value="${k}" ${(S.program.size ?? 'normal') === k ? 'selected' : ''}>${esc(t(`prog.${k}`))}</option>`).join('')}</select></label>
@@ -1565,8 +1570,8 @@ function viewSettings() {
       <p class="muted small">${esc(t('prog.hint'))}</p>
       <div class="row"><button class="ghost" data-act="prog-reset">${esc(t('prog.reset'))}</button></div>
       <div class="muted">${safety().map((x) => `<p>${esc(x)}</p>`).join('')}</div>
-    </section>
-    <section class="card" id="archive">
+    </section>`,
+    archive: `<section class="card" id="archive">
       <h3>💾 ${esc(t('set.archive'))}</h3>
       <p class="muted">${esc(t('set.archiveNote'))}</p>
       <p class="${S.lastArchive ? 'muted' : 'warn-t'}">${esc(S.lastArchive ? t('set.archiveLast', { date: shortDate(S.lastArchive) }) : t('set.archiveNever'))}</p>
@@ -1574,18 +1579,68 @@ function viewSettings() {
         <button class="primary" data-act="archive">${esc(t('set.archiveSave'))}</button>
         <label class="btn">${esc(t('set.archiveLoad'))}<input type="file" accept="application/zip,.zip" data-archive hidden></label>
       </div>
-    </section>
-    <section class="card">
+    </section>`,
+    backup: `<section class="card">
       <h3>${esc(t('set.backup'))}</h3>
       <p class="muted">${esc(t('set.backupNote', { w: S.works.length, b: sumBreaks, s: Object.values(S.studyDone).filter((x) => x > 0).length }))}</p>
       <p class="muted" id="photos-note"></p>
       <div class="row"><button data-act="export">${esc(t('set.export'))}</button><button data-act="import">${esc(t('set.import'))}</button></div>
-    </section>
-    <section class="card">
-      <h3>ℹ️ ${esc(t('help.card'))}</h3>
-      <div class="row"><button data-act="help">❓ ${esc(t('help.title'))}</button><button data-act="about">ℹ️ ${esc(t('about.title'))}</button><button class="ghost" data-act="onb-again">🧭 ${esc(t('onb.again'))}</button></div>
-    </section>
+    </section>`,
+    font: `<section class="card">
+      <h3>🔠 ${esc(t('set.font'))}</h3>
+      <div class="seg three">${FONTS.map((v) => `<label class="${(s.font ?? 'normal') === v ? 'on' : ''}"><input type="radio" name="font" value="${v}" ${(s.font ?? 'normal') === v ? 'checked' : ''} hidden><span class="fs-${v}">${esc(t(`set.font.${v}`))}</span></label>`).join('')}</div>
+      <p class="muted small">${esc(t('set.fontNote'))}</p>
+    </section>`
+  };
+  const sec = SECTIONS.find((x) => setPage === `sec:${x.id}`);
+  if (sec)
+    return `
+    <button class="ghost back" data-act="page-back">${dir() === 'rtl' ? '→' : '←'} ${esc(t('set.title'))}</button>
+    <h2 class="page-h">${sec.icon} ${esc(t(`sec.${sec.id}`))}</h2>
+    ${sec.cards.map((k) => C[k]).join('\n')}`;
+  return `
+    ${C.download}
+    <ul class="secs card">
+      ${SECTIONS.map((x) => `<li><button data-sec="${x.id}"><span class="ic">${x.icon}</span><span class="tx"><b>${esc(t(`sec.${x.id}`))}</b><small class="${x.id === 'data' && !S.lastArchive ? 'warn-t' : ''}">${esc(secSummary(x.id))}</small></span><span class="go">${dir() === 'rtl' ? '‹' : '›'}</span></button></li>`).join('')}
+    </ul>
+    <ul class="secs card">
+      <li><button data-act="help"><span class="ic">❓</span><span class="tx"><b>${esc(t('help.title'))}</b><small>${esc(t('sec.helpSum'))}</small></span><span class="go">${dir() === 'rtl' ? '‹' : '›'}</span></button></li>
+      <li><button data-act="about"><span class="ic">ℹ️</span><span class="tx"><b>${esc(t('about.title'))}</b><small>${esc(t('about.version', { v: VERSION, r: RELEASE || '—' }))}</small></span><span class="go">${dir() === 'rtl' ? '‹' : '›'}</span></button></li>
+      <li><button data-act="onb-again"><span class="ic">🧭</span><span class="tx"><b>${esc(t('onb.again'))}</b><small>${esc(t('sec.onbSum'))}</small></span><span class="go">${dir() === 'rtl' ? '‹' : '›'}</span></button></li>
+    </ul>
     <p class="credit">${esc(t('set.about', { v: VERSION }))}</p>`;
+}
+const FONTS = ['normal', 'large', 'xl'];
+// разделы настроек: какие карточки в каком разделе
+const SECTIONS = [
+  { id: 'look', icon: '🎨', cards: ['lang', 'font', 'theme'] },
+  { id: 'day', icon: '⏱', cards: ['day', 'micro'] },
+  { id: 'calendar', icon: '🕯', cards: ['calendar'] },
+  { id: 'health', icon: '💪', cards: ['program', 'workplace'] },
+  { id: 'works', icon: '✍️', cards: ['due', 'checklist'] },
+  { id: 'study', icon: '📖', cards: ['study'] },
+  { id: 'data', icon: '💾', cards: ['archive', 'backup'] },
+];
+function secSummary(id) {
+  const s = S.settings;
+  const on = (v) => t(v ? 'sec.on' : 'sec.off');
+  switch (id) {
+    case 'look': return [s.lang ? LANGS[s.lang]?.name : t('set.langAuto'), `🔠 ${t(`set.font.${s.font ?? 'normal'}`)}`, `${{ auto: '🌓', light: '☀️', dark: '🌙' }[s.theme ?? 'auto']} ${t(`set.theme.${s.theme ?? 'auto'}`)}`].join(' · ');
+    case 'day': return s.breaksOn ? t('sec.daySum', { a: s.start, b: s.end, n: s.interval }) : t('sec.breaksOff');
+    case 'calendar': return [t(inIsrael() ? 'set.land.il' : 'set.land.abroad').split(' — ')[0], cityById(s.city) ? cityName(cityById(s.city)) : null].filter(Boolean).join(' · ');
+    case 'health': {
+      return t('sec.healthSum', { n: programView(S.program).filter((x) => x.on).length, size: t(`prog.${S.program?.size ?? 'normal'}`).split(' — ')[0] });
+    }
+    case 'works': return `${t('set.due')}: ${on(s.dueOn !== false)} · ${t('sec.recheck')}: ${on(s.recheckOn !== false)} · ${t('chk.title')}: ${on(s.checkOn !== false)}`;
+    case 'study': return s.studyOn ? t('sec.studySum', { time: s.studyTime }) : t('sec.off');
+    case 'data': return S.lastArchive ? t('set.archiveLast', { date: shortDate(S.lastArchive) }) : t('set.archiveNever');
+  }
+  return '';
+}
+function applyFont() {
+  const v = S.settings.font ?? 'normal';
+  if (v === 'normal') delete document.documentElement.dataset.font;
+  else document.documentElement.dataset.font = v;
 }
 function onSettingChange(e) {
   const el = e.target;
@@ -1598,9 +1653,10 @@ function onSettingChange(e) {
   S.settings[el.name] = v;
   if (el.name === 'lang') applyLang();
   if (el.name === 'theme') applyTheme();
+  if (el.name === 'font') applyFont();
   if (['land', 'city', 'cholOff'].includes(el.name)) applyCalendar();
   commit(true);
-  if (['lang', 'theme', 'land', 'city', 'erevMode', 'erevBefore', 'fridayEnd', 'cholOff', 'checkOn'].includes(el.name)) render();
+  if (['lang', 'theme', 'font', 'land', 'city', 'erevMode', 'erevBefore', 'fridayEnd', 'cholOff', 'checkOn'].includes(el.name)) render();
   toast(t('saved'));
 }
 
@@ -1610,6 +1666,7 @@ document.addEventListener('click', async (e) => {
   if (!b) return;
   const d = b.dataset;
   if (d.onb) return onbAction(d.onb);
+  if (d.sec) return openPage(`sec:${d.sec}`);
   if (d.tab) {
     if (d.tab === 'works') workPage = null;
     if (d.tab === 'settings') setPage = null;

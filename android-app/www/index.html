@@ -375,6 +375,27 @@ ul.tour { list-style: none; padding: 0; margin: 10px 0; } ul.tour li { display: 
 ul.tour span { font-size: 28px; } ul.tour div { display: flex; flex-direction: column; } ul.tour small { opacity: .8; font-size: 14px; }
 .onb-ctl { position: sticky; bottom: 0; display: flex; justify-content: space-between; gap: 10px; padding: 12px 0 calc(14px + env(safe-area-inset-bottom)); background: #1E3A34; }
 .onb-ctl button { min-width: 120px; }
+/* крупный шрифт: масштаб всего интерфейса (WebView Android и браузеры поддерживают zoom) */
+:root[data-font=large] body { zoom: 1.15; }
+:root[data-font=xl] body { zoom: 1.3; }
+:root[data-font] header.top .he { display: none; }
+:root[data-font] header.top h1 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+:root[data-font] .hdr-help { margin-inline-start: auto; }
+:root[data-font=xl] .tiles { grid-template-columns: repeat(2, 1fr); }
+:root[data-font=large] nav.tabs { zoom: .92; } :root[data-font=xl] nav.tabs { zoom: .85; }
+:root[data-font] .cal-grid, :root[data-font] .tiles { min-width: 0; }
+.fs-normal { font-size: 14px; } .fs-large { font-size: 16px; } .fs-xl { font-size: 18px; font-weight: 600; }
+.opts.row3 { flex-direction: row; } .opts.row3 .opt { flex: 1; justify-content: center; padding: 10px 6px; }
+.opts.row3 .opt input { display: none; }
+ul.secs { list-style: none; padding: 0; overflow: hidden; }
+ul.secs li + li { border-top: 1px solid var(--line); }
+ul.secs button { all: unset; box-sizing: border-box; width: 100%; display: flex; align-items: center; gap: 12px; padding: 13px 16px; cursor: pointer; min-height: 56px; }
+ul.secs button:active { background: var(--line); }
+ul.secs .ic { font-size: 22px; width: 30px; text-align: center; }
+ul.secs .tx { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+ul.secs .tx b { font-weight: 600; } ul.secs .tx small { color: var(--muted); font-size: 13px; margin-top: 2px; }
+ul.secs .tx small.warn-t { color: var(--warn, #B5501E); }
+ul.secs .go { color: var(--muted); font-size: 22px; }
 </style>
 </head>
 <body>
