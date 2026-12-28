@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="ru" dir="ltr">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -43,6 +43,13 @@
     .sites a { white-space: nowrap; text-decoration: none; color: var(--muted); font-size: 14px; font-weight: 600; padding: 7px 12px; border-radius: 999px; }
     .sites a.on { background: var(--soft); color: var(--ink); }
     .sites a:hover { color: var(--accent); }
+    .langs { margin-inline-start: auto; display: flex; gap: 2px; flex: none; }
+    .langs button { min-height: 36px; min-width: 36px; padding: 2px 8px; border-radius: 999px; font-size: 13px; border-color: transparent; background: none; color: #D9C9B2; }
+    .langs button.on { background: var(--accent); color: #fff; }
+    @media (max-width: 480px) { .brand small { display: none; } }
+    /* в иврите подсказка на иврите рядом с ивритским словом не нужна */
+    html[lang=he] label small.he, html[lang=he] dt .he, html[lang=he] .magia b .he { display: none; }
+    html[dir=rtl] .hero::after { inset-inline-end: auto; inset-inline-start: -6px; }
 
     button, .btn { font: inherit; font-weight: 600; min-height: 44px; padding: 8px 16px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--ink); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; text-decoration: none; }
     button:hover, .btn:hover { border-color: var(--accent); }
@@ -163,6 +170,7 @@
       /* заявка всегда под рукой */
       .cta.sticky { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; margin: 0; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: var(--card); border-top: 1px solid var(--line); }
       .cta.sticky .extra { display: none; }
+      body:has(.cta.sticky) footer { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
     }
     @media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
   </style>
@@ -174,8 +182,9 @@
     <div class="wrap">
       <a class="brand" href="?" id="homeLink" style="display:flex;align-items:center;gap:12px">
         <span class="logo" aria-hidden="true">ס</span>
-        <span style="min-width:0"><b>Портал изделий СТаМ</b><small>Мезузы · тфилин · свитки — с паспортом и проверкой <span class="he">מגיה</span></small></span>
+        <span style="min-width:0"><b>Портал изделий СТаМ</b><small>Мезузы · тфилин · свитки — с паспортом и проверкой магиа</small></span>
       </a>
+      <span id="langs" class="langs" role="group" aria-label="Язык / שפה / Language" data-notr></span>
       <button id="logoutBtn" class="small hidden">Выйти</button>
     </div>
   </header>
@@ -197,7 +206,7 @@
         <li><i>1</i>Выберите изделие</li><li><i>2</i>Откройте его паспорт</li><li><i>3</i>Оставьте заявку соферу</li>
       </ol>
       <p id="heroBack" class="hidden" style="margin-top:14px"><button class="small" data-sofer="">← Все соферы</button></p>
-      <p id="heroOffer" class="small" style="margin-top:14px"><b>Соферам:</b> первые 50 соферов, зарегистрировавшихся на портале, получают приложение «День софера» и портал бесплатно. <a href="#" data-terms>Возможности и условия</a></p>
+      <p id="heroOffer" class="small" style="margin-top:14px"><span>Соферам: первые 50 соферов, зарегистрировавшихся на портале, получают приложение «День софера» и портал бесплатно.</span> <a href="#" data-terms>Возможности и условия</a></p>
     </section>
 
     <!-- кабинет софера -->
@@ -362,6 +371,243 @@
   <div id="zoomModal" class="modal zoom hidden"><div><img id="zoomImg" alt="" /></div></div>
 
   <script>
+    const $ = id => document.getElementById(id);
+    // --- языки: русский (исходный текст страницы), иврит, английский --------------------------
+    // Ключ словаря — русская строка; значение — [иврит, английский]. Чего нет в словаре, остаётся по-русски.
+    const DICT = {
+      "Портал изделий СТаМ — мезузы, тфилин, свитки с паспортом": ["פורטל מוצרי סת״ם — מזוזות, תפילין וספרים עם דרכון", "STaM items portal — mezuzot, tefillin and scrolls with a passport"],
+      "Портал изделий СТаМ": ["פורטל מוצרי סת״ם", "STaM items portal"],
+      "Мезузы · тфилин · свитки — с паспортом и проверкой магиа": ["מזוזות · תפילין · ספרים — עם דרכון והגהה", "Mezuzot · tefillin · scrolls — with a passport and a magiah check"],
+      "Выйти": ["יציאה", "Log out"],
+      "🏷 Портал изделий": ["🏷 פורטל המוצרים", "🏷 Items portal"],
+      "✍️ День софера": ["✍️ יום הסופר", "✍️ Sofer’s Day"],
+      "Навигатор по буквам": ["מורה דרך לאותיות", "Letters navigator"],
+      "Портал изделий": ["פורטל המוצרים", "Items portal"],
+      "День софера": ["יום הסופר", "Sofer’s Day"],
+      "🖥 Открыть программу софера": ["🖥 לפתוח את תוכנת הסופר", "🖥 Open the sofer’s program"],
+      "🖥 Программа софера": ["🖥 תוכנת הסופר", "🖥 Sofer’s program"],
+      "Программа софера": ["תוכנת הסופר", "Sofer’s program"],
+      "Выберите изделие": ["בחרו מוצר", "Choose an item"],
+      "Откройте его паспорт": ["פתחו את הדרכון שלו", "Open its passport"],
+      "Оставьте заявку соферу": ["השאירו פנייה לסופר", "Leave a request for the sofer"],
+      "← Все соферы": ["→ כל הסופרים", "← All sofrim"],
+      "Соферам: первые 50 соферов, зарегистрировавшихся на портале, получают приложение «День софера» и портал бесплатно.": ["לסופרים: 50 הסופרים הראשונים שיירשמו בפורטל מקבלים את האפליקציה ״יום הסופר״ ואת הפורטל בחינם.", "For sofrim: the first 50 sofrim who register on the portal get the “Sofer’s Day” app and the portal free of charge."],
+      "Возможности и условия": ["אפשרויות ותנאים", "Features and terms"],
+      "Кабинет софера": ["האזור האישי של הסופר", "Sofer’s dashboard"],
+      "изделий": ["מוצרים", "items"],
+      "готово к продаже": ["מוכנים למכירה", "ready for sale"],
+      "на проверке": ["בהגהה", "being checked"],
+      "заявок": ["פניות", "requests"],
+      "новых заявок": ["פניות חדשות", "new requests"],
+      "Ваша страница для покупателей — этой ссылкой можно делиться:": ["הדף שלך לקונים — אפשר לשתף את הקישור הזה:", "Your page for buyers — you can share this link:"],
+      "Скопировать": ["להעתיק", "Copy"],
+      "Поделиться": ["לשתף", "Share"],
+      "✍️ Открыть «День софера»": ["✍️ לפתוח את ״יום הסופר״", "✍️ Open “Sofer’s Day”"],
+      "Быстрый старт": ["התחלה מהירה", "Quick start"],
+      "Изделия": ["מוצרים", "Items"],
+      "Заявки": ["פניות", "Requests"],
+      "＋ Добавить": ["＋ להוסיף", "＋ Add"],
+      "Подключение": ["חיבור", "Connection"],
+      "Каталог изделий": ["קטלוג המוצרים", "Items catalogue"],
+      "Мои изделия": ["המוצרים שלי", "My items"],
+      "Изделия софера": ["מוצרי הסופר", "The sofer’s items"],
+      "Заявки покупателей": ["פניות הקונים", "Buyers’ requests"],
+      "Покупатель оставил имя и контакт — свяжитесь с ним сами. Заявки видите только вы.": ["הקונה השאיר שם ופרטי קשר — צרו איתו קשר בעצמכם. את הפניות רואה רק אתה.", "The buyer left a name and a contact — get in touch yourself. Only you can see the requests."],
+      "Новое изделие": ["מוצר חדש", "New item"],
+      "Изменить изделие": ["עריכת מוצר", "Edit the item"],
+      "Заполните то, что увидит покупатель. Обязательны только название и вид.": ["מלאו את מה שיראה הקונה. חובה רק שם וסוג.", "Fill in what the buyer will see. Only the title and the kind are required."],
+      "Название": ["שם", "Title"],
+      "Вид изделия": ["סוג המוצר", "Kind of item"],
+      "Статус": ["סטטוס", "Status"],
+      "На проверке מגיה": ["בהגהה", "Being checked by a magiah"],
+      "Готово к продаже": ["מוכן למכירה", "Ready for sale"],
+      "Передано / Продано": ["נמסר / נמכר", "Delivered / Sold"],
+      "Все": ["הכול", "All"],
+      "Цена или условия": ["מחיר או תנאים", "Price or terms"],
+      "Пергамент": ["קלף", "Parchment"],
+      "Чернила": ["דיו", "Ink"],
+      "Проверка": ["הגהה", "Check"],
+      "— коротко": ["— בקצרה", "— in brief"],
+      "Фото": ["תמונה", "Photo"],
+      "до 1 МБ, необязательно": ["עד 1MB, לא חובה", "up to 1 MB, optional"],
+      "Опубликовать изделие": ["לפרסם את המוצר", "Publish the item"],
+      "Сохранить изменения": ["לשמור שינויים", "Save changes"],
+      "Изделия попадают сюда тремя путями: с этой страницы («Добавить»), из приложения «День софера» (страница работы → «Портал») и из программы-помощника на компьютере.": ["מוצרים מגיעים לכאן בשלוש דרכים: מהדף הזה (״להוסיף״), מהאפליקציה ״יום הסופר״ (דף העבודה ← ״פורטל״) ומתוכנת העזר במחשב.", "Items get here in three ways: from this page (“Add”), from the “Sofer’s Day” app (work page → “Portal”) and from the helper program on a computer."],
+      "⬇ Скачать копию (JSON)": ["⬇ להוריד עותק (JSON)", "⬇ Download a copy (JSON)"],
+      "Для программиста: формат обмена": ["למתכנת: פורמט הנתונים", "For developers: exchange format"],
+      "— изделия (всех соферов,": ["— מוצרים (של כל הסופרים,", "— items (of all sofrim,"],
+      "— одного); с ключом — свои изделия и заявки": ["— של אחד); עם מפתח — המוצרים והפניות שלך", "— of one); with a key — your own items and requests"],
+      "— опубликовать или обновить изделие": ["— לפרסם או לעדכן מוצר", "— publish or update an item"],
+      "— заявка покупателя": ["— פניית קונה", "— a buyer’s request"],
+      "— снять своё изделие с портала": ["— להסיר מוצר שלך מהפורטל", "— remove your own item from the portal"],
+      "Заявка на изделие": ["פנייה על מוצר", "Request for an item"],
+      "Софер получит ваши имя и контакт и свяжется с вами. Оплата на портале не проводится.": ["הסופר יקבל את שמך ופרטי הקשר ויחזור אליך. בפורטל אין תשלום.", "The sofer will get your name and contact and get back to you. No payments are made on the portal."],
+      "Отправить заявку": ["לשלוח פנייה", "Send the request"],
+      "Для софера": ["לסופר", "For the sofer"],
+      "На портал уходят только карточки, которые вы сами опубликовали. Рабочий архив, заметки и черновики остаются у вас.": ["לפורטל נשלחים רק הכרטיסים שפרסמת בעצמך. ארכיון העבודה, ההערות והטיוטות נשארים אצלך.", "Only the cards you publish yourself go to the portal. Your working archive, notes and drafts stay with you."],
+      "🎁 Первые 50 соферов, зарегистрировавшихся на портале, получают приложение «День софера» и портал изделий бесплатно.": ["🎁 50 הסופרים הראשונים שיירשמו בפורטל מקבלים את האפליקציה ״יום הסופר״ ואת פורטל המוצרים בחינם.", "🎁 The first 50 sofrim who register on the portal get the “Sofer’s Day” app and the items portal free of charge."],
+      "Первые 50 соферов, зарегистрировавшихся на портале, получают приложение «День софера» и портал изделий бесплатно.": ["50 הסופרים הראשונים שיירשמו בפורטל מקבלים את האפליקציה ״יום הסופר״ ואת פורטל המוצרים בחינם.", "The first 50 sofrim who register on the portal get the “Sofer’s Day” app and the items portal free of charge."],
+      "1. Добавьте первое изделие": ["1. הוסיפו מוצר ראשון", "1. Add your first item"],
+      "— с фото, пергаментом, чернилами и статусом проверки.": ["— עם תמונה, קלף, דיו וסטטוס ההגהה.", "— with a photo, parchment, ink and the check status."],
+      "2. Посмотрите паспорт глазами покупателя": ["2. הביטו בדרכון בעיני הקונה", "2. Look at the passport as a buyer would"],
+      "— откройте карточку и проверьте кнопку заявки.": ["— פתחו את הכרטיס ובדקו את כפתור הפנייה.", "— open the card and try the request button."],
+      "3. Поделитесь своей страницей": ["3. שתפו את הדף שלכם", "3. Share your page"],
+      "— ссылка в кабинете, её можно отправить покупателю.": ["— הקישור באזור האישי, אפשר לשלוח אותו לקונה.", "— the link is in the dashboard; send it to a buyer."],
+      "4. Следите за заявками": ["4. עקבו אחר הפניות", "4. Keep an eye on requests"],
+      "— новые видны в кабинете и в приложении «День софера».": ["— החדשות נראות באזור האישי ובאפליקציה ״יום הסופר״.", "— new ones show in the dashboard and in the “Sofer’s Day” app."],
+      "Выполнено: {n} из 4": ["בוצעו: {n} מתוך 4", "Done: {n} of 4"],
+      "Выполнено: 0 из 4": ["בוצעו: 0 מתוך 4", "Done: 0 of 4"],
+      "Добавить изделие": ["להוסיף מוצר", "Add an item"],
+      "Возможности и условия использования": ["אפשרויות ותנאי שימוש", "Features and terms of use"],
+      "Возможности": ["אפשרויות", "Features"],
+      "Покупателю:": ["לקונה:", "For buyers:"],
+      "каталог изделий, паспорт каждого (софер, пергамент, чернила, проверка), заявка соферу.": ["קטלוג מוצרים, דרכון לכל מוצר (סופר, קלף, דיו, הגהה), פנייה לסופר.", "a catalogue of items, a passport for each (sofer, parchment, ink, check), a request to the sofer."],
+      "Соферу:": ["לסופר:", "For sofrim:"],
+      "своя страница для покупателей, публикация и правка изделий, статусы, заявки покупателей.": ["דף אישי לקונים, פרסום ועריכת מוצרים, סטטוסים, פניות קונים.", "your own page for buyers, publishing and editing items, statuses, buyers’ requests."],
+      "«День софера»:": ["״יום הסופר״:", "“Sofer’s Day”:"],
+      "учёт работ с фото и сроками, рабочие сессии, перерывы и упражнения, учёба, проверка по фото; работа публикуется на портал одной кнопкой.": ["מעקב עבודות עם תמונות ומועדים, זמני כתיבה, הפסקות ותרגילים, לימוד, בדיקה לפי תמונה; עבודה מתפרסמת בפורטל בלחיצה אחת.", "tracking works with photos and due dates, writing sessions, breaks and exercises, study, photo checking; a work is published on the portal with one button."],
+      "Навигатор по буквам:": ["מורה דרך לאותיות:", "Letters navigator:"],
+      "разборы сомнительных букв по букве и виду дефекта.": ["דיונים באותיות מסופקות לפי אות וסוג הפגם.", "discussions of doubtful letters by letter and kind of defect."],
+      "Условия": ["תנאים", "Terms"],
+      "Софер регистрируется у администратора портала и получает личный ключ. Ключ никому не передают: по нему публикуют от имени софера.": ["הסופר נרשם אצל מנהל הפורטל ומקבל מפתח אישי. אין למסור את המפתח לאיש: בעזרתו מפרסמים בשם הסופר.", "A sofer registers with the portal administrator and gets a personal key. The key must not be shared: it lets others publish in the sofer’s name."],
+      "На портале видно только то, что софер опубликовал сам; снять изделие можно в любой момент.": ["בפורטל נראה רק מה שהסופר פרסם בעצמו; אפשר להסיר מוצר בכל רגע.", "The portal shows only what the sofer published himself; an item can be removed at any time."],
+      "Оплата на портале не проводится. Покупатель оставляет заявку, о цене и передаче договаривается с софером напрямую.": ["בפורטל אין תשלום. הקונה משאיר פנייה ומסכם עם הסופר ישירות על המחיר והמסירה.", "No payments are made on the portal. The buyer leaves a request and agrees on price and delivery with the sofer directly."],
+      "Имя и контакт из заявки видит только софер, которому она адресована.": ["את השם ופרטי הקשר שבפנייה רואה רק הסופר שאליו היא נשלחה.", "The name and contact in a request are seen only by the sofer it is addressed to."],
+      "Сведения об изделии и его проверке даёт софер. Кашрут изделия определяет магиа или рав.": ["את פרטי המוצר וההגהה מוסר הסופר. את כשרות המוצר קובע מגיה או רב.", "Information about the item and its check comes from the sofer. The kashrut of the item is decided by a magiah or a rav."],
+      "Страницы софера": ["דפי הסופר", "Sofer’s pages"],
+      "Разделы кабинета": ["חלקי האזור האישי", "Dashboard sections"],
+      "Поиск: мезуза, тфилин, софер…": ["חיפוש: מזוזה, תפילין, סופר…", "Search: mezuzah, tefillin, sofer…"],
+      "Поиск по изделиям": ["חיפוש במוצרים", "Search items"],
+      "Софер": ["סופר", "Sofer"],
+      "Мезуза 15 см, ктав Аризаль": ["מזוזה 15 ס״מ, כתב האר״י", "Mezuzah 15 cm, ktav Arizal"],
+      "Мезуза / Тфилин / Сефер Тора…": ["מזוזה / תפילין / ספר תורה…", "Mezuzah / Tefillin / Sefer Torah…"],
+      "По запросу": ["לפי פנייה", "On request"],
+      "Партия или мастер": ["אצווה או יצרן", "Batch or maker"],
+      "Партия или вид": ["אצווה או סוג", "Batch or kind"],
+      "Проверено полностью, без замечаний": ["נבדק במלואו, ללא הערות", "Fully checked, no remarks"],
+      "Предпросмотр фото": ["תצוגה מקדימה", "Photo preview"],
+      "Закрыть": ["סגור", "Close"],
+      "Ваше имя": ["שמך", "Your name"],
+      "Телефон или e-mail": ["טלפון או דוא״ל", "Phone or e-mail"],
+      "Комментарий (необязательно)": ["הערה (לא חובה)", "Comment (optional)"],
+      "Мезуза": ["מזוזה", "Mezuzah"], "Тфилин": ["תפילין", "Tefillin"], "Сефер Тора": ["ספר תורה", "Sefer Torah"], "Мегила": ["מגילה", "Megillah"],
+      // динамические
+      "Ключ софера не подошёл: вход отменён. Обратитесь к администратору портала.": ["מפתח הסופר לא התאים: הכניסה בוטלה. פנו למנהל הפורטל.", "The sofer key did not work: login cancelled. Contact the portal administrator."],
+      "Портал сейчас недоступен. Обновите страницу чуть позже.": ["הפורטל אינו זמין כעת. רעננו את הדף מעט מאוחר יותר.", "The portal is unavailable right now. Reload the page a little later."],
+      "ошибка {n}": ["שגיאה {n}", "error {n}"],
+      "Скопируйте ссылку:": ["העתיקו את הקישור:", "Copy the link:"],
+      "Ссылка скопирована": ["הקישור הועתק", "Link copied"],
+      "Шалом, {name}": ["שלום, {name}", "Shalom, {name}"],
+      "Софер {name}": ["הסופר {name}", "Sofer {name}"],
+      "Мезузы, тфилин и свитки — напрямую от софера": ["מזוזות, תפילין וספרים — ישירות מהסופר", "Mezuzot, tefillin and scrolls — straight from the sofer"],
+      "Изделий на портале: {n}. У каждого — паспорт: пергамент, чернила и проверка магиа.": ["מוצרים בפורטל: {n}. לכל אחד דרכון: קלף, דיו והגהה.", "Items on the portal: {n}. Each has a passport: parchment, ink and the magiah check."],
+      "У каждого изделия — паспорт: кто писал, какой пергамент и чернила, что показала проверка магиа. Заявка уходит прямо соферу.": ["לכל מוצר דרכון: מי כתב, איזה קלף ודיו, ומה העלתה ההגהה. הפנייה נשלחת ישירות לסופר.", "Every item has a passport: who wrote it, which parchment and ink, and what the magiah check showed. Your request goes straight to the sofer."],
+      "Все соферы": ["כל הסופרים", "All sofrim"],
+      "Страница открыта без приложения софера: данные хранятся только в этом браузере, изделия ниже — примеры.": ["הדף נפתח בלי תוכנת הסופר: הנתונים נשמרים רק בדפדפן הזה, והמוצרים למטה הם דוגמאות.", "The page is open without the sofer’s program: data is kept only in this browser, and the items below are examples."],
+      "Режим владельца: видны заявки покупателей, можно публиковать изделия.": ["מצב בעלים: פניות הקונים גלויות ואפשר לפרסם מוצרים.", "Owner mode: buyers’ requests are visible and you can publish items."],
+      "По этому запросу ничего нет.": ["לא נמצא דבר.", "Nothing matches."],
+      "Вы ещё ничего не опубликовали.": ["עוד לא פרסמת דבר.", "You have not published anything yet."],
+      "На портале пока нет изделий.": ["עדיין אין מוצרים בפורטל.", "There are no items on the portal yet."],
+      "＋ Добавить первое изделие": ["＋ להוסיף מוצר ראשון", "＋ Add the first item"],
+      "софер {name}": ["הסופר {name}", "sofer {name}"],
+      "Паспорт →": ["דרכון ←", "Passport →"],
+      "Нет опубликованных изделий.": ["אין מוצרים שפורסמו.", "No published items."],
+      "← К каталогу": ["→ לקטלוג", "← Back to the catalogue"],
+      "Ссылка": ["קישור", "Link"],
+      "Паспорт изделия": ["דרכון המוצר", "Item passport"],
+      "Вид": ["סוג", "Kind"],
+      "Цена": ["מחיר", "Price"],
+      "Обновлено": ["עודכן", "Updated"],
+      "Сведений о проверке пока нет.": ["עדיין אין פרטים על ההגהה.", "No check details yet."],
+      "Видно только вам": ["גלוי רק לך", "Visible only to you"],
+      " · заявок на это изделие: {n}": [" · פניות על המוצר: {n}", " · requests for this item: {n}"],
+      "Изменить": ["לערוך", "Edit"],
+      "Снять с портала": ["להסיר מהפורטל", "Remove from the portal"],
+      "Это изделие уже передано. Посмотрите другие работы софера.": ["המוצר הזה כבר נמסר. ראו עבודות אחרות של הסופר.", "This item has already been delivered. Have a look at the sofer’s other works."],
+      "Оставить заявку": ["להשאיר פנייה", "Leave a request"],
+      "Софер свяжется с вами сам. Оплата на портале не проводится.": ["הסופר יחזור אליך בעצמו. בפורטל אין תשלום.", "The sofer will contact you himself. No payments are made on the portal."],
+      "№ паспорта:": ["מס׳ דרכון:", "Passport no.:"],
+      "Заявок пока нет. Они появятся здесь, когда покупатель нажмёт «Оставить заявку» в паспорте изделия.": ["אין עדיין פניות. הן יופיעו כאן כשקונה ילחץ ״להשאיר פנייה״ בדרכון המוצר.", "No requests yet. They will appear here when a buyer presses “Leave a request” in an item passport."],
+      "Контакт скопирован": ["פרטי הקשר הועתקו", "Contact copied"],
+      "Копировать": ["להעתיק", "Copy"],
+      "Изделие:": ["מוצר:", "Item:"],
+      "(картинка, {n} КБ)": ["(תמונה, {n}KB)", "(picture, {n} KB)"],
+      "Общий портал подключён: {url}": ["הפורטל המשותף מחובר: {url}", "Shared portal connected: {url}"],
+      "Общий портал {url} не отвечает.": ["הפורטל המשותף {url} אינו עונה.", "The shared portal {url} does not respond."],
+      "Программа софера подключена: {url}": ["תוכנת הסופר מחוברת: {url}", "Sofer’s program connected: {url}"],
+      "Программа софера не подключена — страница открыта как файл.": ["תוכנת הסופר אינה מחוברת — הדף נפתח כקובץ.", "The sofer’s program is not connected — the page is open as a file."],
+      "Вы вышли: портал открыт как для покупателя": ["יצאת: הפורטל מוצג כמו לקונה", "Logged out: the portal is shown as for a buyer"],
+      "Ссылка на вашу страницу скопирована": ["הקישור לדף שלך הועתק", "The link to your page is copied"],
+      "Статус: {s}": ["סטטוס: {s}", "Status: {s}"],
+      "Статус не изменён: {why}": ["הסטטוס לא שונה: {why}", "Status not changed: {why}"],
+      "Снять «{title}» с портала? Покупатели перестанут его видеть.": ["להסיר את ״{title}״ מהפורטל? הקונים לא יראו אותו.", "Remove “{title}” from the portal? Buyers will no longer see it."],
+      "Изделие снято с портала": ["המוצר הוסר מהפורטל", "The item is removed from the portal"],
+      "Не снято: {why}": ["לא הוסר: {why}", "Not removed: {why}"],
+      "Заявка отправлена — софер свяжется с вами": ["הפנייה נשלחה — הסופר יחזור אליך", "Request sent — the sofer will contact you"],
+      "Заявка не отправлена: {why}": ["הפנייה לא נשלחה: {why}", "Request not sent: {why}"],
+      "Фото больше 1 МБ — уменьшите его": ["התמונה גדולה מ־1MB — הקטינו אותה", "The photo is over 1 MB — make it smaller"],
+      "Нужна картинка png, jpeg, webp или gif": ["נדרשת תמונה png, jpeg, webp או gif", "A png, jpeg, webp or gif picture is needed"],
+      "Изменения сохранены": ["השינויים נשמרו", "Changes saved"],
+      "Изделие опубликовано на портале": ["המוצר פורסם בפורטל", "The item is published on the portal"],
+      "Не опубликовано: {why}": ["לא פורסם: {why}", "Not published: {why}"],
+      "Копия портала скачана": ["עותק הפורטל הורד", "A copy of the portal is downloaded"],
+    };
+    const LANGS = { ru: "Рус", he: "עב", en: "EN" };
+    const LANG_KEY = "sofer_portal_lang_v1";
+    let lang = (() => {
+      const q = new URLSearchParams(location.search).get("lang");
+      let s = "";
+      try { s = localStorage.getItem(LANG_KEY) || ""; } catch { /* без хранилища — по языку телефона */ }
+      const nav = (navigator.language || "ru").slice(0, 2).toLowerCase();
+      const pick = q || s || (["ru", "uk", "be", "kk"].includes(nav) ? "ru" : nav === "he" || nav === "iw" ? "he" : "en");
+      return LANGS[pick] ? pick : "ru";
+    })();
+    /** перевод русской строки; {имя} подставляется из v */
+    function T(s, v) {
+      const d = DICT[s];
+      let out = lang === "ru" || !d ? s : d[lang === "he" ? 0 : 1];
+      if (v) for (const [k, x] of Object.entries(v)) out = out.replaceAll(`{${k}}`, x);
+      return out;
+    }
+    // неизменные тексты страницы: запоминаем русский оригинал каждого узла и подставляем перевод
+    const STATIC = [];
+    (function collectStatic() {
+      const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      let n;
+      while ((n = w.nextNode())) {
+        if (n.parentElement.closest("script, style, [data-notr]")) continue;
+        const m = n.nodeValue.match(/^(\s*)([\s\S]*?)(\s*)$/);
+        const src = m[2].replace(/\s+/g, " ");
+        if (/[А-Яа-яЁё]/.test(src)) STATIC.push({ n, pre: m[1] ? " " : "", post: m[3] ? " " : "", src });
+      }
+      for (const el of document.querySelectorAll("[placeholder],[aria-label],[alt],[title]"))
+        for (const a of ["placeholder", "aria-label", "alt", "title"]) {
+          const src = el.getAttribute(a);
+          if (src && /[А-Яа-яЁё]/.test(src)) STATIC.push({ el, a, src });
+        }
+    })();
+    const TITLE_RU = "Портал изделий СТаМ — мезузы, тфилин, свитки с паспортом";
+    function applyLang() {
+      document.documentElement.lang = lang;
+      document.documentElement.dir = lang === "he" ? "rtl" : "ltr";
+      document.title = T(TITLE_RU);
+      for (const s of STATIC) {
+        if (s.n) s.n.nodeValue = s.pre + T(s.src) + s.post;
+        else s.el.setAttribute(s.a, T(s.src));
+      }
+      document.querySelectorAll("#langs button").forEach(b => b.classList.toggle("on", b.dataset.lang === lang));
+    }
+    function setLang(l) {
+      if (!LANGS[l]) return;
+      lang = l;
+      try { localStorage.setItem(LANG_KEY, l); } catch { /* язык не запомнится */ }
+      applyLang();
+      $("typeChips").innerHTML = ["Мезуза", "Тфилин", "Сефер Тора", "Мегила"].map(x => `<button type="button" data-type="${T(x)}">${T(x)}</button>`).join("");
+      if (editId) { $("formTitle").textContent = T("Изменить изделие"); $("itemForm").querySelector("button[type=submit]").textContent = T("Сохранить изменения"); } else resetFormTexts();
+      applyMode();
+      renderAll();
+    }
+
     const STATUS_META = {
       ready: { label: "Готово к продаже", cls: "bg-emerald-100 text-emerald-800" },
       magia: { label: "На проверке מגיה", cls: "bg-amber-100 text-amber-800" },
@@ -411,14 +657,13 @@
     let pendingPhotoDataUrl = "";
     let currentTab = "catalog";
 
-    const $ = id => document.getElementById(id);
     // Всё, что ввели люди, вставляется в страницу только как текст
     const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
     const safePhoto = s => /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+\/=]+$/.test(s || "") ? s : "";
     const withKey = url => KEY ? `${url}${url.includes("?") ? "&" : "?"}key=${encodeURIComponent(KEY)}` : url;
     // Время заявки: на общем портале — ISO в UTC, показываем по часам посетителя
     const fmtTime = s => /^\d{4}-\d\d-\d\dT/.test(s || "")
-      ? new Date(s).toLocaleString("ru-RU", { dateStyle: "short", timeStyle: "short" }) : (s || "");
+      ? new Date(s).toLocaleString(lang === "he" ? "he-IL" : lang === "en" ? "en-GB" : "ru-RU", { dateStyle: "short", timeStyle: "short" }) : (s || "");
     const soferName = slug => sofers.find(x => x.slug === slug)?.name || slug;
 
     function loadLocal(key, fallback) {
@@ -447,7 +692,7 @@
         if (CENTRAL && KEY && r.status === 403) {
           // ключ отозван или отключён — дальше как покупатель
           logout(false);
-          loadError = "Ключ софера не подошёл: вход отменён. Обратитесь к администратору портала.";
+          loadError = T("Ключ софера не подошёл: вход отменён. Обратитесь к администратору портала.");
           r = await fetch(API + (soferSlug ? `?sofer=${encodeURIComponent(soferSlug)}` : ""), { cache: "no-store" });
         }
         if (!r.ok) throw new Error(r.status);
@@ -466,7 +711,7 @@
           owner = false;
           items = [];
           requests = [];
-          loadError = "Портал сейчас недоступен. Обновите страницу чуть позже.";
+          loadError = T("Портал сейчас недоступен. Обновите страницу чуть позже.");
         } else {
           owner = true;
           items = loadLocal(STORAGE_KEY, DEMO_ITEMS);
@@ -487,7 +732,7 @@
       // text/plain — простой запрос без предварительной проверки CORS; сервер всё равно читает JSON
       const r = await fetch(url, { method: "POST", headers: { "Content-Type": CENTRAL ? "text/plain;charset=UTF-8" : "application/json" }, body: JSON.stringify(body) });
       const d = await r.json().catch(() => ({}));
-      if (!r.ok) throw new Error(d.reason || `ошибка ${r.status}`);
+      if (!r.ok) throw new Error(d.reason || T("ошибка {n}", { n: r.status }));
       return d;
     }
 
@@ -507,24 +752,26 @@
       for (const id of ["navApp", "footApp", "workLink"]) {
         const a = $(id);
         a.href = local ? "/" : SITE + "app/";
-        if (local) a.textContent = id === "workLink" ? "🖥 Открыть программу софера" : id === "navApp" ? "🖥 Программа софера" : "Программа софера";
+        if (local) { const s = STATIC.find(x => x.n && x.n.parentElement === a); if (s) s.src = id === "workLink" ? "🖥 Открыть программу софера" : id === "navApp" ? "🖥 Программа софера" : "Программа софера"; }
       }
       for (const id of ["navStam", "footStam"]) { $(id).href = SITE + "stam/"; $(id).target = "_blank"; $(id).rel = "noopener"; }
     })();
 
-    const STATUS_LABEL = { ready: "Готово к продаже", magia: "На проверке מגיה", sold: "Передано / Продано" };
-    const stBadge = s => `<span class="st ${STATUS_LABEL[s] ? s : "magia"}">${STATUS_LABEL[s] || STATUS_LABEL.magia}</span>`;
+    const STATUS_RU = { ready: "Готово к продаже", magia: "На проверке מגיה", sold: "Передано / Продано" };
+    const stLabel = s => T(STATUS_RU[s] || STATUS_RU.magia);
+    const priceOf = i => (!i.price || i.price === "По запросу" ? T("По запросу") : i.price);
+    const stBadge = s => `<span class="st ${STATUS_RU[s] ? s : "magia"}">${stLabel(s)}</span>`;
     // буква-заглушка вместо фото: по виду изделия
     const letterOf = i => { const s = `${i.type} ${i.title}`.toLowerCase(); return /мезуз|מזוז|mezuz/.test(s) ? "מ" : /тфил|תפיל|tefil/.test(s) ? "ת" : /мегил|מגיל|megil/.test(s) ? "א" : "ס"; };
     const picHtml = (item, cls = "") => { const p = safePhoto(item.photo_data); return p ? `<img src="${p}" alt="${esc(item.title)}" ${cls} loading="lazy" />` : `<span class="ph" aria-hidden="true">${letterOf(item)}</span>`; };
     const pageUrl = q => { const u = new URL(location.href); u.search = ""; u.hash = ""; for (const [k, v] of Object.entries(q)) if (v) u.searchParams.set(k, v); return u.toString(); };
     async function copyText(text, okMsg) {
       try { await navigator.clipboard.writeText(text); showToast(okMsg); }
-      catch { prompt("Скопируйте ссылку:", text); }
+      catch { prompt(T("Скопируйте ссылку:"), text); }
     }
     async function share(title, url) {
       if (navigator.share) { try { await navigator.share({ title, url }); } catch { /* передумал */ } }
-      else copyText(url, "Ссылка скопирована");
+      else copyText(url, T("Ссылка скопирована"));
     }
 
     // новые заявки — те, что пришли после последнего просмотра раздела «Заявки»
@@ -548,13 +795,13 @@
       $("logoutBtn").classList.toggle("hidden", !(CENTRAL && owner));
       $("apiCentralOnly").classList.toggle("hidden", !CENTRAL);
       // кабинет
-      $("dashTitle").textContent = me ? `Шалом, ${me.name}` : "Мои изделия";
+      $("dashTitle").textContent = me ? T("Шалом, {name}", { name: me.name }) : T("Мои изделия");
       $("nAll").textContent = items.length;
       $("nReady").textContent = items.filter(i => i.status === "ready").length;
       $("nMagia").textContent = items.filter(i => i.status === "magia").length;
       const fresh = newRequests().length;
       $("nReq").textContent = fresh || requests.length;
-      $("nReqLabel").textContent = fresh ? "новых заявок" : "заявок";
+      $("nReqLabel").textContent = T(fresh ? "новых заявок" : "заявок");
       $("tileReq").classList.toggle("hot", !!fresh);
       $("reqBadge").textContent = fresh;
       $("reqBadge").classList.toggle("hidden", !fresh);
@@ -564,10 +811,10 @@
       $("sharePage").classList.toggle("hidden", !navigator.share);
       // витрина
       const one = soferSlug && !isOwner;
-      $("heroTitle").textContent = one ? `Софер ${soferName(soferSlug)}` : "Мезузы, тфилин и свитки — напрямую от софера";
+      $("heroTitle").textContent = one ? T("Софер {name}", { name: soferName(soferSlug) }) : T("Мезузы, тфилин и свитки — напрямую от софера");
       $("heroText").textContent = one
-        ? `Изделий на портале: ${items.length}. У каждого — паспорт: пергамент, чернила и проверка магиа.`
-        : "У каждого изделия — паспорт: кто писал, какой пергамент и чернила, что показала проверка магиа. Заявка уходит прямо соферу.";
+        ? T("Изделий на портале: {n}. У каждого — паспорт: пергамент, чернила и проверка магиа.", { n: items.length })
+        : T("У каждого изделия — паспорт: кто писал, какой пергамент и чернила, что показала проверка магиа. Заявка уходит прямо соферу.");
       $("heroSteps").classList.toggle("hidden", !!one);
       $("heroBack").classList.toggle("hidden", !one);
       // фильтр по соферу — на общем портале для покупателя
@@ -576,16 +823,16 @@
       sel.classList.toggle("hidden", !showSofers);
       if (showSofers) {
         const known = sofers.some(x => x.slug === soferSlug);
-        sel.innerHTML = `<option value="">Все соферы</option>` + sofers.map(x =>
+        sel.innerHTML = `<option value="">${T("Все соферы")}</option>` + sofers.map(x =>
           `<option value="${esc(x.slug)}">${esc(x.name)}</option>`).join("") +
           (soferSlug && !known ? `<option value="${esc(soferSlug)}">${esc(soferSlug)}</option>` : "");
         sel.value = soferSlug;
       }
-      $("catalogTitle").textContent = owner ? "Мои изделия" : soferSlug ? "Изделия софера" : "Каталог изделий";
+      $("catalogTitle").textContent = T(owner ? "Мои изделия" : soferSlug ? "Изделия софера" : "Каталог изделий");
       const note = $("modeNote");
       note.textContent = loadError ? loadError
-        : !online ? "Страница открыта без приложения софера: данные хранятся только в этом браузере, изделия ниже — примеры."
-        : owner && !me ? "Режим владельца: видны заявки покупателей, можно публиковать изделия." : "";
+        : !online ? T("Страница открыта без приложения софера: данные хранятся только в этом браузере, изделия ниже — примеры.")
+        : owner && !me ? T("Режим владельца: видны заявки покупателей, можно публиковать изделия.") : "";
       note.classList.toggle("hidden", !note.textContent);
     }
 
@@ -634,15 +881,15 @@
     function renderCatalog() {
       const count = s => (s === "all" ? items.length : items.filter(i => i.status === s).length);
       $("statusChips").innerHTML = ["all", "ready", "magia", "sold"].filter(s => s === "all" || count(s)).map(s =>
-        `<button type="button" data-status="${s}" class="${statusFilter === s ? "on" : ""}">${s === "all" ? "Все" : STATUS_LABEL[s]} <small>${count(s)}</small></button>`).join("");
+        `<button type="button" data-status="${s}" class="${statusFilter === s ? "on" : ""}">${s === "all" ? T("Все") : stLabel(s)} <small>${count(s)}</small></button>`).join("");
       $("search").classList.toggle("hidden", items.length < 4);
       const q = query.trim().toLowerCase();
       const list = items.filter(i => (statusFilter === "all" || i.status === statusFilter) &&
         (!q || [i.title, i.type, i.sofer_name, i.magia_summary, i.price].some(v => String(v || "").toLowerCase().includes(q))));
       const grid = $("catalogGrid");
       if (!list.length) {
-        grid.innerHTML = `<div class="empty" style="grid-column:1/-1"><span class="he">ס</span>${items.length ? "По этому запросу ничего нет." : owner ? "Вы ещё ничего не опубликовали." : "На портале пока нет изделий."}
-          ${owner && !items.length ? `<p style="margin-top:12px"><button class="primary" data-tabgo="add">＋ Добавить первое изделие</button></p>` : ""}</div>`;
+        grid.innerHTML = `<div class="empty" style="grid-column:1/-1"><span class="he">ס</span>${T(items.length ? "По этому запросу ничего нет." : owner ? "Вы ещё ничего не опубликовали." : "На портале пока нет изделий.")}
+          ${owner && !items.length ? `<p style="margin-top:12px"><button class="primary" data-tabgo="add">${T("＋ Добавить первое изделие")}</button></p>` : ""}</div>`;
         return;
       }
       grid.innerHTML = list.map(item => `
@@ -650,9 +897,9 @@
           <span class="pic">${picHtml(item)}${stBadge(item.status)}</span>
           <span class="body">
             <h3>${esc(item.title)}</h3>
-            <span class="muted small">${esc(item.type)}${item.sofer_name && !owner && !soferSlug ? ` · софер ${esc(item.sofer_name)}` : ""}</span>
+            <span class="muted small">${esc(item.type)}${item.sofer_name && !owner && !soferSlug ? ` · ${T("софер {name}", { name: esc(item.sofer_name) })}` : ""}</span>
             ${item.magia_summary ? `<span class="sum">${esc(item.magia_summary)}</span>` : ""}
-            <span class="foot"><b>${esc(item.price || "По запросу")}</b><span>Паспорт →</span></span>
+            <span class="foot"><b>${esc(priceOf(item))}</b><span>${T("Паспорт →")}</span></span>
           </span>
         </button>`).join("");
     }
@@ -660,43 +907,43 @@
     function renderPassport() {
       const item = items.find(i => i.id === selectedId) || items[0];
       const box = $("passportView");
-      if (!item) { box.innerHTML = `<div class="empty">Нет опубликованных изделий.</div>`; return; }
+      if (!item) { box.innerHTML = `<div class="empty">${T("Нет опубликованных изделий.")}</div>`; return; }
       const link = pageUrl({ item: item.id });
       const sold = item.status === "sold";
       const reqN = requests.filter(r => r.item_id === item.id).length;
       box.innerHTML = `
         <div class="pass-top">
-          <button class="small" data-back>← К каталогу</button>
-          <span style="display:flex;gap:6px"><button class="small" data-copy="${esc(link)}">Ссылка</button>${navigator.share ? `<button class="small" data-share="${esc(link)}">Поделиться</button>` : ""}</span>
+          <button class="small" data-back>${T("← К каталогу")}</button>
+          <span style="display:flex;gap:6px"><button class="small" data-copy="${esc(link)}">${T("Ссылка")}</button>${navigator.share ? `<button class="small" data-share="${esc(link)}">${T("Поделиться")}</button>` : ""}</span>
         </div>
         <div class="pass">
           <div class="pic">${picHtml(item, "data-zoom")}</div>
           <div>
-            <p class="kicker">Паспорт изделия</p>
+            <p class="kicker">${T("Паспорт изделия")}</p>
             <h2>${esc(item.title)}</h2>
             <p style="margin-top:8px">${stBadge(item.status)}</p>
             <dl class="facts">
-              <dt>Вид</dt><dd>${esc(item.type)}</dd>
-              ${item.sofer_name ? `<dt>Софер</dt><dd><a href="${esc(pageUrl({ sofer: item.sofer_slug }))}" data-sofer="${esc(item.sofer_slug)}">${esc(item.sofer_name)}</a></dd>` : ""}
-              <dt>Пергамент <span class="he">קלף</span></dt><dd>${esc(item.klaf_batch_id) || "—"}</dd>
-              <dt>Чернила <span class="he">דיו</span></dt><dd>${esc(item.dio_batch_id) || "—"}</dd>
-              <dt>Цена</dt><dd>${esc(item.price || "По запросу")}</dd>
-              <dt>Обновлено</dt><dd>${esc(item.updated_at)}</dd>
+              <dt>${T("Вид")}</dt><dd>${esc(item.type)}</dd>
+              ${item.sofer_name ? `<dt>${T("Софер")}</dt><dd><a href="${esc(pageUrl({ sofer: item.sofer_slug }))}" data-sofer="${esc(item.sofer_slug)}">${esc(item.sofer_name)}</a></dd>` : ""}
+              <dt>${T("Пергамент")} <span class="he">קלף</span></dt><dd>${esc(item.klaf_batch_id) || "—"}</dd>
+              <dt>${T("Чернила")} <span class="he">דיו</span></dt><dd>${esc(item.dio_batch_id) || "—"}</dd>
+              <dt>${T("Цена")}</dt><dd>${esc(priceOf(item))}</dd>
+              <dt>${T("Обновлено")}</dt><dd>${esc(item.updated_at)}</dd>
             </dl>
-            <div class="magia ${item.status === "magia" ? "wait" : ""}"><b>Проверка <span class="he">מגיה</span></b>${esc(item.magia_summary) || "Сведений о проверке пока нет."}</div>
+            <div class="magia ${item.status === "magia" ? "wait" : ""}"><b>${T("Проверка")} <span class="he">מגיה</span></b>${esc(item.magia_summary) || T("Сведений о проверке пока нет.")}</div>
             ${owner ? `
               <div class="owner-box">
-                <span class="small muted" style="flex:1 1 100%">Видно только вам${reqN ? ` · заявок на это изделие: ${reqN}` : ""}</span>
-                <select data-setstatus="${esc(item.id)}" aria-label="Статус">${Object.entries(STATUS_LABEL).map(([k, v]) => `<option value="${k}" ${item.status === k ? "selected" : ""}>${v}</option>`).join("")}</select>
-                <button class="small" data-edit="${esc(item.id)}">Изменить</button>
-                ${CENTRAL || !online ? `<button class="small danger" data-del="${esc(item.id)}">Снять с портала</button>` : ""}
+                <span class="small muted" style="flex:1 1 100%">${T("Видно только вам")}${reqN ? T(" · заявок на это изделие: {n}", { n: reqN }) : ""}</span>
+                <select data-setstatus="${esc(item.id)}" aria-label="${T("Статус")}">${Object.keys(STATUS_RU).map(k => `<option value="${k}" ${item.status === k ? "selected" : ""}>${stLabel(k)}</option>`).join("")}</select>
+                <button class="small" data-edit="${esc(item.id)}">${T("Изменить")}</button>
+                ${CENTRAL || !online ? `<button class="small danger" data-del="${esc(item.id)}">${T("Снять с портала")}</button>` : ""}
               </div>` : `
               <div class="cta sticky">
-                ${sold ? `<span class="muted">Это изделие уже передано. Посмотрите другие работы софера.</span>`
-                  : `<button class="primary" data-order="${esc(item.id)}">Оставить заявку</button>
-                     <span class="muted small extra">Софер свяжется с вами сам. Оплата на портале не проводится.</span>`}
+                ${sold ? `<span class="muted">${T("Это изделие уже передано. Посмотрите другие работы софера.")}</span>`
+                  : `<button class="primary" data-order="${esc(item.id)}">${T("Оставить заявку")}</button>
+                     <span class="muted small extra">${T("Софер свяжется с вами сам. Оплата на портале не проводится.")}</span>`}
               </div>`}
-            <p class="muted small" style="margin-top:12px">№ паспорта: <code>${esc(item.id)}</code></p>
+            <p class="muted small" style="margin-top:12px">${T("№ паспорта:")} <code>${esc(item.id)}</code></p>
           </div>
         </div>`;
     }
@@ -710,31 +957,31 @@
     function renderRequests() {
       const list = $("requestsList");
       if (!requests.length) {
-        list.innerHTML = `<div class="empty">Заявок пока нет. Они появятся здесь, когда покупатель нажмёт «Оставить заявку» в паспорте изделия.</div>`;
+        list.innerHTML = `<div class="empty">${T("Заявок пока нет. Они появятся здесь, когда покупатель нажмёт «Оставить заявку» в паспорте изделия.")}</div>`;
         return;
       }
       const seen = seenAt();
       list.innerHTML = requests.map(r => `
         <div class="req ${String(r.created_at) > seen ? "new" : ""}">
           <div class="who"><b>${esc(r.buyer_name)}</b>${contactLink(r.contact)}
-            <button class="small" data-copy="${esc(r.contact)}" data-msg="Контакт скопирован">Копировать</button>
+            <button class="small" data-copy="${esc(r.contact)}" data-msg="${T("Контакт скопирован")}">${T("Копировать")}</button>
             <span class="muted small" style="margin-inline-start:auto">${esc(fmtTime(r.created_at))}</span></div>
-          <p class="small">Изделие: ${items.some(i => i.id === r.item_id) ? `<a href="${esc(pageUrl({ item: r.item_id }))}" data-open="${esc(r.item_id)}">${esc(r.item_title)}</a>` : esc(r.item_title)}</p>
+          <p class="small">${T("Изделие:")} ${items.some(i => i.id === r.item_id) ? `<a href="${esc(pageUrl({ item: r.item_id }))}" data-open="${esc(r.item_id)}">${esc(r.item_title)}</a>` : esc(r.item_title)}</p>
           ${r.comment ? `<p style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(r.comment)}</p>` : ""}
         </div>`).join("");
     }
 
     function exchangeData(short) {
       return {
-        items: items.map(i => short && i.photo_data ? { ...i, photo_data: `(картинка, ${Math.round(i.photo_data.length / 1024)} КБ)` } : i),
+        items: items.map(i => short && i.photo_data ? { ...i, photo_data: T("(картинка, {n} КБ)", { n: Math.round(i.photo_data.length / 1024) }) } : i),
         requests
       };
     }
     function renderApi() {
       $("apiStatus").textContent = CENTRAL
-        ? (online ? `Общий портал подключён: ${API_BASE}` : `Общий портал ${API_BASE} не отвечает.`)
-        : online ? `Программа софера подключена: ${location.origin}`
-        : "Программа софера не подключена — страница открыта как файл.";
+        ? T(online ? "Общий портал подключён: {url}" : "Общий портал {url} не отвечает.", { url: API_BASE })
+        : online ? T("Программа софера подключена: {url}", { url: location.origin })
+        : T("Программа софера не подключена — страница открыта как файл.");
       $("jsonPreview").textContent = JSON.stringify(exchangeData(true), null, 2);
     }
 
@@ -767,7 +1014,7 @@
       if ("open" in d) { e.preventDefault(); return openPassport(d.open); }
       if ("sofer" in d) { e.preventDefault(); return showSofer(d.sofer); }
       if ("back" in d) return backToCatalog();
-      if ("copy" in d) return copyText(d.copy, d.msg || "Ссылка скопирована");
+      if ("copy" in d) return copyText(d.copy, d.msg || T("Ссылка скопирована"));
       if ("share" in d) return share(document.title, d.share);
       if ("order" in d) return openOrderModal(d.order);
       if ("edit" in d) return editItem(d.edit);
@@ -788,9 +1035,9 @@
     });
     $("search").addEventListener("input", e => { query = e.target.value; renderCatalog(); });
     $("soferFilter").addEventListener("change", e => showSofer(e.target.value));
-    $("logoutBtn").addEventListener("click", () => { logout(); showToast("Вы вышли: портал открыт как для покупателя"); });
-    $("copyPage").addEventListener("click", () => copyText(me?.page || "", "Ссылка на вашу страницу скопирована"));
-    $("sharePage").addEventListener("click", () => share(`Софер ${me?.name || ""}`, me?.page || ""));
+    $("logoutBtn").addEventListener("click", () => { logout(); showToast(T("Вы вышли: портал открыт как для покупателя")); });
+    $("copyPage").addEventListener("click", () => copyText(me?.page || "", T("Ссылка на вашу страницу скопирована")));
+    $("sharePage").addEventListener("click", () => share(T("Софер {name}", { name: me?.name || "" }), me?.page || ""));
     $("homeLink").addEventListener("click", e => { e.preventDefault(); soferSlug && !owner ? showSofer("") : backToCatalog(); });
     $("navPortal").addEventListener("click", e => { e.preventDefault(); $("homeLink").click(); });
     document.addEventListener("keydown", e => {
@@ -806,32 +1053,32 @@
       try {
         if (online) { await send(withKey(`${API}/items`), { ...fieldsOf(item), status }); await refresh(); }
         else { item.status = status; saveLocal(); applyMode(); renderAll(); }
-        showToast(`Статус: ${STATUS_LABEL[status]}`);
-      } catch (err) { showToast(`Статус не изменён: ${err.message}`); renderPassport(); }
+        showToast(T("Статус: {s}", { s: stLabel(status) }));
+      } catch (err) { showToast(T("Статус не изменён: {why}", { why: err.message })); renderPassport(); }
     }
     async function removeItem(id) {
       const item = items.find(i => i.id === id);
-      if (!item || !confirm(`Снять «${item.title}» с портала? Покупатели перестанут его видеть.`)) return;
+      if (!item || !confirm(T("Снять «{title}» с портала? Покупатели перестанут его видеть.", { title: item.title }))) return;
       try {
         if (online) {
           const r = await fetch(withKey(`${API}/items/${encodeURIComponent(id)}`), { method: "DELETE" });
-          if (!r.ok) throw new Error((await r.json().catch(() => ({}))).reason || `ошибка ${r.status}`);
+          if (!r.ok) throw new Error((await r.json().catch(() => ({}))).reason || T("ошибка {n}", { n: r.status }));
           await refresh();
         } else { items = items.filter(i => i.id !== id); saveLocal(); applyMode(); renderAll(); }
         backToCatalog();
-        showToast("Изделие снято с портала");
-      } catch (err) { showToast(`Не снято: ${err.message}`); }
+        showToast(T("Изделие снято с портала"));
+      } catch (err) { showToast(T("Не снято: {why}", { why: err.message })); }
     }
     function editItem(id) {
       const item = items.find(i => i.id === id);
       if (!item) return;
       switchTab("add");
       editId = id;
-      $("formTitle").textContent = "Изменить изделие";
+      $("formTitle").textContent = T("Изменить изделие");
       $("itemTitle").value = item.title; $("itemType").value = item.type; $("itemStatus").value = item.status;
       $("itemPrice").value = item.price || ""; $("itemKlaf").value = item.klaf_batch_id || ""; $("itemDio").value = item.dio_batch_id || "";
       $("itemMagiaSummary").value = item.magia_summary || "";
-      $("itemForm").querySelector("button[type=submit]").textContent = "Сохранить изменения";
+      $("itemForm").querySelector("button[type=submit]").textContent = T("Сохранить изменения");
       scrollTo(0, 0);
     }
     function resetForm() {
@@ -840,10 +1087,13 @@
       pendingPhotoDataUrl = "";
       $("itemPhotoPreviewWrap").classList.add("hidden");
       $("itemPhotoPreview").removeAttribute("src");
-      $("formTitle").textContent = "Новое изделие";
-      $("itemForm").querySelector("button[type=submit]").textContent = "Опубликовать изделие";
+      resetFormTexts();
     }
-    $("typeChips").innerHTML = ["Мезуза", "Тфилин", "Сефер Тора", "Мегила"].map(x => `<button type="button" data-type="${x}">${x}</button>`).join("");
+    function resetFormTexts() {
+      $("formTitle").textContent = T("Новое изделие");
+      $("itemForm").querySelector("button[type=submit]").textContent = T("Опубликовать изделие");
+    }
+    $("typeChips").innerHTML = ["Мезуза", "Тфилин", "Сефер Тора", "Мегила"].map(x => `<button type="button" data-type="${T(x)}">${T(x)}</button>`).join("");
     $("typeChips").addEventListener("click", e => { const b = e.target.closest("[data-type]"); if (b) { e.preventDefault(); $("itemType").value = b.dataset.type; } });
 
     function openOrderModal(id) {
@@ -884,9 +1134,9 @@
         }
         e.target.reset();
         closeOrderModal();
-        showToast("Заявка отправлена — софер свяжется с вами");
+        showToast(T("Заявка отправлена — софер свяжется с вами"));
       } catch (err) {
-        showToast(`Заявка не отправлена: ${err.message}`);
+        showToast(T("Заявка не отправлена: {why}", { why: err.message }));
       }
     });
 
@@ -899,13 +1149,13 @@
       if (file.size > 1000000) {
         e.target.value = "";
         clear();
-        showToast("Фото больше 1 МБ — уменьшите его");
+        showToast(T("Фото больше 1 МБ — уменьшите его"));
         return;
       }
       const reader = new FileReader();
       reader.onload = ev => {
         pendingPhotoDataUrl = safePhoto(ev.target?.result);
-        if (!pendingPhotoDataUrl) { e.target.value = ""; clear(); showToast("Нужна картинка png, jpeg, webp или gif"); return; }
+        if (!pendingPhotoDataUrl) { e.target.value = ""; clear(); showToast(T("Нужна картинка png, jpeg, webp или gif")); return; }
         preview.src = pendingPhotoDataUrl;
         wrap.classList.remove("hidden");
       };
@@ -946,9 +1196,9 @@
         }
         resetForm();
         openPassport(selectedId);
-        showToast(editing ? "Изменения сохранены" : "Изделие опубликовано на портале");
+        showToast(T(editing ? "Изменения сохранены" : "Изделие опубликовано на портале"));
       } catch (err) {
-        showToast(`Не опубликовано: ${err.message}`);
+        showToast(T("Не опубликовано: {why}", { why: err.message }));
       }
     });
 
@@ -960,7 +1210,7 @@
       a.download = `sofer_portal_${new Date().toISOString().slice(0, 10)}.json`;
       a.click();
       URL.revokeObjectURL(url);
-      showToast("Копия портала скачана");
+      showToast(T("Копия портала скачана"));
     });
 
     // Быстрый старт для софера
@@ -976,7 +1226,7 @@
         cb.checked = !!state[cb.dataset.step];
         if (cb.checked) done++;
       });
-      $("onboardingProgress").textContent = `Выполнено: ${done} из 4`;
+      $("onboardingProgress").textContent = T("Выполнено: {n} из 4", { n: done });
     }
     $("onboardingBtn").addEventListener("click", () => { updateOnboardingUI(); onboardingModal.classList.remove("hidden"); });
     $("closeOnboardingModal").addEventListener("click", () => onboardingModal.classList.add("hidden"));
@@ -991,6 +1241,9 @@
     });
     $("onboardingGoAdd").addEventListener("click", () => { onboardingModal.classList.add("hidden"); switchTab("add"); });
 
+    $("langs").innerHTML = Object.entries(LANGS).map(([k, v]) => `<button type="button" data-lang="${k}">${v}</button>`).join("");
+    $("langs").addEventListener("click", e => { const b = e.target.closest("[data-lang]"); if (b) setLang(b.dataset.lang); });
+    applyLang();
     (async () => {
       await refresh();
       const wanted = PARAMS.get("item");

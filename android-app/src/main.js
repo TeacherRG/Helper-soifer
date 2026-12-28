@@ -448,6 +448,7 @@ const portalLink = (q = {}) => {
   const u = new URL(SITE_URL);
   if (portalKey() && !sameSite() && !q.item) u.searchParams.set('key', portalKey());
   for (const [k, v] of Object.entries(q)) if (v) u.searchParams.set(k, v);
+  u.searchParams.set('lang', document.documentElement.lang || 'ru'); // портал открывается на языке приложения
   return u.toString();
 };
 const ext = () => (sameSite() ? '' : 'target="_blank" rel="noopener"');
