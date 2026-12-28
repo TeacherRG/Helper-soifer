@@ -188,6 +188,8 @@
     #toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: 24px; z-index: 60; background: var(--head); color: var(--head-ink); padding: 12px 18px; border-radius: 12px; font-weight: 600; font-size: 15px; box-shadow: var(--shadow); max-width: 92vw; text-align: center; }
     footer { text-align: center; color: var(--muted); font-size: 13px; padding: 0 16px 28px; }
     footer a { color: inherit; }
+    footer .contact { margin: 10px 0 0; }
+    footer .contact a { color: var(--accent, inherit); font-weight: 600; }
 
     @media (max-width: 720px) {
       .pass { grid-template-columns: 1fr; }
@@ -339,6 +341,7 @@
 
   <footer>
     <a href="?">Портал изделий</a> · <a href="app/" id="footApp">День софера</a> · <a href="stam/" id="footStam">Навигатор по буквам</a> · <a href="#" data-terms>Политика использования</a>
+    <p class="contact">Сделано софером для соферов. Замечания и пожелания: <a href="mailto:kosherletter@gmail.com?subject=Sofer%20portal" dir="ltr">kosherletter@gmail.com</a></p>
   </footer>
 
   <!-- Заявка покупателя -->
@@ -457,6 +460,7 @@
       "Заявка отправлена. Администратор свяжется с вами и пришлёт ссылку для входа.": ["הבקשה נשלחה. מנהל הפורטל יחזור אליך וישלח קישור לכניסה.", "Application sent. The administrator will contact you and send a login link."],
       "Чтобы зарегистрироваться, софер оставляет заявку («Стать софером портала»). Администратор одобряет её и присылает личную ссылку для входа. Ссылку и ключ никому не передают: по ним публикуют от имени софера.": ["כדי להירשם, הסופר משאיר בקשה (״להצטרף כסופר״). מנהל הפורטל מאשר אותה ושולח קישור אישי לכניסה. אין למסור את הקישור והמפתח לאיש: בעזרתם מפרסמים בשם הסופר.", "To register, a sofer leaves an application (“Become a portal sofer”). The administrator approves it and sends a personal login link. The link and the key must not be shared: they let others publish in the sofer’s name."],
       "Политика использования": ["מדיניות שימוש", "Terms of use"],
+      "Сделано софером для соферов. Замечания и пожелания:": ["נעשה על ידי סופר — בשביל סופרים. הערות ובקשות:", "Made by a sofer, for sofrim. Comments and wishes:"],
       "Кабинет софера": ["האזור האישי של הסופר", "Sofer’s dashboard"],
       "изделий": ["מוצרים", "items"],
       "готово к продаже": ["מוכנים למכירה", "ready for sale"],
