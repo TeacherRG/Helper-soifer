@@ -93,9 +93,35 @@ def glyph(i: int) -> bytes:
     return S["pngs"][int(i)]
 
 
+SETUP_MIN = 500             # из настроечной мезузы (713 букв) должно набраться не меньше стольких образцов
+SETUP_BROKEN = 6            # и не больше стольких несошедшихся слов — иначе снимок или мезуза не годятся
+
+
+def aligned(res: dict) -> list:
+    """
+    Буквы, которые встали на место тикуна однозначно: в слове столько же знаков, сколько букв, буква не
+    разрезана и не склеена. Метка берётся из тикуна, а не из сверки с базой, — поэтому так можно выучить и
+    почерк, совсем не похожий на встроенный. Годится только для проверенной мезузы без ошибок.
+    """
+    return [i for i, r in enumerate(res["recs"]) if r["glyph"] is not None and r["ref"] is not None
+            and r["kind"] == "plain" and r["n_glyphs"] == r["n_letters"]]
+
+
+def setup_fit() -> str:
+    """Годится ли последний снимок для настройки почерка. -> {"ok", "why", "n"}; why: kind / poor / broken / few."""
+    res = S["res"]
+    n = len(aligned(res))
+    why = ("kind" if res["name"] != "мезуза" else "poor" if res["poor"] else
+           "broken" if res["summary"]["broken"] > SETUP_BROKEN else "few" if n < SETUP_MIN else "")
+    return json.dumps({"ok": not why, "why": why, "n": n})
+
+
 def learn(which, tag: str) -> str:
-    """which: JSON-список номеров букв или "ok". -> [{"letter", "path"}] — новые образцы (PNG лежат по path)."""
-    which = "ok" if which == "ok" else [int(i) for i in json.loads(which)]
+    """
+    which: JSON-список номеров букв, "ok" (подтверждённые программой) или "aligned" (все буквы, вставшие на место
+    тикуна, — настройка почерка по проверенной мезузе). -> [{"letter", "path"}] — новые образцы (PNG лежат по path).
+    """
+    which = which if which == "ok" else aligned(S["res"]) if which == "aligned" else [int(i) for i in json.loads(which)]
     before = {os.path.join(d, f) for d, _, fs in os.walk(LEARN_DIR) for f in fs}
     n = cp.learn(S["res"], S["db"], LEARN_DIR, which, tag)
     new = sorted({os.path.join(d, f) for d, _, fs in os.walk(LEARN_DIR) for f in fs} - before)

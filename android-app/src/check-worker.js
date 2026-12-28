@@ -1,6 +1,6 @@
 // Фоновый исполнитель проверки по фото: Python (Pyodide) с кодом проверки из check/py/.
 // Работает отдельно от экрана — приложение не «замирает», пока идёт разбор снимка.
-// Сообщения: {id, op: 'init'|'check'|'learn'|'coverage', ...} -> {id, ok, ...} и {stage} по ходу загрузки.
+// Сообщения: {id, op: 'init'|'check'|'learn'|'coverage'|'setupFit', ...} -> {id, ok, ...} и {stage} по ходу загрузки.
 import { loadPyodide } from './pyodide/pyodide.mjs';
 
 let py = null;
@@ -32,6 +32,7 @@ const OPS = {
     return JSON.parse(api.init('/app/reference.json', '/app/ktav.npz', py.toPy(learned.map((s) => [s.letter, s.png]))));
   },
   coverage: () => JSON.parse(api.coverage()),
+  setupFit: () => JSON.parse(api.setup_fit()),
   check({ data, what }) {
     const res = JSON.parse(api.check(py.toPy(data), what || ''));
     const copy = (proxy) => {
@@ -44,7 +45,7 @@ const OPS = {
     return res;
   },
   learn({ which, tag }) {
-    const r = JSON.parse(api.learn(which === 'ok' ? 'ok' : JSON.stringify(which), tag));
+    const r = JSON.parse(api.learn(typeof which === 'string' ? which : JSON.stringify(which), tag));
     r.files = r.files.map((f) => ({ letter: f.letter, png: py.FS.readFile(f.path) }));
     return { ...r, ...JSON.parse(api.coverage()) };
   },

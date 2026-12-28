@@ -51,6 +51,16 @@ export const CHECK = {
     'fc.baseLow': 'Не хватает: {letters}', 'fc.baseFull': 'Хватает всех букв.',
     'fc.own': 'Добавлено вами: {n}', 'fc.ownClear': 'Удалить всё добавленное мной', 'fc.ownClearQ': 'Удалить все образцы, которые вы добавили в этом телефоне ({n})? Встроенная база останется.',
     'fc.baseLoad': 'Показать базу почерка',
+    'fc.setup.title': 'Сначала — ваш почерк',
+    'fc.setup.intro': 'Перед первой проверкой программа выучит ваш почерк. Сфотографируйте {n} разные мезузы своего письма — уже проверенные, без ошибок. Каждую снимайте целиком, сверху, при ровном свете. Программа сама разложит буквы по тикуну и добавит их в базу почерка — больше ничего делать не нужно. Снимки остаются в телефоне.',
+    'fc.setup.progress': 'Выучено мезуз: {done} из {n}', 'fc.setup.pick': '📷 Снять мезузу № {k}',
+    'fc.setup.added': 'Мезуза № {k} выучена: образцов почерка — {n}.', 'fc.setup.done': 'Почерк выучен — проверка по фото включена.',
+    'fc.setup.why.kind': 'На снимке не мезуза — для настройки нужна мезуза целиком.',
+    'fc.setup.why.poor': 'Текст на снимке плохо ложится на тикун мезузы. Переснимите целиком, сверху и резко.',
+    'fc.setup.why.broken': 'Слишком много слов не сошлось с тикуном. Возьмите проверенную мезузу без ошибок или переснимите резче.',
+    'fc.setup.why.few': 'Мало букв удалось разобрать ({n}). Переснимите целиком, сверху, при ровном свете.',
+    'fc.setup.why.same': 'Этот снимок уже выучен. Нужна другая мезуза.',
+    'fc.setup.again': 'Если удалить всё добавленное, настройку почерка придётся пройти заново.',
   },
   he: {
     'fc.archiveNote': "דוגמאות הכתב שנוספו בלימוד עדיין אינן נכללות בארכיון: אחרי התקנה מחדש יש להוסיפן שוב.",
@@ -102,6 +112,16 @@ export const CHECK = {
     'fc.baseLow': 'חסרות: {letters}', 'fc.baseFull': 'יש די דוגמאות לכל האותיות.',
     'fc.own': 'הוספתם: {n}', 'fc.ownClear': 'למחוק את כל מה שהוספתי', 'fc.ownClearQ': 'למחוק את כל הדוגמאות שהוספתם בטלפון זה ({n})? המאגר המובנה יישאר.',
     'fc.baseLoad': 'להציג את מאגר הכתב',
+    'fc.setup.title': 'קודם — הכתב שלכם',
+    'fc.setup.intro': 'לפני הבדיקה הראשונה התוכנה תלמד את הכתב שלכם. צלמו {n} מזוזות שונות בכתב ידכם — שכבר נבדקו ואין בהן טעויות. צלמו כל אחת בשלמותה, מלמעלה, באור אחיד. התוכנה תסדר בעצמה את האותיות לפי התיקון ותוסיף אותן למאגר הכתב — אין צורך לעשות דבר נוסף. התמונות נשארות בטלפון.',
+    'fc.setup.progress': 'מזוזות שנלמדו: {done} מתוך {n}', 'fc.setup.pick': '📷 לצלם מזוזה מס׳ {k}',
+    'fc.setup.added': 'מזוזה מס׳ {k} נלמדה: דוגמאות כתב — {n}.', 'fc.setup.done': 'הכתב נלמד — הבדיקה לפי תמונה פעילה.',
+    'fc.setup.why.kind': 'בתמונה אין מזוזה — להתאמה צריך מזוזה שלמה.',
+    'fc.setup.why.poor': 'הטקסט בתמונה אינו מתיישב על תיקון המזוזה. צלמו שוב בשלמותה, מלמעלה ובחדות.',
+    'fc.setup.why.broken': 'יותר מדי מילים לא התאימו לתיקון. קחו מזוזה בדוקה בלי טעויות או צלמו בחדות רבה יותר.',
+    'fc.setup.why.few': 'מעט מדי אותיות זוהו ({n}). צלמו שוב בשלמותה, מלמעלה, באור אחיד.',
+    'fc.setup.why.same': 'התמונה הזאת כבר נלמדה. צריך מזוזה אחרת.',
+    'fc.setup.again': 'אם תמחקו את כל מה שהוספתם, יהיה צריך ללמד את הכתב מחדש.',
   },
   en: {
     'fc.archiveNote': "Handwriting samples added by teaching are not yet part of the archive: after reinstalling the app they must be added again.",
@@ -153,12 +173,27 @@ export const CHECK = {
     'fc.baseLow': 'Not enough: {letters}', 'fc.baseFull': 'Enough samples of every letter.',
     'fc.own': 'Added by you: {n}', 'fc.ownClear': 'Delete everything I added', 'fc.ownClearQ': 'Delete all samples you added on this phone ({n})? The built-in database stays.',
     'fc.baseLoad': 'Show the handwriting database',
+    'fc.setup.title': 'First — your handwriting',
+    'fc.setup.intro': 'Before the first check the app learns your handwriting. Photograph {n} different mezuzot you wrote — already checked, with no errors. Shoot each one whole, from straight above, in even light. The app lays the letters onto the tikkun by itself and adds them to the handwriting database — nothing else to do. The photos stay on the phone.',
+    'fc.setup.progress': 'Mezuzot learned: {done} of {n}', 'fc.setup.pick': '📷 Photograph mezuzah no. {k}',
+    'fc.setup.added': 'Mezuzah no. {k} learned: handwriting samples — {n}.', 'fc.setup.done': 'Handwriting learned — the photo check is on.',
+    'fc.setup.why.kind': 'This is not a mezuzah — setup needs a whole mezuzah.',
+    'fc.setup.why.poor': 'The text in the photo does not fit the mezuzah tikkun. Retake it whole, from above and sharp.',
+    'fc.setup.why.broken': 'Too many words did not match the tikkun. Use a checked mezuzah with no errors, or retake it sharper.',
+    'fc.setup.why.few': 'Too few letters could be read ({n}). Retake it whole, from above, in even light.',
+    'fc.setup.why.same': 'This photo has already been learned. A different mezuzah is needed.',
+    'fc.setup.again': 'If you delete everything you added, the handwriting setup will have to be done again.',
   },
 };
 
 // Разделы помощи о проверке по фото (остальная помощь — в help.js). Каждый пункт — абзац.
 export const HELP = {
   ru: [
+    { title: 'Первый шаг: 4 мезузы вашего письма', items: [
+      'Перед первой проверкой программа просит сфотографировать 4 разные мезузы, написанные вами, — проверенные, без ошибок. Каждая буква такой мезузы сама встаёт на своё место в тикуне и становится образцом вашего почерка: из четырёх мезуз набирается больше тысячи образцов, около ста на каждую букву.',
+      'Ничего отправлять и подтверждать не нужно: всё делается в телефоне, сразу после снимка. Если снимок не подходит (не мезуза, нерезко, много несошедшихся слов), программа скажет, что переснять, и этот снимок не засчитает.',
+      'Снимайте только мезузы без ошибок: всё, что на них написано, программа считает правильным. Ошиблись — «Удалить всё добавленное мной» и пройдите настройку заново.',
+    ] },
     { title: 'Проверка по фото: как снимать', items: [
       'Вкладка «Работы» → «Проверка по фото». Положите работу ровно, снимите её целиком, строго сверху, при ровном свете, без тени от руки и телефона. Буквы должны быть резкими.',
       'Лишнее в кадре (стол, соседний лист) не мешает, но текст должен занимать большую часть снимка. Если отчёт пишет, что текст плохо ложится на эталон, — переснимите.',
@@ -183,6 +218,11 @@ export const HELP = {
     ] },
   ],
   he: [
+    { title: 'צעד ראשון: 4 מזוזות בכתב ידכם', items: [
+      'לפני הבדיקה הראשונה התוכנה מבקשת לצלם 4 מזוזות שונות שכתבתם — בדוקות, בלי טעויות. כל אות במזוזה כזו נכנסת בעצמה למקומה בתיקון והופכת לדוגמה של הכתב שלכם: מארבע מזוזות מצטברות יותר מאלף דוגמאות, כמאה לכל אות.',
+      'אין צורך לשלוח או לאשר דבר: הכול נעשה בטלפון, מיד אחרי הצילום. אם התמונה אינה מתאימה (לא מזוזה, לא חדה, הרבה מילים שלא התאימו), התוכנה תגיד מה לצלם שוב ולא תספור אותה.',
+      'צלמו רק מזוזות בלי טעויות: כל מה שכתוב בהן התוכנה מחשיבה לנכון. טעיתם — ״למחוק את כל מה שהוספתי״ ולעבור את ההתאמה מחדש.',
+    ] },
     { title: 'בדיקה לפי תמונה: איך לצלם', items: [
       'לשונית ״עבודות״ ← ״בדיקה לפי תמונה״. הניחו את העבודה ישר, צלמו אותה בשלמותה, בדיוק מלמעלה, באור אחיד, בלי צל של היד או הטלפון. האותיות צריכות להיות חדות.',
       'דברים נוספים בתמונה (שולחן, דף סמוך) אינם מפריעים, אבל הטקסט צריך לתפוס את רוב התמונה. אם הדוח כותב שהטקסט אינו מתיישב על התיקון — צלמו שוב.',
@@ -207,6 +247,11 @@ export const HELP = {
     ] },
   ],
   en: [
+    { title: 'First step: 4 mezuzot you wrote', items: [
+      'Before the first check the app asks you to photograph 4 different mezuzot you wrote — checked, with no errors. Every letter of such a mezuzah falls into its place in the tikkun by itself and becomes a sample of your handwriting: four mezuzot give over a thousand samples, about a hundred of every letter.',
+      'Nothing to send or confirm: it all happens on the phone, right after the photo. If a photo does not fit (not a mezuzah, not sharp, many words that did not match), the app says what to retake and does not count it.',
+      'Use only mezuzot with no errors: the app treats everything written on them as correct. Made a mistake — “Delete everything I added” and do the setup again.',
+    ] },
     { title: 'Check by photo: how to shoot', items: [
       'Works tab → “Check by photo”. Lay the work flat and photograph all of it, straight from above, in even light, with no shadow from your hand or phone. The letters must be sharp.',
       'Other things in the frame (the table, a neighbouring sheet) do not matter, but the text should fill most of the photo. If the report says the text fits the tikkun poorly, shoot again.',

@@ -27,6 +27,14 @@ async function tx(mode, fn) {
 }
 export const learnedSamples = () => tx('readonly', (s) => s.getAll());
 export const learnedCount = () => tx('readonly', (s) => s.count());
+/** Настройка почерка: столько проверенных мезуз своего письма софер снимает до первой проверки. */
+export const SETUP_N = 4;
+const SETUP = 'setup-';
+/** сколько настроечных мезуз уже выучено (по меткам образцов в телефоне) */
+export async function setupDone() {
+  const all = await learnedSamples();
+  return new Set(all.filter((s) => String(s.tag).startsWith(SETUP)).map((s) => s.tag)).size;
+}
 
 let worker = null;
 let ready = null;
@@ -109,7 +117,27 @@ export async function checkPhoto(file, what, stage) {
   for (const d of res.doubtful) d.url = URL.createObjectURL(new Blob([d.png], { type: 'image/png' }));
   return res;
 }
-/** which: [номера букв] — софер подтвердил; 'ok' — все буквы, подтверждённые программой. -> { added, coverage, total } */
+/**
+ * Настройка почерка: снимок проверенной мезузы своего письма. Все буквы, вставшие на место тикуна, становятся
+ * образцами — без вопросов к соферу. -> { ok, why, n, added, coverage, total }; why — почему снимок не годится.
+ */
+export async function setupPhoto(file, stage) {
+  // метка — по содержимому файла: тот же снимок второй раз за новую мезузу не засчитается
+  const buf = await file.arrayBuffer();
+  let id = `${file.size}`;
+  try {
+    id = [...new Uint8Array(await crypto.subtle.digest('SHA-256', buf))].slice(0, 8).map((b) => b.toString(16).padStart(2, '0')).join('');
+  } catch {}
+  const tag = SETUP + id;
+  if ((await learnedSamples()).some((s) => s.tag === tag)) return { ok: false, why: 'same' };
+  const res = await checkPhoto(file, 'mezuzah', stage);
+  URL.revokeObjectURL(res.imageUrl);
+  for (const d of res.doubtful) URL.revokeObjectURL(d.url);
+  const fit = await call('setupFit');
+  if (!fit.ok) return fit;
+  return { ...fit, ...(await learn('aligned', tag)) };
+}
+/** which: [номера букв] — софер подтвердил; 'ok' — все буквы, подтверждённые программой; 'aligned' — все, вставшие на место тикуна. -> { added, coverage, total } */
 export async function learn(which, tag) {
   const r = await call('learn', { which, tag });
   if (r.files.length) await tx('readwrite', (s) => r.files.forEach((f) => s.add({ tag, letter: f.letter, png: f.png, at: Date.now() })));

@@ -42,7 +42,7 @@ for (const l of ['ru', 'he', 'en']) {
     assert.ok(s.title && s.items.length === HELP.ru[i].items.length, `${l}: помощь, раздел ${i + 1}`);
     s.items.forEach((p) => assert.ok(p.length > 30));
   });
-  assert.equal(HELP[l].length, 4);
+  assert.equal(HELP[l].length, 5);
 }
 assert.equal(lineText({ lines: [3] }, tr('ru')), 'строка 3');
 assert.equal(lineText({ lines: [3, 4] }, tr('ru')), 'строки 3, 4');

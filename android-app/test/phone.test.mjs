@@ -56,3 +56,27 @@ assert.ok(!check().doubtful.some((d) => d.word === 'אחד'));
 assert.equal(init().total, cov.total);
 assert.ok(check().doubtful.some((d) => d.word === 'אחד'));
 console.log(`phone: мезуза в Pyodide — ${r.ok} из ${r.letters}, дообучение на большой ד — OK`);
+
+// настройка почерка: проверенная мезуза своего письма — все буквы, вставшие на место тикуна, без вопросов к соферу
+init();
+check();
+const fit = JSON.parse(api.setup_fit());
+assert.ok(fit.ok && fit.why === '' && fit.n >= 600, `настройка: ${JSON.stringify(fit)}`);
+const set = JSON.parse(api.learn('aligned', 'setup-x'));
+assert.equal(set.added, fit.n);
+assert.equal(set.files.length, fit.n);
+assert.ok(new Set(set.files.map((f) => f.letter)).size >= 20, 'настройка: мало разных букв');
+assert.equal(JSON.parse(api.coverage()).total, cov.total + fit.n);
+// почерк, совсем не похожий на встроенный, — тоже: метки берутся из тикуна, а не из сверки с базой
+py.runPython(`
+import numpy as np, collections
+z = np.load('/app/ktav.npz'); keep = []; seen = collections.Counter()
+for i, l in enumerate(z['letters'].tolist()):
+    if seen[l] < 3: keep.append(i); seen[l] += 1
+np.savez('/app/tiny.npz', version=z['version'], letters=z['letters'][keep], V=z['V'][keep], LA=z['LA'][keep])
+`);
+JSON.parse(api.init('/app/reference.json', '/app/tiny.npz', py.toPy([])));
+check();
+const fit2 = JSON.parse(api.setup_fit());
+assert.ok(fit2.ok && fit2.n >= 600, `настройка на почти пустой базе: ${JSON.stringify(fit2)}`);
+console.log(`phone: настройка почерка по мезузе — ${fit.n} образцов (на почти пустой базе — ${fit2.n}) — OK`);

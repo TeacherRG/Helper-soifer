@@ -19,7 +19,7 @@ import { attention, clockMs, dropWorkSessions, durText, endSession, isRunning, i
 import { byLevel, findingText } from './checktext.js';
 import { checkHelp, dir, LANGS, lang, localItem, localTheme, safety, setLang, soferTip, stopText, t } from './i18n.js';
 
-const VERSION = '2.15.0';
+const VERSION = '2.16.0';
 // номер релиза на GitHub (общий с программой для компьютера) — подставляется при сборке из файла VERSION
 const RELEASE = typeof __RELEASE__ !== 'undefined' ? __RELEASE__ : '';
 const REPO = 'TeacherRG/Helper-soifer';
@@ -33,7 +33,7 @@ let workFilter = 'active';
 let workPage = null; // открытая страница работы (id)
 let workQuery = '';
 let checkOpen = false; // открыт экран «Проверка по фото»
-const chk = { avail: null, busy: false, stage: '', res: null, error: '', cov: null, own: 0, what: '', amud: '', msg: '', learned: new Set(), addedAll: false };
+const chk = { avail: null, setup: null, busy: false, stage: '', res: null, error: '', cov: null, own: 0, what: '', amud: '', msg: '', learned: new Set(), addedAll: false };
 let workMode = localStorage.getItem('sofer_day_wmode') === 'cal' ? 'cal' : 'list';
 let calMonth = null; // 'YYYY-MM'
 let calDay = null; // выбранный день календаря
@@ -996,15 +996,29 @@ function viewCheck() {
   let h = `<div class="row"><button class="ghost" data-act="chk-back">${esc(t('fc.back'))}</button><button class="ghost" data-act="chk-help">❓ ${esc(t('help.title'))}</button></div>
     <section class="card head"><h2>${esc(t('fc.title'))}</h2></section>`;
   if (chk.avail === false) return `${h}<section class="card"><p>${esc(t('fc.none'))}</p></section>`;
-  h += `<section class="card">
+  const setupLeft = chk.setup !== null && chk.setup < photoCheck.SETUP_N;
+  if (setupLeft) {
+    const n = photoCheck.SETUP_N;
+    h += `<section class="card">
+      <h3>${esc(t('fc.setup.title'))}</h3>
+      <p class="muted">${esc(t('fc.setup.intro', { n }))}</p>
+      <p><b>${esc(t('fc.setup.progress', { done: chk.setup, n }))}</b></p>
+      <progress class="setup-bar" max="${n}" value="${chk.setup}"></progress>
+      <div class="row"><label class="btn primary ${chk.busy ? 'off' : ''}">${esc(t('fc.setup.pick', { k: chk.setup + 1 }))}<input type="file" accept="image/*" data-setupphoto hidden ${chk.busy ? 'disabled' : ''}></label></div>
+      ${chk.busy ? `<p class="chk-wait"><i class="spin"></i> ${esc(t(`fc.stage.${chk.stage || 'python'}`))}</p>` : ''}
+      ${chk.error ? `<p class="warn-t">${esc(chk.error)}</p>` : ''}
+      ${chk.msg ? `<p class="chk-ok">${esc(chk.msg)}</p>` : ''}
+    </section>`;
+  } else h += `<section class="card">
       <p class="muted">${esc(t('fc.intro'))}</p>
       <label>${esc(t('fc.what'))}<select data-chkwhat ${chk.busy ? 'disabled' : ''}>${[['', 'auto'], ['mezuzah', 'mezuzah'], ['amud', 'amud']].map(([v, k]) => `<option value="${v}" ${chk.what === v ? 'selected' : ''}>${esc(t(`fc.what.${k}`))}</option>`).join('')}</select></label>
       ${chk.what === 'amud' ? `<input type="number" inputmode="numeric" min="1" max="245" data-chkamud value="${esc(chk.amud)}" placeholder="1–245">` : ''}
       <div class="row"><label class="btn primary ${chk.busy ? 'off' : ''}">${esc(t(r ? 'fc.again' : 'fc.pick'))}<input type="file" accept="image/*" data-checkphoto hidden ${chk.busy ? 'disabled' : ''}></label></div>
       ${chk.busy ? `<p class="chk-wait"><i class="spin"></i> ${esc(t(`fc.stage.${chk.stage || 'python'}`))}</p>` : ''}
       ${chk.error ? `<p class="warn-t">${esc(chk.error)}</p>` : ''}
+      ${!r && chk.msg ? `<p class="chk-ok">${esc(chk.msg)}</p>` : ''}
     </section>`;
-  if (r) {
+  if (r && !setupLeft) {
     const li = (level) => byLevel(r.found, level).map((f) => `<li>${esc(findingText(f, t))}</li>`).join('');
     const block = (level, cls, title) => {
       const n = byLevel(r.found, level).length;
@@ -1034,7 +1048,7 @@ function viewCheck() {
   h += `<section class="card"><h3>${esc(t('fc.base'))}</h3>
       ${chk.cov ? `<p class="muted">${esc(t('fc.baseNote', { total: chk.cov.total, target: chk.cov.target }))} ${esc(low.length ? t('fc.baseLow', { letters: low.join(' ') }) : t('fc.baseFull'))}</p>${covChips(chk.cov.coverage)}`
         : `<div class="row"><button data-act="chk-base" ${chk.busy ? 'disabled' : ''}>${esc(t('fc.baseLoad'))}</button></div>`}
-      ${chk.own ? `<p class="muted">${esc(t('fc.own', { n: chk.own }))}</p><div class="row"><button class="ghost danger" data-act="chk-clear" ${chk.busy ? 'disabled' : ''}>${esc(t('fc.ownClear'))}</button></div>` : ''}
+      ${chk.own ? `<p class="muted">${esc(t('fc.own', { n: chk.own }))}</p><p class="muted small">${esc(t('fc.setup.again'))}</p><div class="row"><button class="ghost danger" data-act="chk-clear" ${chk.busy ? 'disabled' : ''}>${esc(t('fc.ownClear'))}</button></div>` : ''}
     </section>`;
   return h;
 }
@@ -1076,6 +1090,7 @@ async function chkBusy(fn) {
   }
   chk.busy = false;
   chk.own = await photoCheck.learnedCount().catch(() => 0);
+  chk.setup = await photoCheck.setupDone().catch(() => chk.setup);
   if (checkOpen && tab === 'works') render();
 }
 async function openCheck() {
@@ -1085,6 +1100,7 @@ async function openCheck() {
   if (chk.avail === null) {
     chk.avail = await photoCheck.available();
     chk.own = await photoCheck.learnedCount().catch(() => 0);
+    chk.setup = await photoCheck.setupDone().catch(() => 0);
     if (checkOpen) render();
   }
 }
@@ -1099,6 +1115,24 @@ function runCheck(file) {
     chk.res = await photoCheck.checkPhoto(file, what, stage);
     chk.cov = await photoCheck.start();
     chk.cov = { ...chk.cov, ...(await photoCheck.coverageNow()) };
+  });
+}
+// настройка почерка: снимок проверенной мезузы своего письма -> образцы без вопросов к соферу
+function runSetup(file) {
+  if (chk.res) {
+    URL.revokeObjectURL(chk.res.imageUrl);
+    chk.res.doubtful.forEach((d) => URL.revokeObjectURL(d.url));
+  }
+  Object.assign(chk, { res: null, msg: '', learned: new Set(), addedAll: false });
+  const k = (chk.setup ?? 0) + 1;
+  return chkBusy(async (stage) => {
+    const r = await photoCheck.setupPhoto(file, stage);
+    if (!r.ok) {
+      chk.error = t(`fc.setup.why.${r.why}`, { n: r.n });
+      return;
+    }
+    chk.cov = { coverage: r.coverage, target: r.target, total: r.total };
+    chk.msg = k >= photoCheck.SETUP_N ? `${t('fc.setup.added', { k, n: r.added })} ${t('fc.setup.done')}` : t('fc.setup.added', { k, n: r.added });
   });
 }
 const chkLearn = (which) => chkBusy(async (stage) => {
@@ -2528,6 +2562,11 @@ document.addEventListener('change', (e) => {
     const f = e.target.files[0];
     e.target.value = '';
     return sessPhoto(f);
+  }
+  if (e.target.matches('input[data-setupphoto]')) {
+    const f = e.target.files[0];
+    e.target.value = '';
+    return f && runSetup(f);
   }
   if (e.target.matches('input[data-checkphoto]')) {
     const f = e.target.files[0];
