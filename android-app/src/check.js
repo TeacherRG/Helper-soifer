@@ -4,7 +4,10 @@
 // к встроенной базе почерка при каждом запуске проверки.
 const DB = 'sofer_day_ktav';
 const STORE = 'samples';
-const MAX_SIDE = 2600;
+// длинная сторона снимка, который уходит в разбор: меньше — быстрее и легче для памяти телефона.
+// Мезуза (22 строки) разбирается одинаково от 1400 px; у амуда Сефер Торы 42 строки — ему нужно больше.
+const SIDE = { mezuzah: 1600, amud: 2200 };
+export const SHARE_SIDE = 2000; // снимок для общей базы почерков
 
 let dbp = null;
 function db() {
@@ -100,19 +103,23 @@ export function start(stage) {
 
 export const coverageNow = () => call('coverage');
 
-export async function jpegBytes(file) {
+export async function jpegBytes(file, maxSide = SIDE.amud) {
   let bmp;
   try {
     bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
   } catch {
     bmp = await createImageBitmap(file);
   }
-  const k = Math.min(1, MAX_SIDE / Math.max(bmp.width, bmp.height));
+  const k = Math.min(1, maxSide / Math.max(bmp.width, bmp.height));
   const c = document.createElement('canvas');
   c.width = Math.round(bmp.width * k);
   c.height = Math.round(bmp.height * k);
-  c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
-  const blob = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.95));
+  const x = c.getContext('2d');
+  x.imageSmoothingQuality = 'high';
+  x.drawImage(bmp, 0, 0, c.width, c.height);
+  bmp.close?.(); // полный кадр камеры (до 50 МБ в памяти) больше не нужен
+  const blob = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.92));
+  c.width = c.height = 0;
   return new Uint8Array(await blob.arrayBuffer());
 }
 
@@ -120,7 +127,7 @@ export async function jpegBytes(file) {
 export async function checkPhoto(file, what, stage) {
   await start(stage);
   onStage('photo');
-  const data = await jpegBytes(file);
+  const data = await jpegBytes(file, /^\d+$/.test(String(what ?? '')) || !what ? SIDE.amud : SIDE.mezuzah);
   onStage('check');
   const res = await call('check', { data, what: String(what ?? '') }, [data.buffer]);
   res.tag = Date.now().toString(36);

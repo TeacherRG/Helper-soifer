@@ -20,7 +20,7 @@ import { attention, clockMs, dropWorkSessions, durText, endSession, isRunning, i
 import { byLevel, findingText } from './checktext.js';
 import { checkHelp, dir, LANGS, lang, localItem, localTheme, safety, setLang, soferTip, stopText, t } from './i18n.js';
 
-const VERSION = '2.23.6';
+const VERSION = '2.23.7';
 // номер релиза на GitHub (общий с программой для компьютера) — подставляется при сборке из файла VERSION
 const RELEASE = typeof __RELEASE__ !== 'undefined' ? __RELEASE__ : '';
 const REPO = 'TeacherRG/Helper-soifer';
@@ -1279,7 +1279,7 @@ function runSetup(file) {
       return;
     }
     // в общую базу почерков — снимок, уменьшенный так же, как для проверки (в фоне: ждать сети не нужно)
-    photoCheck.jpegBytes(file).then((b) => ktavShare.share(b, k)).then((n) => {
+    photoCheck.jpegBytes(file, photoCheck.SHARE_SIDE).then((b) => ktavShare.share(b, k)).then((n) => {
       chk.outbox = n ?? chk.outbox;
       if (checkOpen && tab === 'works' && !chk.busy) render();
     }).catch(() => {});
