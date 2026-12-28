@@ -64,3 +64,23 @@ ok('перерывы выключены — только учёба', () => {
   assert.ok(list.every((x) => x.channelId === 'study'));
 });
 console.log(`OK: ${n} проверок`);
+
+// --- сроки заказов (2.4)
+{
+  const { buildSchedule: bs, IDS: I, isOurs: ours } = await import('../src/schedule.js');
+  const now = new Date(2027, 0, 4, 7, 0).getTime(); // понедельник
+  const st = { settings: { start: '09:00', end: '18:00', fridayEnd: '13:00', interval: 60, breaksOn: false, studyOn: false, microOn: false, dueOn: true }, days: {}, works: [
+    { id: 'a', due: '2027-01-06', stages: { started: 1 } },           // среда: вт и ср
+    { id: 'b', due: '2027-01-10', stages: { started: 1 } },           // воскресенье: накануне Шабат — только в день срока
+    { id: 'c', due: '2027-01-05', stages: { started: 1, given: 2 } }, // уже отдано — без напоминаний
+    { id: 'd', due: '2027-03-30', stages: { started: 1 } },           // дальше 30 дней
+  ] };
+  const txt = { dueTitle: 'Срок', dueBody: (w, which) => `${w.id}:${which}` };
+  const l = bs(st, txt, () => false, now);
+  const got = l.map((n) => `${n.body}@${new Date(n.schedule.at).getDate()}`);
+  if (JSON.stringify(got) !== JSON.stringify(['a:tomorrow@5', 'a:today@6', 'b:today@10'])) throw new Error('сроки: ' + got);
+  if (!l.every((n) => ours(n.id) && n.id >= I.DUE && n.extra.work)) throw new Error('id сроков');
+  st.settings.dueOn = false;
+  if (bs(st, txt, () => false, now).length) throw new Error('выключено — без напоминаний');
+  console.log('OK: напоминания о сроках');
+}

@@ -15,6 +15,8 @@ export const DEFAULTS = {
   microOn: false,      // микропаузы для глаз 20–20–20
   microEvery: 20,
   lang: '',            // '' — язык телефона; 'ru' | 'he' | 'en'
+  dueOn: true,         // напоминать о сроках заказов
+  theme: 'auto',       // 'auto' — как в телефоне; 'light' | 'dark'
 };
 
 function blank() {
@@ -29,6 +31,7 @@ function blank() {
     health: { done: 0, ptr: {} }, // программа здоровья: завершённые занятия и позиция в каждой теме
     micro: {},          // { 'YYYY-MM-DD': число микропауз }
     lettersDone: {},    // «Буква дня»: { <день>: время }
+    program: {},        // своя программа упражнений: порядок тем и пунктов, выключенные, длина занятия
   };
 }
 
@@ -39,7 +42,7 @@ function upgrade(s) {
   out.health.ptr = { ...(out.health.ptr ?? {}) };
   for (const k of ['works']) if (!Array.isArray(out[k])) out[k] = [];
   out.works = out.works.filter((w) => w && typeof w === 'object').map(upgradeWork);
-  for (const k of ['breaks', 'days', 'studyDone', 'micro', 'lettersDone']) if (!out[k] || typeof out[k] !== 'object') out[k] = {};
+  for (const k of ['breaks', 'days', 'studyDone', 'micro', 'lettersDone', 'program']) if (!out[k] || typeof out[k] !== 'object') out[k] = {};
   return out;
 }
 

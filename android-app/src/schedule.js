@@ -1,10 +1,11 @@
 // Расписание напоминаний — чистые функции без Capacitor (их проверяет test/schedule.test.mjs).
 // id уведомлений постоянные: 10000 + день*100 + номер — перерыв, 20000 + день — учёба, 30000 — «через 10 минут»,
-// 40000 + день*100 + номер — микропауза для глаз. Перед каждой расстановкой все наши (кроме отложенного) снимаются,
+// 40000 + день*100 + номер — микропауза для глаз, 50000 + k — срок заказа (накануне и в день срока). Перед каждой расстановкой все наши (кроме отложенного) снимаются,
 // поэтому повторов не бывает.
 import { addDays, at, restReason, todayISO, toMin, weekday } from './dates.js';
 
-export const IDS = { BREAK: 10000, STUDY: 20000, SNOOZE: 30000, MICRO: 40000, END: 50000 };
+export const IDS = { BREAK: 10000, STUDY: 20000, SNOOZE: 30000, MICRO: 40000, DUE: 50000, END: 51000 };
+export const DUE_DAYS = 30;
 export const DAYS_AHEAD = 14;
 export const MICRO_DAYS = 7;
 export const isOurs = (id) => id >= IDS.BREAK && id < IDS.END && id !== IDS.SNOOZE;
@@ -84,6 +85,25 @@ export function buildSchedule(state, text, isStudyDay, now = Date.now()) {
           schedule: { at: new Date(t), allowWhileIdle: true },
         });
     }
+  }
+  // сроки заказов: накануне и в сам день, в начале рабочего дня (в Шабат и праздник — не напоминать)
+  if (state.settings.dueOn !== false && text.dueTitle) {
+    let n = 0;
+    const when = toMin(state.settings.start || '09:00');
+    const soon = state.works
+      .filter((w) => w.due && !w.stages?.given && !w.stages?.sold && w.due >= today && w.due <= addDays(today, DUE_DAYS))
+      .sort((a, b) => (a.due < b.due ? -1 : 1));
+    for (const w of soon)
+      for (const [iso, which] of [[addDays(w.due, -1), 'tomorrow'], [w.due, 'today']]) {
+        if (restReason(iso) || n >= 999) continue;
+        const t = at(iso, when).getTime();
+        if (t <= now + 30000) continue;
+        list.push({
+          id: IDS.DUE + n++, title: text.dueTitle, body: text.dueBody(w, which),
+          channelId: 'study', extra: { kind: 'due', work: w.id }, smallIcon: 'ic_stat_sofer',
+          schedule: { at: new Date(t), allowWhileIdle: true },
+        });
+      }
   }
   return list;
 }

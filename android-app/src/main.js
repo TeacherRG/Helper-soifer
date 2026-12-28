@@ -1,8 +1,10 @@
 // «День софера» — приложение для телефона: программа здоровья (пять тематических занятий по кругу),
 // учёт работ (начал → проверено → отдано → продано), учёба «Кесет а-Софер» и статистика. Языки: ru / he / en.
 import { addDays, at, civilDate, clock, hm, jewishDate, restReason, setDateLang, shortDate, todayISO, toMin, weekdayShort } from './dates.js';
-import { MICRO, sessionFor, THEMES, themeAhead, themeById } from './exercises.js';
+import { MICRO, programThemes, programView, sessionFor, SIZES, THEMES, themeAhead, themeById } from './exercises.js';
 import { DEFAULTS, exportText, importText, KINDS, load, logEvent, newWork, nextStage, save, STAGES, stageOf } from './store.js';
+import { applyArchivePhotos, archiveName, buildArchive, readArchive, shareArchive, shareFile } from './archive.js';
+import { decodeFile, labelPng, qrSvgFor, qrText, sheetPngs, startCamera, workIdFrom } from './qr.js';
 import { addPhoto, deletePhoto, deleteWorkPhotos, getPhoto, hydrate, listPhotos, PHOTO_CATS, photoCount, photoSummary, photoUrl, updatePhoto } from './photos.js';
 import { breakTimes, exactAlarms, listen, microTimes, native, nextBreak, permission, reschedule, setupChannels } from './notify.js';
 import { clean, dateOfDay, dayOn, daySlides, isStudyDay, loadPlan, loadSlides, loadUnit, prefetch, slice, slideSrc } from './study.js';
@@ -10,7 +12,7 @@ import { letterDayOn, letterIndex, loadLetters } from './letters.js';
 import qrcode from 'qrcode-generator';
 import { dir, LANGS, lang, localItem, localTheme, safety, setLang, soferTip, stopText, t } from './i18n.js';
 
-const VERSION = '2.2.0';
+const VERSION = '2.5.4';
 let S = load();
 const $ = (sel, el = document) => el.querySelector(sel);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -19,9 +21,13 @@ let studyDay = null;
 let workFilter = 'active';
 let workPage = null; // открытая страница работы (id)
 let workQuery = '';
+let workMode = localStorage.getItem('sofer_day_wmode') === 'cal' ? 'cal' : 'list';
+let calMonth = null; // 'YYYY-MM'
+let calDay = null; // выбранный день календаря
 let photoSum = {}; // { workId: { n, first, last } }
 const refreshPhotos = async () => (photoSum = await photoSummary());
 let statPeriod = 'week';
+let statFrom = null, statTo = null; // свой период статистики
 let studyMode = localStorage.getItem('sofer_day_mode') === 'letter' ? 'letter' : 'keset';
 let letterDay = null;
 const APK_URL = 'https://github.com/TeacherRG/Helper-soifer/releases/latest/download/sofer-day.apk';
@@ -29,7 +35,17 @@ const RELEASES_URL = 'https://github.com/TeacherRG/Helper-soifer/releases/latest
 const TABS = [['day', '☀️'], ['works', '✍️'], ['study', '📖'], ['stats', '📊'], ['settings', '⚙️']];
 
 // --- язык ------------------------------------------------------------------------------------
+/** тёмная/светлая тема: 'auto' следует настройке телефона */
+function applyTheme() {
+  const v = S.settings.theme ?? 'auto';
+  const dark = v === 'dark' || (v === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
+  if (v === 'auto') delete document.documentElement.dataset.theme;
+  else document.documentElement.dataset.theme = v;
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content', dark ? '#120D09' : '#3B2A1A');
+}
+matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => applyTheme());
 function applyLang() {
+  applyTheme();
   setLang(S.settings.lang);
   setDateLang(LANGS[lang()].locale);
   document.documentElement.lang = lang();
@@ -49,11 +65,13 @@ const workLabel = (w) => `${kindName(w.kind)}${w.size ? ` ${w.size}` : ''} ${t('
 const notifText = () => ({
   breakTitle: t('n.break.title'),
   breakBody: (k) => {
-    const th = localTheme(themeAhead(S.health, k));
+    const th = localTheme(themeAhead(S.health, k, S.program));
     return t('n.break.body', { theme: `${th.icon} ${th.name}` });
   },
   studyTitle: t('n.study.title'), studyBody: t('n.study.body'),
   microTitle: t('n.micro.title'), microBody: t('n.micro.body'),
+  dueTitle: t('n.due.title'),
+  dueBody: (w, which) => t(`n.due.${which}`, { what: workLabel(w) }),
 });
 let timer = null;
 function commit(resched = false) {
@@ -137,6 +155,55 @@ function thumb(w, cls = 'thumb') {
   const ps = photoSum[w.id];
   return ps ? `<span class="${cls}"><img data-photo="${ps.last}" alt=""></span>` : `<span class="${cls} none">${esc(kindName(w.kind).slice(0, 1))}</span>`;
 }
+// напомнить об архиве: есть работы, и архива не было 14 дней (или ни разу — через неделю в приложении)
+function archiveDue() {
+  if (!S.works.length) return false;
+  if (S.lastArchive) return Date.now() - S.lastArchive > 14 * 864e5;
+  return S.firstDay && S.firstDay <= addDays(today(), -7);
+}
+let archiving = false;
+async function saveArchive() {
+  if (archiving) return;
+  archiving = true;
+  toast(t('set.archiving'));
+  try {
+    const { bytes, photos } = await buildArchive(S);
+    const ok = await shareArchive(bytes, archiveName(today()), t('set.archive'));
+    if (ok) {
+      S.lastArchive = Date.now();
+      commit();
+      toast(t('set.archiveDone', { n: photos, mb: (bytes.length / 1048576).toFixed(1) }));
+      render();
+    }
+  } catch {
+    toast(t('set.archiveErr'));
+  } finally {
+    archiving = false;
+  }
+}
+async function loadArchive(file) {
+  let a;
+  try {
+    a = await readArchive(file);
+  } catch {
+    return toast(t('set.archiveBad'));
+  }
+  const c = await dialog(`<h3>${esc(t('set.archiveLoad'))}</h3><p>${esc(t('set.archiveQ', { date: a.created ? shortDate(a.created) : '—', w: a.state.works.length, p: a.photos.length }))}</p><div class="row end"><button value="cancel" class="ghost">${esc(t('no'))}</button><button value="ok" class="primary">${esc(t('set.restore'))}</button></div>`);
+  if (c.v !== 'ok') return;
+  try {
+    await applyArchivePhotos(a.photos);
+  } catch {
+    return toast(t('set.archiveErr'));
+  }
+  S = a.state;
+  S.lastArchive = a.created ?? Date.now();
+  workPage = null;
+  await refreshPhotos();
+  applyLang();
+  commit(true);
+  toast(t('set.archiveRestored', { w: S.works.length, p: a.photos.length }));
+  render();
+}
 function viewDay() {
   const iso = today();
   const rest = restReason(iso);
@@ -145,7 +212,7 @@ function viewDay() {
   const nb = nextBreak(S);
   const done = doneToday();
   const ev = stageEvents(at(iso, 0).getTime(), at(addDays(iso, 1), 0).getTime());
-  const sess = sessionFor(S.health);
+  const sess = sessionFor(S.health, S.program);
   const nextTh = localTheme(sess.theme);
   const byTheme = Object.fromEntries(THEMES.map((th) => [th.id, done.filter((b) => b.theme === th.id).length]));
   // состояние перерывов отдельно от темы следующего занятия
@@ -169,6 +236,7 @@ function viewDay() {
     </section>
     <div id="warn"></div>
     ${!native && !localStorage.getItem('sofer_day_dl_hide') ? `<section class="dl-strip"><span>📲 ${esc(t('dl.short'))}</span><button class="primary small" data-act="dl-show">${esc(t('dl.get'))}</button><button class="ghost small" data-act="dl-hide" aria-label="${esc(t('dl.hide'))}">✕</button></section>` : ''}
+    ${archiveDue() ? `<section class="dl-strip warn"><span>💾 ${esc(S.lastArchive ? t('day.archiveOld', { n: Math.floor((Date.now() - S.lastArchive) / 864e5) }) : t('day.archiveNone'))}</span><button class="primary small" data-act="archive">${esc(t('day.archiveBtn'))}</button></section>` : ''}
     <section class="tiles">
       ${tile(STAGES[0], ev.started, t('day.t.started'))}
       ${tile(STAGES[1], ev.checked, t('day.t.checked'))}
@@ -179,7 +247,7 @@ function viewDay() {
       <h3>⏱ ${esc(t('day.health'))}</h3>
       ${state}
       <p class="next-th" style="--c:${nextTh.color}">${esc(t(planned ? 'day.nextTheme' : 'day.nextThemeLater', { n: sess.number }))} <b>${nextTh.icon} ${esc(nextTh.name)}</b></p>
-      <div class="themes">${THEMES.map((th) => {
+      <div class="themes">${programThemes(S.program).map((th) => {
         const L = localTheme(th);
         return `<span class="th ${byTheme[th.id] ? 'on' : ''}" style="--c:${th.color}" title="${esc(L.name)}">${th.icon}<small>${esc(L.short)}</small>${byTheme[th.id] ? `<i>${byTheme[th.id] > 1 ? byTheme[th.id] : '✓'}</i>` : ''}</span>`;
       }).join('')}</div>
@@ -252,7 +320,7 @@ async function fillDayAsync() {
 let br = null;
 function openBreak() {
   if (br) return;
-  br = { mode: 'session', sess: sessionFor(S.health), phase: 'intro', i: 0, left: 0, running: false, t: null, started: Date.now(), doneIds: [] };
+  br = { mode: 'session', sess: sessionFor(S.health, S.program), phase: 'intro', i: 0, left: 0, running: false, t: null, started: Date.now(), doneIds: [] };
   $('#break').hidden = false;
   drawBreak();
 }
@@ -270,7 +338,7 @@ function drawBreak() {
   if (br.mode === 'session' && br.phase === 'intro') {
     const th = localTheme(br.sess.theme);
     el.innerHTML = `<div class="br">
-      <div class="br-top"><span>${esc(t('br.session', { n: br.sess.number, k: br.sess.index + 1, m: THEMES.length }))}</span>${close}</div>
+      <div class="br-top"><span>${esc(t('br.session', { n: br.sess.number, k: br.sess.index + 1, m: br.sess.total }))}</span>${close}</div>
       <h2 class="br-theme">${th.icon} ${esc(th.name)}</h2>
       <p class="br-benefit">${esc(th.benefit)}</p>
       <p class="br-text">${esc(th.why)}</p>
@@ -300,26 +368,30 @@ function drawBreak() {
   const th = br.mode === 'micro' ? null : localTheme(br.sess.theme);
   const left = items.length - br.i - 1;
   const img = x.img || `${x.id}.webp`;
+  // раскрытые блоки остаются раскрытыми при перерисовке (старт/пауза/конец таймера) того же упражнения
+  const keep = br.openI === `${br.mode}:${br.i}` ? new Set([...el.querySelectorAll('details[data-k][open]')].map((d) => d.dataset.k)) : new Set();
+  br.openI = `${br.mode}:${br.i}`;
+  const acc = (k, title, body, cls = '') => `<details class="br-acc ${cls}" data-k="${k}" ${keep.has(k) ? 'open data-user="1"' : ''}><summary>${esc(title)}</summary><div>${body}</div></details>`;
   el.innerHTML = `<div class="br">
     <div class="br-top"><span>${th ? `${th.icon} ${esc(th.name)} · ${esc(t('br.of', { i: br.i + 1, m: items.length }))}` : '👁 ' + esc(t('br.micro'))}</span>${close}</div>
     ${th ? `<div class="br-prog"><i style="width:${Math.round((100 * br.i) / items.length)}%"></i></div><p class="br-left">${esc(left ? t('br.left', { n: left }) : t('br.last'))}</p>` : ''}
     <p class="br-kind">${esc(t(x.kind === 'lesson' ? 'br.lesson' : 'br.exercise'))}</p>
     <h2>${esc(x.title)}</h2>
     <p class="br-benefit">${esc(x.purpose)}</p>
-    <figure class="ex-img"><img src="img/ex/${esc(img)}" alt="" onerror="this.parentNode.remove()"></figure>
-    ${x.start ? `<h4>${esc(t('br.start'))}</h4><p class="br-text">${esc(x.start)}</p>` : ''}
-    <h4>${esc(t(x.kind === 'lesson' ? 'br.check' : 'br.steps'))}</h4>
-    <ol class="br-steps">${x.steps.map((s) => `<li>${esc(s)}</li>`).join('')}</ol>
+    <figure class="ex-img"><img src="img/ex/${esc(img)}" alt="" onerror="const d=document.querySelector('#break details[data-k=how]');if(d&&!d.dataset.user)d.open=true;this.parentNode.remove()"></figure>
     <div class="br-facts">
       <span>⏱ ${x.sec} ${esc(t('unit.sec'))}</span>
       ${x.reps ? `<span>🔁 ${esc(x.reps)}</span>` : ''}
-      ${x.breath ? `<span>🌬 ${esc(x.breath)}</span>` : ''}
     </div>
-    ${x.right ? `<div class="br-box ok"><b>${esc(t('br.right'))}</b><p>${esc(x.right)}</p></div>` : ''}
-    ${x.mistakes?.length ? `<div class="br-box warnb"><b>${esc(t('br.mistakes'))}</b>${list(x.mistakes)}</div>` : ''}
-    ${x.kind !== 'lesson' ? `<div class="br-box stop"><b>${esc(t('br.stop'))}</b><p>${esc(x.stop || stopText())}</p></div>` : ''}
-    ${x.tip ? `<p class="br-tip">✍️ ${esc(x.tip)}</p>` : ''}
-    ${safe}
+    ${acc('how', `📋 ${t(x.kind === 'lesson' ? 'br.check' : 'br.steps')}`, `
+      ${x.start ? `<p class="br-sub"><b>${esc(t('br.start'))}:</b> ${esc(x.start)}</p>` : ''}
+      <ol class="br-steps">${x.steps.map((s) => `<li>${esc(s)}</li>`).join('')}</ol>
+      ${x.breath ? `<p class="br-sub">🌬 ${esc(x.breath)}</p>` : ''}`)}
+    ${x.right || x.mistakes?.length ? acc('quality', `✅ ${t('br.quality')}`, `
+      ${x.right ? `<div class="br-box ok"><b>${esc(t('br.right'))}</b><p>${esc(x.right)}</p></div>` : ''}
+      ${x.mistakes?.length ? `<div class="br-box warnb"><b>${esc(t('br.mistakes'))}</b>${list(x.mistakes)}</div>` : ''}`) : ''}
+    ${x.tip ? acc('tip', `✍️ ${t('br.tipT')}`, `<p class="br-sub">${esc(x.tip)}</p>`) : ''}
+    ${acc('safe', `⚠️ ${t('br.safety')}`, `${x.kind !== 'lesson' ? `<div class="br-box stop"><b>${esc(t('br.stop'))}</b><p>${esc(x.stop || stopText())}</p></div>` : ''}${safe}`, 'stop')}
     <div class="br-ctl">
       <div class="br-clock ${br.left === 0 ? 'zero' : ''}">${br.left}</div>
       ${br.left > 0 ? `<button class="primary light" data-act="br-run">${esc(t(br.running ? 'br.pause' : br.left === x.sec ? 'br.go' : 'br.resume'))}</button>` : ''}
@@ -413,7 +485,10 @@ function viewWorks() {
     if (st !== 'sold') counts.active++;
   }
   const filters = [['active', t('w.notSold')], ...STAGES.map((s) => [s.id, t(`stage.${s.id}`)]), ['all', t('w.all')]];
-  return `
+  const seg = `<div class="seg">${[['list', t('w.modeList')], ['cal', t('w.modeCal')]].map(([id, name]) => `<button class="${workMode === id ? 'on' : ''}" data-wmode="${id}">${esc(name)}</button>`).join('')}</div>`;
+  const tools = `<div class="row"><button data-act="scan">${esc(t('qr.scan'))}</button><button class="ghost" data-act="qr-sheet">${esc(t('qr.sheet'))}</button></div>`;
+  if (workMode === 'cal') return seg + tools + viewCalendar();
+  return seg + tools + `
     <input type="search" id="wsearch" class="search" placeholder="${esc(t('w.search'))}" value="${esc(workQuery)}" autocomplete="off">
     <div class="chips">${filters.map(([id, name]) => `<button class="chip ${!workQuery && workFilter === id ? 'on' : ''}" data-filter="${id}">${esc(name)} <b>${counts[id]}</b></button>`).join('')}</div>
     <div class="row"><button class="primary" data-act="start-mezuzah">${esc(t('w.startMezuzah'))}</button><button data-act="start-tefillin">${esc(t('w.startTefillin'))}</button><button data-act="new-work">${esc(t('w.other'))}</button></div>
@@ -435,6 +510,149 @@ function workCard(w) {
         <button class="ghost" data-open="${w.id}">${esc(t('w.open'))}</button>
       </div>
     </section>`;
+}
+// --- календарь заказов ----------------------------------------------------------------------
+const dayDiff = (a, b) => Math.round((at(a, 12) - at(b, 12)) / 864e5);
+const isoOf = (ts) => todayISO(new Date(ts));
+const monthTitle = (ym) => new Intl.DateTimeFormat(LANGS[lang()]?.locale, { month: 'long', year: 'numeric' }).format(at(`${ym}-01`, 12));
+const heMonth = (iso) => jewishDate(iso).replace(/^\S+\s+/, '');
+function dueText(w) {
+  const d = dayDiff(w.due, today());
+  return d < 0 ? t('cal.late', { n: -d }) : d === 0 ? t('cal.today') : d === 1 ? t('cal.tomorrow') : t('cal.inDays', { n: d });
+}
+function eventsOn(iso) {
+  const out = [];
+  for (const w of S.works) {
+    for (const st of STAGES) if (w.stages[st.id] && isoOf(w.stages[st.id]) === iso) out.push({ w, st });
+    if (w.due === iso) out.push({ w, due: true });
+  }
+  return out;
+}
+function agendaRow(w, right, cls = '') {
+  const st = stageOf(w) ?? STAGES[0];
+  return `<li data-open="${w.id}">${thumb(w)}<span class="wl-t"><b>${esc(workLabel(w))}</b><small>${esc([w.client, t(`stage.${st.id}`)].filter(Boolean).join(' · '))}</small></span><em class="due ${cls}">${esc(right)}</em></li>`;
+}
+function viewCalendar() {
+  const iso = today();
+  const ym = calMonth ?? iso.slice(0, 7);
+  const open = S.works.filter((w) => !w.stages.given && !w.stages.sold);
+  const dues = open.filter((w) => w.due).sort((a, b) => (a.due < b.due ? -1 : 1));
+  const late = dues.filter((w) => w.due < iso);
+  const soon = dues.filter((w) => w.due >= iso && w.due <= addDays(iso, 30));
+  const toCheck = S.works.filter((w) => !w.stages.checked && !w.stages.given && !w.stages.sold);
+  const toGive = S.works.filter((w) => w.stages.checked && !w.stages.given && !w.stages.sold);
+  const block = (title, arr, row) => (arr.length ? `<h4>${esc(title)} <span class="muted">${arr.length}</span></h4><ul class="wlist">${arr.slice(0, 8).map(row).join('')}</ul>` : '');
+  // сетка месяца, неделя с воскресенья
+  const first = `${ym}-01`;
+  const start = addDays(first, -new Date(at(first, 12)).getDay());
+  const [yy, mm] = ym.split('-').map(Number);
+  const last = addDays(mm === 12 ? `${yy + 1}-01-01` : `${yy}-${String(mm + 1).padStart(2, '0')}-01`, -1);
+  const cells = [];
+  for (let d = start; d <= last || cells.length % 7; d = addDays(d, 1)) cells.push(d);
+  const sel = calDay && calDay.startsWith(ym) ? calDay : ym === iso.slice(0, 7) ? iso : null;
+  const selEv = sel ? eventsOn(sel) : [];
+  const [pg, ng] = dir() === 'rtl' ? ['›', '‹'] : ['‹', '›'];
+  return `
+    <section class="card">
+      <h3>🗓 ${esc(t('cal.agenda'))}</h3>
+      ${block(t('cal.lateT'), late, (w) => agendaRow(w, dueText(w), 'late'))}
+      ${block(t('cal.soonT'), soon, (w) => agendaRow(w, dueText(w), w.due <= addDays(iso, 2) ? 'near' : ''))}
+      ${block(t('cal.toCheck'), toCheck, (w) => agendaRow(w, t('cal.since', { n: dayDiff(iso, isoOf(w.stages.started)) })))}
+      ${block(t('cal.toGive'), toGive, (w) => agendaRow(w, t('cal.since', { n: dayDiff(iso, isoOf(w.stages.checked)) })))}
+      ${late.length + soon.length + toCheck.length + toGive.length ? '' : `<p class="muted">${esc(t('cal.empty'))}</p>`}
+      <p class="muted small">${esc(t('cal.dueHint'))}</p>
+    </section>
+    <section class="card cal">
+      <nav class="dnav"><button data-cal="${addDays(first, -1).slice(0, 7)}">${pg}</button><div><b>${esc(monthTitle(ym))}</b><small>${esc(heMonth(first))} — ${esc(heMonth(last))}</small></div><button data-cal="${addDays(last, 1).slice(0, 7)}">${ng}</button></nav>
+      <div class="cal-grid">
+        ${cells.slice(0, 7).map((d) => `<span class="cal-wd">${esc(weekdayShort(d))}</span>`).join('')}
+        ${cells.map((d) => {
+          const ev = eventsOn(d);
+          const due = ev.filter((e) => e.due);
+          const lateDue = due.some((e) => !e.w.stages.given && !e.w.stages.sold && d < iso);
+          const cls = [d.slice(0, 7) !== ym && 'out', d === iso && 'today', d === sel && 'sel', restReason(d) && 'rest', due.length && 'has-due', lateDue && 'late'].filter(Boolean).join(' ');
+          return `<button class="cal-d ${cls}" data-calday="${d}"><b>${Number(d.slice(8))}</b><span class="dots">${ev.filter((e) => e.st).slice(0, 4).map((e) => `<i style="--c:${e.st.color}"></i>`).join('')}</span></button>`;
+        }).join('')}
+      </div>
+      <div class="legend">${STAGES.map((st) => `<span style="--c:${st.color}">${esc(t(`stage.${st.id}`))}</span>`).join('')}<span class="due-l">${esc(t('w.due'))}</span></div>
+    </section>
+    ${sel ? `<section class="card"><h3>${esc(civilDate(sel))}</h3><p class="muted">${esc(jewishDate(sel))}</p>
+      ${selEv.length ? `<ul class="wlist">${selEv.map((e) => `<li data-open="${e.w.id}">${thumb(e.w)}<span class="wl-t"><b>${esc(workLabel(e.w))}</b><small>${esc(e.due ? `${t('w.due')}${e.w.client ? ` · ${e.w.client}` : ''}` : t(`stage.${e.st.id}`) + (e.w.info?.[e.st.id] ? ` — ${e.w.info[e.st.id]}` : ''))}</small></span>${e.due ? `<em class="due">${esc(t('w.due'))}</em>` : `<em style="--c:${e.st.color}">${esc(t(`stage.${e.st.id}`))}</em>`}</li>`).join('')}</ul>` : `<p class="muted">${esc(t('cal.nothing'))}</p>`}
+    </section>` : ''}`;
+}
+
+// --- QR-коды ---------------------------------------------------------------------------------
+const qrItem = (w) => ({ text: qrText(w), title: workLabel(w), sub: [w.client, w.stages.started && shortDate(w.stages.started)].filter(Boolean).join(' · ') });
+async function showQr(id) {
+  const w = S.works.find((x) => x.id === id);
+  if (!w) return;
+  const r = await dialog(
+    `<h3>${esc(t('qr.title'))}</h3>
+     <div class="qr-big">${qrSvgFor(qrText(w))}</div>
+     <p class="center"><b>${esc(workLabel(w))}</b></p>
+     <p class="muted small">${esc(t('qr.note'))}</p>
+     <div class="row end"><button value="cancel" class="ghost">${esc(t('done'))}</button><button value="ok" class="primary">${esc(t('qr.save'))}</button></div>`,
+  );
+  if (r.v !== 'ok') return;
+  try {
+    await shareFile(await labelPng(qrItem(w), dir()), `qr-${w.kind}-${w.num}.png`, workLabel(w), 'image/png');
+  } catch {
+    toast(t('qr.err'));
+  }
+}
+async function qrSheet() {
+  const list = S.works.filter((w) => !w.stages.sold);
+  if (!list.length) return toast(t('w.empty'));
+  const r = await dialog(`<h3>${esc(t('qr.sheet'))}</h3><p>${esc(t('qr.sheetQ', { n: list.length, p: Math.ceil(list.length / 12) }))}</p><div class="row end"><button value="cancel" class="ghost">${esc(t('no'))}</button><button value="ok" class="primary">${esc(t('qr.save'))}</button></div>`);
+  if (r.v !== 'ok') return;
+  try {
+    const pages = await sheetPngs(list.map(qrItem), dir(), `${t('app.title')} · ${civilDate(today())}`);
+    for (let i = 0; i < pages.length; i++) await shareFile(pages[i], `qr-sheet-${today()}${pages.length > 1 ? `-${i + 1}` : ''}.png`, t('qr.sheet'), 'image/png');
+  } catch {
+    toast(t('qr.err'));
+  }
+}
+let stopScan = null;
+function closeScan() {
+  stopScan?.();
+  stopScan = null;
+  $('#scan')?.remove();
+}
+let lastBad = '';
+function foundCode(text) {
+  const id = workIdFrom(text);
+  if (!id) {
+    if (text !== lastBad) toast(t('qr.notOurs'));
+    lastBad = text;
+    return;
+  }
+  closeScan();
+  if (S.works.some((w) => w.id === id)) return openWork(id);
+  toast(t('qr.notHere'));
+}
+async function openScanner() {
+  closeScan();
+  document.body.insertAdjacentHTML('beforeend', `<div id="scan"><video muted playsinline></video><div class="scan-frame"></div>
+    <div class="scan-bar"><p id="scan-msg">${esc(t('qr.aim'))}</p>
+    <div class="row"><label class="btn">${esc(t('qr.photo'))}<input type="file" accept="image/*" capture="environment" data-qrphoto hidden></label><button class="ghost light" data-act="scan-close">✕</button></div></div></div>`);
+  try {
+    let done = false;
+    stopScan = await startCamera($('#scan video'), (code) => {
+      if (done) return;
+      if (workIdFrom(code)) done = true;
+      foundCode(code);
+    });
+  } catch {
+    if ($('#scan-msg')) $('#scan-msg').textContent = t('qr.noCamera');
+  }
+}
+async function scanPhoto(file) {
+  try {
+    const code = await decodeFile(file);
+    if (code) return foundCode(code);
+  } catch {}
+  if ($('#scan-msg')) $('#scan-msg').textContent = t('qr.notFound');
+  else toast(t('qr.notFound'));
 }
 const defaultCat = (w) => (w.stages.sold || w.stages.given ? 'done' : w.stages.checked ? 'check' : photoSum[w.id] ? 'process' : 'start');
 function viewWorkPage(id) {
@@ -477,7 +695,7 @@ function viewWorkPage(id) {
         ${w.due ? `<tr><td>${esc(t('w.due'))}</td><td>${esc(civilDate(w.due))}${overdue(w) ? ` · <b class="warn-t">${esc(t('w.overdue'))}</b>` : ''}</td></tr>` : ''}
         ${row('w.note', w.note)}
       </table>
-      <div class="row">${w.price ? `<button data-act="toggle-paid">${esc(t(w.paid ? 'w.markUnpaid' : 'w.markPaid'))}</button>` : ''}<button class="ghost" data-edit="${w.id}">${esc(t('w.edit'))}</button></div>
+      <div class="row"><button data-qr="${w.id}">${esc(t('qr.btn'))}</button>${w.price ? `<button data-act="toggle-paid">${esc(t(w.paid ? 'w.markUnpaid' : 'w.markPaid'))}</button>` : ''}<button class="ghost" data-edit="${w.id}">${esc(t('w.edit'))}</button></div>
     </section>
     <section class="card">
       <h3>${esc(t('w.history'))}</h3>
@@ -566,6 +784,7 @@ async function workForm(kindId) {
      <input name="size" placeholder="${esc(t('w.sizePh'))}">
      <label>${esc(t('w.title'))}</label><input name="title" placeholder="${esc(t('optional'))}">
      <label>${esc(t('w.client'))}</label><input name="client" placeholder="${esc(t('optional'))}">
+     <label>${esc(t('w.due'))}</label><input type="date" name="due">
      <label>${esc(t('w.note'))}</label><textarea name="note" rows="2" placeholder="${esc(t('w.notePh'))}"></textarea>
      <input type="hidden" name="kind" value="${kind.id}">
      ${btns(t('stage.started'))}`,
@@ -592,7 +811,8 @@ async function workForm(kindId) {
   if (r.v !== 'ok') return;
   const f = r.form;
   const w = newWork(S, { kind: f.kind.value, size: f.size.value.trim(), title: f.title.value.trim(), client: f.client.value.trim(), note: f.note.value.trim() });
-  commit();
+  w.due = f.due.value;
+  commit(!!w.due);
   toast(`${t('stage.started')}: ${workLabel(w)}`);
   render();
 }
@@ -630,7 +850,7 @@ async function advance(id) {
   if (st.id === 'checked' && info && !w.magiah) w.magiah = info;
   logEvent(w, st.id, info ? { info } : {});
   w.updated = Date.now();
-  commit();
+  commit(!!w.due);
   toast(`${t(`stage.${st.id}`)}: ${workLabel(w)}`);
   render();
 }
@@ -694,7 +914,7 @@ async function editWork(id) {
     }
   }
   if (!w.stages.started) w.stages.started = Date.now();
-  commit();
+  commit(true); // срок мог измениться — переставить напоминания
   render();
 }
 
@@ -773,16 +993,24 @@ function periodFrom(p) {
   if (p === 'today') return iso;
   if (p === 'week') return addDays(iso, -new Date().getDay()); // неделя — с воскресенья
   if (p === 'month') return `${iso.slice(0, 8)}01`;
+  if (p === 'custom') return statFrom ?? `${iso.slice(0, 8)}01`;
   return `${iso.slice(0, 5)}01-01`;
+}
+/** [первый день, последний день] периода; свой период может кончаться в прошлом */
+function periodRange(p) {
+  const from = periodFrom(p);
+  let to = p === 'custom' ? statTo ?? today() : today();
+  if (to < from) to = from;
+  return [from, to];
 }
 const days1 = (ms) => (ms / 86400000).toFixed(1).replace(/\.0$/, '');
 function avg(arr) {
   return arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : null;
 }
 function viewStats() {
-  const fromIso = periodFrom(statPeriod);
+  const [fromIso, toIso] = periodRange(statPeriod);
   const from = at(fromIso, 0).getTime();
-  const to = Date.now() + 1;
+  const to = Math.min(Date.now() + 1, at(addDays(toIso, 1), 0).getTime());
   const ev = stageEvents(from, to);
   const byKind = {};
   for (const w of S.works) if (inRange(w.stages?.started, from, to)) byKind[w.kind] = (byKind[w.kind] ?? 0) + 1;
@@ -799,17 +1027,17 @@ function viewStats() {
     if (st in now) now[st]++;
   }
   // здоровье
-  const recs = Object.entries(S.breaks).filter(([d]) => d >= fromIso).flatMap(([, a]) => a);
+  const recs = Object.entries(S.breaks).filter(([d]) => d >= fromIso && d <= toIso).flatMap(([, a]) => a);
   const done = recs.filter(isDone);
   const skipped = recs.filter((b) => b.skipped);
   const mins = Math.round(done.reduce((s, b) => s + (b.secs || 0), 0) / 60);
   const thDone = Object.fromEntries(THEMES.map((th) => [th.id, done.filter((b) => b.theme === th.id).length]));
   const thSkip = Object.fromEntries(THEMES.map((th) => [th.id, skipped.filter((b) => b.theme === th.id).length]));
   const worst = THEMES.filter((th) => thSkip[th.id]).sort((a, b) => thSkip[b.id] - thSkip[a.id])[0];
-  const micro = Object.entries(S.micro).filter(([d]) => d >= fromIso).reduce((s, [, n]) => s + n, 0);
+  const micro = Object.entries(S.micro).filter(([d]) => d >= fromIso && d <= toIso).reduce((s, [, n]) => s + n, 0);
   let planned = 0;
   // «по расписанию» — только с первого дня в приложении: дни до установки не дают ложных «невыполненных»
-  for (let d = fromIso < S.firstDay ? S.firstDay : fromIso; d <= today(); d = addDays(d, 1)) planned += breakTimes(S, d).filter((x) => x <= Date.now()).length;
+  for (let d = fromIso < S.firstDay ? S.firstDay : fromIso; d <= toIso && d <= today(); d = addDays(d, 1)) planned += breakTimes(S, d).filter((x) => x <= Date.now()).length;
   const read = Object.values(S.studyDone).filter((x) => inRange(x, from, to)).length;
   const readAll = Object.values(S.studyDone).filter((x) => x > 0).length;
   const lettersRead = Object.values(S.lettersDone).filter((x) => inRange(x, from, to)).length;
@@ -832,8 +1060,10 @@ function viewStats() {
   const num = (v) => (v === null ? '—' : v);
   const kinds = (o) => Object.keys(o).length ? Object.entries(o).map(([k, n]) => `${esc(kindName(k))}: ${n}`).join(' · ') : '—';
   return `
-    <div class="chips">${['today', 'week', 'month', 'year'].map((p) => `<button class="chip ${statPeriod === p ? 'on' : ''}" data-period="${p}">${esc(t(`st.${p}`))}</button>`).join('')}</div>
-    <p class="muted">${esc(t('st.since', { date: civilDate(fromIso) }))}</p>
+    <div class="chips wrap">${['today', 'week', 'month', 'year', 'custom'].map((p) => `<button class="chip ${statPeriod === p ? 'on' : ''}" data-period="${p}">${esc(t(`st.${p}`))}</button>`).join('')}</div>
+    ${statPeriod === 'custom' ? `<div class="grid2 range"><label>${esc(t('st.from'))}<input type="date" data-range="from" value="${fromIso}" max="${today()}"></label><label>${esc(t('st.to'))}<input type="date" data-range="to" value="${toIso}" max="${today()}"></label></div>
+    <div class="chips">${[7, 30, 90, 365].map((n) => `<button class="chip" data-last="${n}">${esc(t('st.lastN', { n }))}</button>`).join('')}</div>
+    <p class="muted">${esc(t('st.range', { from: civilDate(fromIso), to: civilDate(toIso), n: dayDiff(toIso, fromIso) + 1 }))}</p>` : `<p class="muted">${esc(t('st.since', { date: civilDate(fromIso) }))}</p>`}
     <section class="card">
       <h3>✍️ ${esc(t('st.works'))}</h3>
       <div class="stages">${STAGES.map((st) => `<div class="stage" style="--c:${st.color}"><b>${ev[st.id]}</b>${esc(t(`stage.${st.id}`))}</div>`).join('')}</div>
@@ -903,6 +1133,57 @@ function downloadCard() {
     <p class="muted">${esc(t('dl.web'))}</p>
   </section>`;
 }
+const fmtSec = (n) => (n >= 60 ? `${Math.round(n / 6) / 10} ${t('prog.min')}` : `${n} ${t('prog.sec')}`).replace('.', lang() === 'en' ? '.' : ',');
+/** сохранить полный порядок, чтобы перестановки не зависели от будущих новых пунктов */
+function programSnapshot() {
+  const v = programView(S.program);
+  S.program.order = v.map((x) => x.theme.id);
+  S.program.items = Object.fromEntries(v.map((x) => [x.theme.id, x.items.map((i) => i.item.id)]));
+  return v;
+}
+function programMove(spec) {
+  const parts = spec.split(':');
+  const dirn = Number(parts.at(-1));
+  programSnapshot();
+  const arr = parts[0] === 't' ? S.program.order : S.program.items[parts[1]];
+  const id = parts[0] === 't' ? parts[1] : parts[2];
+  const k = arr.indexOf(id);
+  const n = k + dirn;
+  if (k < 0 || n < 0 || n >= arr.length) return;
+  [arr[k], arr[n]] = [arr[n], arr[k]];
+  commit(true);
+  render();
+  // кнопку не терять из виду после перерисовки
+  document.querySelector(`[data-pmove="${spec}"]`)?.closest('details')?.setAttribute('open', '');
+  document.querySelector(`[data-pmove="${spec}"]`)?.focus();
+}
+function programToggle(spec, on) {
+  const [kind, th, item] = spec.split(':');
+  const key = kind === 't' ? 'off' : 'itemOff';
+  const id = kind === 't' ? th : item;
+  const set = new Set(S.program[key] ?? []);
+  on ? set.delete(id) : set.add(id);
+  S.program[key] = [...set];
+  if (kind === 'i') {
+    // упражнения со снаряжением включаются явно
+    const yes = new Set(S.program.itemOn ?? []);
+    on ? yes.add(id) : yes.delete(id);
+    S.program.itemOn = [...yes];
+  }
+  if (programThemes(S.program) === THEMES && (S.program.off?.length || S.program.itemOff?.length)) toast(t('prog.allOff'));
+  else toast(t('saved'));
+  commit(true);
+  render();
+  if (kind === 'i') document.querySelector(`[data-pon="${spec}"]`)?.closest('details')?.setAttribute('open', '');
+}
+async function programReset() {
+  const r = await dialog(`<h3>${esc(t('prog.reset'))}</h3><p>${esc(t('prog.resetQ'))}</p><div class="row end"><button value="cancel" class="ghost">${esc(t('no'))}</button><button value="ok" class="primary">${esc(t('prog.reset'))}</button></div>`);
+  if (r.v !== 'ok') return;
+  S.program = {};
+  commit(true);
+  render();
+  toast(t('saved'));
+}
 function viewSettings() {
   const s = S.settings;
   const sumBreaks = Object.values(S.breaks).flat().filter(isDone).length;
@@ -915,6 +1196,10 @@ function viewSettings() {
         <option value="" ${!s.lang ? 'selected' : ''}>${esc(t('set.langAuto'))}</option>
         ${Object.entries(LANGS).map(([id, l]) => `<option value="${id}" ${s.lang === id ? 'selected' : ''}>${l.name}</option>`).join('')}
       </select>
+    </section>
+    <section class="card">
+      <h3>🌓 ${esc(t('set.theme'))}</h3>
+      <div class="seg three">${['auto', 'light', 'dark'].map((v) => `<label class="${(s.theme ?? 'auto') === v ? 'on' : ''}"><input type="radio" name="theme" value="${v}" ${(s.theme ?? 'auto') === v ? 'checked' : ''} hidden>${esc(t(`set.theme.${v}`))}</label>`).join('')}</div>
     </section>
     <section class="card">
       <h3>${esc(t('set.day'))}</h3>
@@ -939,6 +1224,11 @@ function viewSettings() {
       <label>${esc(t('set.time'))}<input type="time" name="studyTime" value="${s.studyTime}"></label>
     </section>
     <section class="card">
+      <h3>🗓 ${esc(t('set.due'))}</h3>
+      <label class="sw"><input type="checkbox" name="dueOn" ${s.dueOn !== false ? 'checked' : ''}> ${esc(t('set.dueOn'))}</label>
+      <p class="muted small">${esc(t('set.dueNote'))}</p>
+    </section>
+    <section class="card">
       <h3>${work.icon} ${esc(t('set.workplace'))}</h3>
       <p class="muted">${esc(work.why)}</p>
       ${THEMES[0].items.map((it) => {
@@ -946,17 +1236,36 @@ function viewSettings() {
         return `<details><summary>${esc(x.title)}</summary><p class="muted">${esc(x.purpose)}</p><ol>${x.steps.map((st) => `<li>${esc(st)}</li>`).join('')}</ol>${x.right ? `<p><b>${esc(t('br.right'))}</b> ${esc(x.right)}</p>` : ''}${x.mistakes?.length ? `<p><b>${esc(t('br.mistakes'))}</b></p>${list(x.mistakes)}` : ''}${x.tip ? `<p class="muted">✍️ ${esc(x.tip)}</p>` : ''}</details>`;
       }).join('')}
     </section>
-    <section class="card">
+    <section class="card" id="program">
       <h3>${esc(t('set.program'))}</h3>
-      <p class="muted">${esc(t('set.programNote'))}</p>
-      ${THEMES.slice(1).map((th) => {
-        const L = localTheme(th);
-        return `<details><summary>${th.icon} ${esc(L.name)} — ${th.items.length}</summary><p class="muted">${esc(L.why)}</p><ul>${th.items.map((it) => {
-          const x = localItem(it, th.id);
-          return `<li><b>${esc(x.title)}.</b> ${esc(x.purpose)}</li>`;
-        }).join('')}</ul></details>`;
-      }).join('')}
+      <p class="muted">${esc(t('prog.note'))}</p>
+      <label>${esc(t('prog.size'))}<select data-psize>${Object.keys(SIZES).map((k) => `<option value="${k}" ${(S.program.size ?? 'normal') === k ? 'selected' : ''}>${esc(t(`prog.${k}`))}</option>`).join('')}</select></label>
+      <ol class="prog">${programView(S.program).map((v, ti, all) => {
+        const L = localTheme(v.theme);
+        const nOn = v.items.filter((x) => x.on).length;
+        return `<li class="${v.on ? '' : 'off'}" style="--c:${v.theme.color}">
+          <div class="prog-h"><label class="sw"><input type="checkbox" data-pon="t:${v.theme.id}" ${v.on ? 'checked' : ''}> ${v.theme.icon} <b>${esc(L.name)}</b></label>
+          <span class="mv"><button class="ghost" data-pmove="t:${v.theme.id}:-1" ${ti ? '' : 'disabled'} aria-label="${esc(t('prog.up'))}">▲</button><button class="ghost" data-pmove="t:${v.theme.id}:1" ${ti < all.length - 1 ? '' : 'disabled'} aria-label="${esc(t('prog.down'))}">▼</button></span></div>
+          <details><summary>${esc(t('prog.items', { n: nOn, m: v.items.length }))}</summary><p class="muted small">${esc(L.why)}</p>
+          ${v.items.some((x) => x.item.optional) ? `<div class="gear"><img src="img/ex/hands_gear.webp" alt="" onerror="this.remove()"><p class="muted small">${esc(t('prog.gear'))}</p></div>` : ''}
+          <ol class="prog-i">${v.items.map((x, ii) => {
+            const X = localItem(x.item, v.theme.id);
+            return `<li class="${x.on ? '' : 'off'}"><label class="sw"><input type="checkbox" data-pon="i:${v.theme.id}:${x.item.id}" ${x.on ? 'checked' : ''}> <span><b>${esc(X.title)}${x.item.optional ? ` <i class="need">${esc(t(`prog.need.${x.item.need}`))}</i>` : ''}</b><small>${esc(X.purpose)} · ${fmtSec(x.item.sec)}</small></span></label>
+              <span class="mv"><button class="ghost" data-pmove="i:${v.theme.id}:${x.item.id}:-1" ${ii ? '' : 'disabled'} aria-label="${esc(t('prog.up'))}">▲</button><button class="ghost" data-pmove="i:${v.theme.id}:${x.item.id}:1" ${ii < v.items.length - 1 ? '' : 'disabled'} aria-label="${esc(t('prog.down'))}">▼</button></span></li>`;
+          }).join('')}</ol></details></li>`;
+      }).join('')}</ol>
+      <p class="muted small">${esc(t('prog.hint'))}</p>
+      <div class="row"><button class="ghost" data-act="prog-reset">${esc(t('prog.reset'))}</button></div>
       <div class="muted">${safety().map((x) => `<p>${esc(x)}</p>`).join('')}</div>
+    </section>
+    <section class="card" id="archive">
+      <h3>💾 ${esc(t('set.archive'))}</h3>
+      <p class="muted">${esc(t('set.archiveNote'))}</p>
+      <p class="${S.lastArchive ? 'muted' : 'warn-t'}">${esc(S.lastArchive ? t('set.archiveLast', { date: shortDate(S.lastArchive) }) : t('set.archiveNever'))}</p>
+      <div class="row">
+        <button class="primary" data-act="archive">${esc(t('set.archiveSave'))}</button>
+        <label class="btn">${esc(t('set.archiveLoad'))}<input type="file" accept="application/zip,.zip" data-archive hidden></label>
+      </div>
     </section>
     <section class="card">
       <h3>${esc(t('set.backup'))}</h3>
@@ -975,14 +1284,15 @@ function onSettingChange(e) {
   if (el.type === 'time' && !v) return;
   S.settings[el.name] = v;
   if (el.name === 'lang') applyLang();
+  if (el.name === 'theme') applyTheme();
   commit(true);
-  if (el.name === 'lang') render();
+  if (el.name === 'lang' || el.name === 'theme') render();
   toast(t('saved'));
 }
 
 // --- события ---------------------------------------------------------------------------------
 document.addEventListener('click', async (e) => {
-  const b = e.target.closest('button, [data-letter], [data-go], [data-edit], [data-open], [data-photo-open]');
+  const b = e.target.closest('button, [data-letter], [data-go], [data-edit], [data-open], [data-photo-open], [data-calday]');
   if (!b) return;
   const d = b.dataset;
   if (d.tab) {
@@ -990,6 +1300,22 @@ document.addEventListener('click', async (e) => {
     return go(d.tab);
   }
   if (d.open) return openWork(d.open);
+  if (d.qr) return showQr(d.qr);
+  if (d.wmode) {
+    workMode = d.wmode;
+    localStorage.setItem('sofer_day_wmode', workMode);
+    return render();
+  }
+  if (d.cal) {
+    calMonth = d.cal;
+    calDay = null;
+    return render();
+  }
+  if (d.calday) {
+    calDay = d.calday;
+    if (d.calday.slice(0, 7) !== (calMonth ?? today().slice(0, 7))) calMonth = d.calday.slice(0, 7);
+    return render();
+  }
   if (d.photoOpen) return viewPhoto(d.photoOpen);
   if (d.filter) {
     workFilter = d.filter;
@@ -1001,6 +1327,13 @@ document.addEventListener('click', async (e) => {
     statPeriod = d.period;
     return render();
   }
+  if (d.last) {
+    statTo = today();
+    statFrom = addDays(statTo, -(Number(d.last) - 1));
+    return render();
+  }
+  if (d.pmove) return programMove(d.pmove);
+  if (d.act === 'prog-reset') return programReset();
   if (d.advance) return advance(d.advance);
   if (d.edit) return editWork(d.edit);
   if (d.mode) {
@@ -1122,6 +1455,10 @@ document.addEventListener('click', async (e) => {
       return render();
     case 'retry': return render();
     case 'micro': return openMicro();
+    case 'archive': return saveArchive();
+    case 'scan': return openScanner();
+    case 'scan-close': return closeScan();
+    case 'qr-sheet': return qrSheet();
     case 'start-tefillin': return quickTefillin();
     case 'wp-back':
       workPage = null;
@@ -1172,6 +1509,30 @@ document.addEventListener('click', async (e) => {
   }
 });
 document.addEventListener('change', (e) => {
+  if (e.target.matches('input[data-range]')) {
+    if (!e.target.value) return;
+    if (e.target.dataset.range === 'from') statFrom = e.target.value;
+    else statTo = e.target.value;
+    if (statFrom && statTo && statTo < statFrom) [statFrom, statTo] = [statTo, statFrom];
+    return render();
+  }
+  if (e.target.matches('input[data-pon]')) return programToggle(e.target.dataset.pon, e.target.checked);
+  if (e.target.matches('select[data-psize]')) {
+    S.program.size = e.target.value;
+    commit();
+    toast(t('saved'));
+    return render();
+  }
+  if (e.target.matches('input[data-qrphoto]')) {
+    const f = e.target.files[0];
+    e.target.value = '';
+    return f && scanPhoto(f);
+  }
+  if (e.target.matches('input[data-archive]')) {
+    const f = e.target.files[0];
+    e.target.value = '';
+    return f && loadArchive(f);
+  }
   if (e.target.matches('input[data-addphoto]')) {
     const files = [...e.target.files];
     e.target.value = '';
@@ -1205,6 +1566,18 @@ setInterval(() => {
   if (tab === 'day' && !$('#dlg').open && !br) render();
 }, 30000);
 
+/** адрес из QR-кода (#w=<id>): открыть работу, если она есть на этом устройстве */
+function openFromHash() {
+  const qid = workIdFrom(location.hash);
+  if (!qid) return false;
+  history.replaceState(null, '', location.pathname + location.search);
+  if (S.works.some((w) => w.id === qid)) openWork(qid);
+  else {
+    go('day');
+    dialog(`<h3>${esc(t('qr.title'))}</h3><p>${esc(t('qr.openInApp'))}</p><div class="row end"><button value="ok" class="primary">${esc(t('done'))}</button></div>`);
+  }
+  return true;
+}
 async function start() {
   if (!native && 'serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
   if (!S.firstDay) {
@@ -1215,7 +1588,7 @@ async function start() {
   await refreshPhotos();
   applyLang();
   listen(
-    (what) => (what === 'study' ? ((studyDay = null), go('study')) : what === 'micro' ? openMicro() : openBreak()),
+    (what, extra) => (what === 'study' ? ((studyDay = null), go('study')) : what === 'micro' ? openMicro() : what === 'due' ? (extra?.work ? openWork(extra.work) : ((workMode = 'cal'), go('works'))) : openBreak()),
     () => ({ title: t('n.break.title'), body: t('n.snoozed') }),
   );
   if (S.settings.breaksOn || S.settings.studyOn) {
@@ -1229,6 +1602,8 @@ async function start() {
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') (commit(true), render());
   });
+  window.addEventListener('hashchange', () => openFromHash());
+  if (openFromHash()) return;
   const h = location.hash.slice(1);
   go(TABS.some(([id]) => id === h) ? h : 'day');
 }

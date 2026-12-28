@@ -9,4 +9,5 @@ my_ktav/descriptors.npz
 build/
 dist/
 *.spec
+check/
 stam-navigator/.cache/

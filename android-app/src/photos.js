@@ -124,3 +124,15 @@ export async function hydrate(el) {
     else img.closest('.thumb, figure')?.classList.add('empty');
   }
 }
+
+// --- для архива ---
+export async function allPhotos() {
+  return (await tx('readonly', (s) => s.getAll())) ?? [];
+}
+export async function replaceAllPhotos(list) {
+  for (const id of urls.keys()) forget(id);
+  await tx('readwrite', (s) => {
+    s.clear();
+    for (const p of list) s.put(p);
+  });
+}
