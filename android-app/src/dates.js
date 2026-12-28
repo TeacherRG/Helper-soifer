@@ -21,7 +21,7 @@ export function restReason(iso) {
   if (h.month === 'Av' && (h.day === 9 || (h.day === 10 && weekday(iso) === 0))) return 'tishaBeAv';
   return null;
 }
-export const REST_NAMES = { shabbat: 'Шабат', holiday: 'праздник', tishaBeAv: '9 Ава' };
+
 
 const pad = (n) => String(n).padStart(2, '0');
 /** сегодняшняя дата по местному времени, YYYY-MM-DD */
@@ -43,12 +43,24 @@ export const clock = (ts) => {
   return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
 };
 
-const civil = new Intl.DateTimeFormat('ru', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
-const civilShort = new Intl.DateTimeFormat('ru', { day: 'numeric', month: 'short', timeZone: 'UTC' });
-const jewish = new Intl.DateTimeFormat('ru-u-ca-hebrew', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
-export const civilDate = (iso) => civil.format(new Date(`${iso}T12:00:00Z`));
-export const shortDate = (ts) => {
-  const d = new Date(ts);
-  return civilShort.format(new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate(), 12)));
+// Форматы дат — на языке приложения (ru / he / en); еврейский календарь — встроенный (Intl).
+let loc = 'ru';
+const cache = new Map();
+const F = (key, locale, opts) => {
+  const k = `${key}:${locale}`;
+  if (!cache.has(k)) cache.set(k, new Intl.DateTimeFormat(locale, { timeZone: 'UTC', ...opts }));
+  return cache.get(k);
 };
-export const jewishDate = (iso) => jewish.format(new Date(`${iso}T12:00:00Z`)).replace(/\s*г\.(\s*AM)?\s*$/, '');
+export const setDateLang = (l) => (loc = l);
+const noon = (iso) => new Date(`${iso}T12:00:00Z`);
+const tsNoon = (ts) => {
+  const d = new Date(ts);
+  return new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate(), 12));
+};
+export const civilDate = (iso) => F('civil', loc, { weekday: 'long', day: 'numeric', month: 'long' }).format(noon(iso));
+export const shortDate = (ts) => F('short', loc, { day: 'numeric', month: 'short' }).format(tsNoon(ts));
+export const weekdayShort = (iso) => F('wd', loc, { weekday: 'short' }).format(noon(iso));
+export const jewishDate = (iso) =>
+  F('jew', `${loc}-u-ca-hebrew`, { day: 'numeric', month: 'long', year: 'numeric' })
+    .format(noon(iso))
+    .replace(/\s*(г\.)?\s*(AM)?\s*$/, '');

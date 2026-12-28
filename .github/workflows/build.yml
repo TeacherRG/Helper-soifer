@@ -82,6 +82,7 @@ jobs:
       - name: Веб-часть и синхронизация с Android
         run: |
           npm ci
+          npm test
           npm run build
           npx cap sync android
       - name: Свой ключ подписи (если задан секрет)

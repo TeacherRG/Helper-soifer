@@ -1,0 +1,272 @@
+// Языки приложения: русский, иврит (справа налево), английский. По умолчанию — язык телефона.
+// Интерфейс — словари ниже; упражнения — русский оригинал в exercises.js и переводы в i18n/exercises.{he,en}.js
+// (по id пункта). Нет перевода строки — показывается русская.
+import exHe from './i18n/exercises.he.js';
+import exEn from './i18n/exercises.en.js';
+import { MICRO, SAFETY, SOFER_TIP, STOP } from './exercises.js';
+
+export const LANGS = {
+  ru: { name: 'Русский', locale: 'ru', dir: 'ltr' },
+  he: { name: 'עברית', locale: 'he', dir: 'rtl' },
+  en: { name: 'English', locale: 'en', dir: 'ltr' },
+};
+const EX = { he: exHe, en: exEn };
+
+let cur = 'ru';
+function detect() {
+  const l = (navigator.language || 'ru').toLowerCase();
+  if (l.startsWith('he') || l.startsWith('iw')) return 'he';
+  if (l.startsWith('ru') || l.startsWith('uk') || l.startsWith('be')) return 'ru';
+  return 'en';
+}
+export const setLang = (l) => (cur = LANGS[l] ? l : detect());
+export const lang = () => cur;
+export const dir = () => LANGS[cur].dir;
+
+const D = {
+  ru: {
+    'app.title': 'День софера',
+    'tab.day': 'День', 'tab.works': 'Работы', 'tab.study': 'Учёба', 'tab.stats': 'Статистика', 'tab.settings': 'Настройки',
+    cancel: 'Отмена', close: 'Закрыть', delete: 'Удалить', done: 'Готово', no: 'Нет', save: 'Сохранить', saved: 'Сохранено',
+    optional: 'необязательно', retry: 'Ещё раз', num: '№',
+    'unit.cm': 'см', 'unit.sec': 'с',
+    'rest.shabbat': 'Шабат', 'rest.holiday': 'праздник', 'rest.tishaBeAv': '9 Ава',
+    'kind.mezuzah': 'Мезуза', 'kind.tefillin': 'Тфилин', 'kind.megillah': 'Мегила', 'kind.sefer': 'Сефер Тора', 'kind.other': 'Другое',
+    'tef.rosh': 'рош', 'tef.yad': 'яд', 'tef.pair': 'пара',
+    'stage.started': 'Начал', 'stage.checked': 'Проверено', 'stage.given': 'Отдано', 'stage.sold': 'Продано',
+    'ask.checked': 'Кто проверил (магиах, программа)?', 'ask.given': 'Кому отдано?', 'ask.sold': 'Цена, покупатель (необязательно)',
+    'day.t.started': 'начато', 'day.t.checked': 'проверено', 'day.t.sold': 'продано', 'day.t.breaks': 'перерывов',
+    'day.health': 'Здоровье', 'day.breaksOff': 'Напоминания о перерывах выключены (Настройки).',
+    'day.rest': 'Сегодня {what} — без работы и напоминаний.', 'day.off': 'Сегодня — без напоминаний.',
+    'day.next': 'Следующий перерыв в {time} <span class="muted">(через {min} мин)</span>', 'day.noMore': 'На сегодня перерывов больше нет.',
+    'day.every': 'Каждые {n} мин · {from}–{to}', 'day.nextSession': 'Следующее занятие №{n}:',
+    'day.micro': 'Микропауз для глаз сегодня: {n}',
+    'day.breakNow': 'Перерыв сейчас', 'day.start': 'Начинаю писать', 'day.end': 'Закончил на сегодня', 'day.offBtn': 'Сегодня не пишу', 'day.on': 'Вернуть напоминания',
+    'day.startToast': 'Перерывы — каждые {n} мин, с {time}', 'day.endToast': 'На сегодня напоминаний больше нет',
+    'day.study': 'Учёба дня', 'day.inWork': 'Сегодня в работе', 'day.noWork': 'Работ в процессе нет.', 'day.allWorks': 'Все работы ({n})',
+    'warn.perm': 'Чтобы перерыв и учёба напоминали о себе, разрешите уведомления.',
+    'warn.web': 'В браузере напоминание приходит, только пока страница открыта.', 'warn.permBtn': 'Разрешить уведомления',
+    'warn.exact': 'Без «точных будильников» Android может сдвигать напоминание на несколько минут.', 'warn.exactBtn': 'Разрешить точное время',
+    'br.session': 'Занятие №{n} · тема {k} из {m}', 'br.plan': 'Сегодня — около {min} мин:', 'br.begin': 'Начать', 'br.skip': 'Пропустить',
+    'br.of': '{i} из {m}', 'br.left': 'Осталось упражнений: {n}', 'br.last': 'Последнее упражнение', 'br.micro': 'Микропауза для глаз',
+    'br.lesson': 'Рекомендация', 'br.exercise': 'Упражнение', 'br.start': 'Исходное положение', 'br.steps': 'Как делать', 'br.check': 'Проверьте и поправьте',
+    'br.go': 'Старт', 'br.pause': 'Пауза', 'br.resume': 'Продолжить', 'br.nextEx': 'Следующее →', 'br.finish': 'Завершить ✓', 'br.ready': 'Готово ✓',
+    'br.right': 'Правильно, если:', 'br.mistakes': 'Ошибки:', 'br.stop': 'Прекратите, если:',
+    'br.doneTitle': 'Отлично! Перерыв завершён.', 'br.doneText': 'Вы позаботились о своём здоровье.', 'br.save': 'Готово',
+    'br.savedToast': 'Занятие записано. Хорошей работы!', 'br.skippedToast': 'Перерыв не засчитан — в следующий раз та же тема',
+    'br.microToast': 'Глаза отдохнули',
+    'n.break.title': 'Перерыв софера', 'n.break.body': 'Занятие: {theme} — 3–5 минут', 'n.snoozed': 'Отложенный перерыв — 3–5 минут',
+    'n.study.title': 'Учёба дня', 'n.study.body': '«Кесет а-Софер» — отрывок на сегодня',
+    'n.micro.title': 'Глаза: 20 секунд вдаль', 'n.micro.body': 'Посмотрите на что-нибудь в 6 метрах и дальше',
+    'n.open': 'Начать перерыв', 'n.snooze': 'Через 10 минут',
+    'ch.breaks': 'Перерывы', 'ch.breaks.d': 'Занятие для здоровья раз в час', 'ch.study': 'Учёба дня', 'ch.study.d': '«Кесет а-Софер» — отрывок дня',
+    'ch.eyes': 'Микропаузы для глаз', 'ch.eyes.d': 'Правило 20–20–20',
+    'w.notSold': 'Не продано', 'w.all': 'Все', 'w.startMezuzah': '+ Начал мезузу', 'w.other': '+ Другая работа', 'w.empty': 'Здесь пока пусто.',
+    'w.doneSold': 'Готово: продано.', 'w.edit': 'Изменить', 'w.new': 'Новая работа', 'w.what': 'Что пишу', 'w.size': 'Размер / вид',
+    'w.sizePh': 'например, 12 см', 'w.title': 'Название, пометка', 'w.client': 'Заказчик', 'w.note': 'Заметка', 'w.notePh': 'клаф, дьо, особенности',
+    'w.number': 'Номер', 'w.delQ': 'Удалить «{what}»?',
+    'study.loading': 'Загружаю учёбу дня…', 'study.offline': 'Нет связи с niflaot.app — учёба загрузится, когда появится интернет.',
+    'study.offlineLong': 'Нет связи с niflaot.app. Учёба загрузится, когда появится интернет; прочитанные дни потом открываются и без него.',
+    'study.dayOf': 'День {n} из {m}', 'study.readToday': 'Прочитано дней: {n} · сегодняшний отрывок прочитан', 'study.tap': 'Прочитано дней: {n} · нажмите, чтобы открыть',
+    'study.prev': 'Предыдущий день', 'study.next': 'Следующий день', 'study.toToday': 'к сегодняшнему',
+    'study.kicker': '«Кесет а-Софер»', 'study.kickerSah': 'Форма букв · Шулхан арух а-Рав',
+    'study.slidesRu': '', 'study.mark': 'Я прочитал(а)', 'study.unmark': '✅ Прочитано — снять отметку', 'study.readToast': 'Прочитано. Ихье шкойах!',
+    'study.noText': 'Текст этого дня не загрузился — нет связи.',
+    'study.credit': 'Текст: «Кесет а-Софер» р. Шломо Ганцфрида (Унгвар, 1871; Sefaria). Форма букв: Шулхан арух а-Рав, Орах хаим 36 © «Кеhот», CC BY-NC. План, слайды и пояснения — проект «Нифлаот» (niflaot.app). Раввином не проверено: в вопросах галахи — к раву.',
+    'st.today': 'Сегодня', 'st.week': 'Неделя', 'st.month': 'Месяц', 'st.year': 'Год', 'st.since': 'С {date}',
+    'st.works': 'Работы', 'st.eventsNote': 'Сколько раз за период отмечен каждый этап. Одна работа проходит этапы в разные дни.',
+    'st.startedKinds': 'Начато по видам', 'st.soldKinds': 'Продано по видам', 'st.toCheck': 'Среднее время до проверки', 'st.toSold': 'Среднее время до продажи',
+    'st.days': '{n} дн.', 'st.now': 'Сейчас', 'st.nowStarted': 'В работе (ещё не проверено)', 'st.nowChecked': 'Проверено, ещё не отдано', 'st.nowGiven': 'Отдано, ещё не продано',
+    'st.byDay': 'По дням недели', 'st.health': 'Здоровье', 'st.breaksDone': 'Занятий выполнено', 'st.ofPlanned': 'из {n} по расписанию',
+    'st.skipped': 'Пропущено (отмечено)', 'st.minutes': 'Минут на упражнения', 'st.micro': 'Микропауз для глаз', 'st.skippedN': 'пропущено {n}',
+    'st.worst': 'Чаще всего пропускается: {theme}', 'st.noSkips': 'Пропущенных занятий нет.',
+    'st.study': 'Учёба', 'st.readPeriod': 'Прочитано дней за период', 'st.readAll': 'Прочитано дней всего',
+    'st.later': 'Финансы (выручка, оплаты, расходы) и экспорт отчётов появятся в следующих версиях.',
+    'set.lang': 'Язык', 'set.langAuto': 'Как в телефоне', 'set.day': 'Рабочий день', 'set.breaksOn': 'Напоминать о перерыве',
+    'set.start': 'Начало', 'set.end': 'Конец', 'set.friday': 'Пятница до', 'set.interval': 'Перерыв каждые, мин',
+    'set.restNote': 'В Шабат, праздники и 9 Ава напоминаний нет.',
+    'set.micro': 'Микропаузы для глаз', 'set.microOn': 'Напоминать «20 секунд вдаль» между перерывами', 'set.microEvery': 'Каждые, мин',
+    'set.microNote': 'Короткое уведомление; не заменяет часовое занятие. Рядом с часовым перерывом не приходит.',
+    'set.study': 'Учёба', 'set.studyOn': 'Напоминать об отрывке дня', 'set.time': 'Время',
+    'set.workplace': 'Рабочее место — рекомендации', 'set.program': 'Программа здоровья',
+    'set.programNote': 'Пять тем по кругу: рабочее место, шея и плечи, глаза, спина, кисти. Тема сменяется, только когда занятие завершено.',
+    'set.backup': 'Резервная копия',
+    'set.backupNote': 'Всё хранится только в этом телефоне: работ — {w}, занятий — {b}, дней учёбы — {s}. Скопируйте текст копии и сохраните (например, отправьте себе), чтобы перенести на новый телефон.',
+    'set.export': 'Скопировать копию', 'set.import': 'Восстановить из копии', 'set.exported': 'Копия скопирована — вставьте её в заметку или сообщение себе',
+    'set.importNote': 'Вставьте текст копии. Нынешние данные в телефоне заменятся.', 'set.restore': 'Восстановить', 'set.restored': 'Восстановлено',
+    'set.badBackup': 'Это не резервная копия «Дня софера»',
+    'set.about': '«День софера» {v} · часть «Помощника софера». Учёба — из проекта «Нифлаот». Упражнения — профилактика для коротких пауз, не лечение.',
+  },
+  he: {
+    'app.title': 'יום הסופר',
+    'tab.day': 'היום', 'tab.works': 'עבודות', 'tab.study': 'לימוד', 'tab.stats': 'סטטיסטיקה', 'tab.settings': 'הגדרות',
+    cancel: 'ביטול', close: 'סגור', delete: 'מחק', done: 'סיום', no: 'לא', save: 'שמור', saved: 'נשמר',
+    optional: 'לא חובה', retry: 'נסה שוב', num: 'מס׳ ',
+    'unit.cm': 'ס״מ', 'unit.sec': 'שנ׳',
+    'rest.shabbat': 'שבת', 'rest.holiday': 'יום טוב', 'rest.tishaBeAv': 'תשעה באב',
+    'kind.mezuzah': 'מזוזה', 'kind.tefillin': 'תפילין', 'kind.megillah': 'מגילה', 'kind.sefer': 'ספר תורה', 'kind.other': 'אחר',
+    'tef.rosh': 'של ראש', 'tef.yad': 'של יד', 'tef.pair': 'זוג',
+    'stage.started': 'התחלתי', 'stage.checked': 'נבדק', 'stage.given': 'נמסר', 'stage.sold': 'נמכר',
+    'ask.checked': 'מי בדק (מגיה, תוכנה)?', 'ask.given': 'למי נמסר?', 'ask.sold': 'מחיר, קונה (לא חובה)',
+    'day.t.started': 'התחלתי', 'day.t.checked': 'נבדקו', 'day.t.sold': 'נמכרו', 'day.t.breaks': 'הפסקות',
+    'day.health': 'בריאות', 'day.breaksOff': 'תזכורות להפסקה כבויות (הגדרות).',
+    'day.rest': 'היום {what} — בלי עבודה ובלי תזכורות.', 'day.off': 'היום — בלי תזכורות.',
+    'day.next': 'ההפסקה הבאה ב־{time} <span class="muted">(בעוד {min} דק׳)</span>', 'day.noMore': 'אין עוד הפסקות היום.',
+    'day.every': 'כל {n} דק׳ · {from}–{to}', 'day.nextSession': 'האימון הבא מס׳ {n}:',
+    'day.micro': 'הפסקות קצרות לעיניים היום: {n}',
+    'day.breakNow': 'הפסקה עכשיו', 'day.start': 'מתחיל לכתוב', 'day.end': 'סיימתי להיום', 'day.offBtn': 'היום לא כותב', 'day.on': 'להחזיר תזכורות',
+    'day.startToast': 'הפסקות כל {n} דק׳, מ־{time}', 'day.endToast': 'אין עוד תזכורות היום',
+    'day.study': 'לימוד היום', 'day.inWork': 'בעבודה עכשיו', 'day.noWork': 'אין עבודות בתהליך.', 'day.allWorks': 'כל העבודות ({n})',
+    'warn.perm': 'כדי שההפסקה והלימוד יזכירו את עצמם, אשר התראות.',
+    'warn.web': 'בדפדפן התזכורת מגיעה רק כשהדף פתוח.', 'warn.permBtn': 'לאשר התראות',
+    'warn.exact': 'בלי ״שעונים מדויקים״ אנדרואיד עלול להזיז את התזכורת בכמה דקות.', 'warn.exactBtn': 'לאשר זמן מדויק',
+    'br.session': 'אימון מס׳ {n} · נושא {k} מתוך {m}', 'br.plan': 'היום — כ־{min} דק׳:', 'br.begin': 'להתחיל', 'br.skip': 'לדלג',
+    'br.of': '{i} מתוך {m}', 'br.left': 'נשארו תרגילים: {n}', 'br.last': 'התרגיל האחרון', 'br.micro': 'הפסקה קצרה לעיניים',
+    'br.lesson': 'המלצה', 'br.exercise': 'תרגיל', 'br.start': 'תנוחת מוצא', 'br.steps': 'איך לעשות', 'br.check': 'בדוק ותקן',
+    'br.go': 'התחל', 'br.pause': 'השהה', 'br.resume': 'המשך', 'br.nextEx': 'הבא ←', 'br.finish': 'סיום ✓', 'br.ready': 'סיום ✓',
+    'br.right': 'נכון אם:', 'br.mistakes': 'טעויות:', 'br.stop': 'הפסק אם:',
+    'br.doneTitle': 'מצוין! ההפסקה הסתיימה.', 'br.doneText': 'שמרת על הבריאות שלך.', 'br.save': 'סיום',
+    'br.savedToast': 'האימון נרשם. עבודה טובה!', 'br.skippedToast': 'ההפסקה לא נספרה — בפעם הבאה אותו נושא',
+    'br.microToast': 'העיניים נחו',
+    'n.break.title': 'הפסקת סופר', 'n.break.body': 'אימון: {theme} — 3–5 דקות', 'n.snoozed': 'הפסקה שנדחתה — 3–5 דקות',
+    'n.study.title': 'לימוד היום', 'n.study.body': '״קסת הסופר״ — הקטע של היום',
+    'n.micro.title': 'עיניים: 20 שניות למרחק', 'n.micro.body': 'הסתכל על משהו במרחק 6 מטרים ויותר',
+    'n.open': 'להתחיל הפסקה', 'n.snooze': 'בעוד 10 דקות',
+    'ch.breaks': 'הפסקות', 'ch.breaks.d': 'אימון לבריאות פעם בשעה', 'ch.study': 'לימוד היום', 'ch.study.d': '״קסת הסופר״ — הקטע היומי',
+    'ch.eyes': 'הפסקות קצרות לעיניים', 'ch.eyes.d': 'כלל 20–20–20',
+    'w.notSold': 'לא נמכר', 'w.all': 'הכול', 'w.startMezuzah': '+ התחלתי מזוזה', 'w.other': '+ עבודה אחרת', 'w.empty': 'עדיין ריק.',
+    'w.doneSold': 'הושלם: נמכר.', 'w.edit': 'עריכה', 'w.new': 'עבודה חדשה', 'w.what': 'מה אני כותב', 'w.size': 'גודל / סוג',
+    'w.sizePh': 'למשל 12 ס״מ', 'w.title': 'שם, הערה', 'w.client': 'מזמין', 'w.note': 'הערה', 'w.notePh': 'קלף, דיו, פרטים',
+    'w.number': 'מספר', 'w.delQ': 'למחוק את ״{what}״?',
+    'study.loading': 'טוען את לימוד היום…', 'study.offline': 'אין חיבור ל־niflaot.app — הלימוד ייטען כשיהיה אינטרנט.',
+    'study.offlineLong': 'אין חיבור ל־niflaot.app. הלימוד ייטען כשיהיה אינטרנט; ימים שנקראו נפתחים אחר כך גם בלעדיו.',
+    'study.dayOf': 'יום {n} מתוך {m}', 'study.readToday': 'ימים שנלמדו: {n} · הקטע של היום נלמד', 'study.tap': 'ימים שנלמדו: {n} · לחץ לפתיחה',
+    'study.prev': 'היום הקודם', 'study.next': 'היום הבא', 'study.toToday': 'ללימוד של היום',
+    'study.kicker': '״קסת הסופר״', 'study.kickerSah': 'צורת האותיות · שולחן ערוך הרב',
+    'study.slidesRu': 'הסברי השקופיות — ברוסית (מפרויקט ״נפלאות״).', 'study.mark': 'למדתי', 'study.unmark': '✅ נלמד — לבטל סימון', 'study.readToast': 'נלמד. יישר כוח!',
+    'study.noText': 'הטקסט של היום לא נטען — אין חיבור.',
+    'study.credit': 'טקסט: ״קסת הסופר״ לר׳ שלמה גנצפריד (אונגוואר תרל״א; ספריא). צורת האותיות: שולחן ערוך הרב, אורח חיים לו © ״קה״ת״, CC BY-NC. תכנית, שקופיות והסברים — פרויקט ״נפלאות״ (niflaot.app). לא נבדק על ידי רב: בשאלות הלכה — לרב.',
+    'st.today': 'היום', 'st.week': 'שבוע', 'st.month': 'חודש', 'st.year': 'שנה', 'st.since': 'מ־{date}',
+    'st.works': 'עבודות', 'st.eventsNote': 'כמה פעמים סומן כל שלב בתקופה. עבודה אחת עוברת את השלבים בימים שונים.',
+    'st.startedKinds': 'התחלתי לפי סוג', 'st.soldKinds': 'נמכרו לפי סוג', 'st.toCheck': 'זמן ממוצע עד בדיקה', 'st.toSold': 'זמן ממוצע עד מכירה',
+    'st.days': '{n} ימים', 'st.now': 'כרגע', 'st.nowStarted': 'בעבודה (עוד לא נבדק)', 'st.nowChecked': 'נבדק, עוד לא נמסר', 'st.nowGiven': 'נמסר, עוד לא נמכר',
+    'st.byDay': 'לפי ימי השבוע', 'st.health': 'בריאות', 'st.breaksDone': 'אימונים שבוצעו', 'st.ofPlanned': 'מתוך {n} לפי לוח הזמנים',
+    'st.skipped': 'דולגו (סומנו)', 'st.minutes': 'דקות תרגול', 'st.micro': 'הפסקות קצרות לעיניים', 'st.skippedN': 'דולגו {n}',
+    'st.worst': 'הנושא שמדלגים עליו הכי הרבה: {theme}', 'st.noSkips': 'אין אימונים שדולגו.',
+    'st.study': 'לימוד', 'st.readPeriod': 'ימים שנלמדו בתקופה', 'st.readAll': 'ימים שנלמדו בסך הכול',
+    'st.later': 'כספים (הכנסות, תשלומים, הוצאות) וייצוא דוחות — בגרסאות הבאות.',
+    'set.lang': 'שפה', 'set.langAuto': 'כמו בטלפון', 'set.day': 'יום עבודה', 'set.breaksOn': 'להזכיר על הפסקה',
+    'set.start': 'התחלה', 'set.end': 'סוף', 'set.friday': 'ביום שישי עד', 'set.interval': 'הפסקה כל (דקות)',
+    'set.restNote': 'בשבת, בימים טובים ובתשעה באב אין תזכורות.',
+    'set.micro': 'הפסקות קצרות לעיניים', 'set.microOn': 'להזכיר ״20 שניות למרחק״ בין ההפסקות', 'set.microEvery': 'כל (דקות)',
+    'set.microNote': 'התראה קצרה; לא מחליפה את האימון השעתי. לא מגיעה סמוך להפסקה השעתית.',
+    'set.study': 'לימוד', 'set.studyOn': 'להזכיר על הקטע היומי', 'set.time': 'שעה',
+    'set.workplace': 'מקום העבודה — המלצות', 'set.program': 'תכנית הבריאות',
+    'set.programNote': 'חמישה נושאים בסבב: מקום העבודה, צוואר וכתפיים, עיניים, גב, ידיים. הנושא מתחלף רק כשהאימון הושלם.',
+    'set.backup': 'גיבוי',
+    'set.backupNote': 'הכול נשמר רק בטלפון הזה: עבודות — {w}, אימונים — {b}, ימי לימוד — {s}. העתק את טקסט הגיבוי ושמור אותו (למשל שלח לעצמך) כדי להעביר לטלפון חדש.',
+    'set.export': 'להעתיק גיבוי', 'set.import': 'לשחזר מגיבוי', 'set.exported': 'הגיבוי הועתק — הדבק אותו בפתק או בהודעה לעצמך',
+    'set.importNote': 'הדבק את טקסט הגיבוי. הנתונים הנוכחיים בטלפון יוחלפו.', 'set.restore': 'לשחזר', 'set.restored': 'שוחזר',
+    'set.badBackup': 'זה לא גיבוי של ״יום הסופר״',
+    'set.about': '״יום הסופר״ {v} · חלק מ״עוזר הסופר״. הלימוד — מפרויקט ״נפלאות״. התרגילים — מניעה להפסקות קצרות, לא טיפול רפואי.',
+  },
+  en: {
+    'app.title': "Sofer's Day",
+    'tab.day': 'Day', 'tab.works': 'Works', 'tab.study': 'Study', 'tab.stats': 'Stats', 'tab.settings': 'Settings',
+    cancel: 'Cancel', close: 'Close', delete: 'Delete', done: 'Done', no: 'No', save: 'Save', saved: 'Saved',
+    optional: 'optional', retry: 'Try again', num: '#',
+    'unit.cm': 'cm', 'unit.sec': 's',
+    'rest.shabbat': 'Shabbat', 'rest.holiday': 'a Yom Tov', 'rest.tishaBeAv': 'Tisha B’Av',
+    'kind.mezuzah': 'Mezuzah', 'kind.tefillin': 'Tefillin', 'kind.megillah': 'Megillah', 'kind.sefer': 'Sefer Torah', 'kind.other': 'Other',
+    'tef.rosh': 'shel rosh', 'tef.yad': 'shel yad', 'tef.pair': 'pair',
+    'stage.started': 'Started', 'stage.checked': 'Checked', 'stage.given': 'Delivered', 'stage.sold': 'Sold',
+    'ask.checked': 'Who checked it (magiah, software)?', 'ask.given': 'Delivered to whom?', 'ask.sold': 'Price, buyer (optional)',
+    'day.t.started': 'started', 'day.t.checked': 'checked', 'day.t.sold': 'sold', 'day.t.breaks': 'breaks',
+    'day.health': 'Health', 'day.breaksOff': 'Break reminders are off (Settings).',
+    'day.rest': 'Today is {what} — no work and no reminders.', 'day.off': 'No reminders today.',
+    'day.next': 'Next break at {time} <span class="muted">(in {min} min)</span>', 'day.noMore': 'No more breaks today.',
+    'day.every': 'Every {n} min · {from}–{to}', 'day.nextSession': 'Next session #{n}:',
+    'day.micro': 'Eye micro-breaks today: {n}',
+    'day.breakNow': 'Break now', 'day.start': 'Starting to write', 'day.end': 'Done for today', 'day.offBtn': 'Not writing today', 'day.on': 'Restore reminders',
+    'day.startToast': 'Breaks every {n} min from {time}', 'day.endToast': 'No more reminders today',
+    'day.study': 'Today’s study', 'day.inWork': 'In progress', 'day.noWork': 'No works in progress.', 'day.allWorks': 'All works ({n})',
+    'warn.perm': 'Allow notifications so breaks and study can remind you.',
+    'warn.web': 'In a browser, reminders only come while the page is open.', 'warn.permBtn': 'Allow notifications',
+    'warn.exact': 'Without “exact alarms” Android may shift reminders by a few minutes.', 'warn.exactBtn': 'Allow exact time',
+    'br.session': 'Session #{n} · topic {k} of {m}', 'br.plan': 'Today — about {min} min:', 'br.begin': 'Begin', 'br.skip': 'Skip',
+    'br.of': '{i} of {m}', 'br.left': 'Exercises left: {n}', 'br.last': 'Last exercise', 'br.micro': 'Eye micro-break',
+    'br.lesson': 'Recommendation', 'br.exercise': 'Exercise', 'br.start': 'Starting position', 'br.steps': 'How to do it', 'br.check': 'Check and adjust',
+    'br.go': 'Start', 'br.pause': 'Pause', 'br.resume': 'Resume', 'br.nextEx': 'Next →', 'br.finish': 'Finish ✓', 'br.ready': 'Done ✓',
+    'br.right': 'You’re doing it right if:', 'br.mistakes': 'Mistakes:', 'br.stop': 'Stop if:',
+    'br.doneTitle': 'Well done! Break complete.', 'br.doneText': 'You took care of your health.', 'br.save': 'Done',
+    'br.savedToast': 'Session saved. Good work!', 'br.skippedToast': 'Break not counted — the same topic comes next time',
+    'br.microToast': 'Eyes rested',
+    'n.break.title': 'Sofer’s break', 'n.break.body': 'Session: {theme} — 3–5 minutes', 'n.snoozed': 'Snoozed break — 3–5 minutes',
+    'n.study.title': 'Today’s study', 'n.study.body': '“Keset HaSofer” — today’s portion',
+    'n.micro.title': 'Eyes: 20 seconds far away', 'n.micro.body': 'Look at something 6 m (20 ft) away or farther',
+    'n.open': 'Start break', 'n.snooze': 'In 10 minutes',
+    'ch.breaks': 'Breaks', 'ch.breaks.d': 'Hourly health session', 'ch.study': 'Today’s study', 'ch.study.d': '“Keset HaSofer” — daily portion',
+    'ch.eyes': 'Eye micro-breaks', 'ch.eyes.d': 'The 20–20–20 rule',
+    'w.notSold': 'Not sold', 'w.all': 'All', 'w.startMezuzah': '+ Started a mezuzah', 'w.other': '+ Other work', 'w.empty': 'Nothing here yet.',
+    'w.doneSold': 'Complete: sold.', 'w.edit': 'Edit', 'w.new': 'New work', 'w.what': 'What I’m writing', 'w.size': 'Size / type',
+    'w.sizePh': 'e.g. 12 cm', 'w.title': 'Name, note', 'w.client': 'Customer', 'w.note': 'Note', 'w.notePh': 'parchment, ink, details',
+    'w.number': 'Number', 'w.delQ': 'Delete “{what}”?',
+    'study.loading': 'Loading today’s study…', 'study.offline': 'No connection to niflaot.app — study will load when you’re online.',
+    'study.offlineLong': 'No connection to niflaot.app. Study will load when you’re online; days you’ve opened stay available offline.',
+    'study.dayOf': 'Day {n} of {m}', 'study.readToday': 'Days studied: {n} · today’s portion done', 'study.tap': 'Days studied: {n} · tap to open',
+    'study.prev': 'Previous day', 'study.next': 'Next day', 'study.toToday': 'to today',
+    'study.kicker': '“Keset HaSofer”', 'study.kickerSah': 'Letter forms · Shulchan Aruch HaRav',
+    'study.slidesRu': 'Slide explanations are in Russian (from the Niflaot project).', 'study.mark': 'I studied it', 'study.unmark': '✅ Studied — unmark', 'study.readToast': 'Done. Yasher koach!',
+    'study.noText': 'Today’s text didn’t load — no connection.',
+    'study.credit': 'Text: “Keset HaSofer” by R. Shlomo Ganzfried (Ungvar, 1871; Sefaria). Letter forms: Shulchan Aruch HaRav, Orach Chaim 36 © Kehot, CC BY-NC. Plan, slides and explanations — the Niflaot project (niflaot.app). Not reviewed by a rabbi: ask your rav about halachic questions.',
+    'st.today': 'Today', 'st.week': 'Week', 'st.month': 'Month', 'st.year': 'Year', 'st.since': 'Since {date}',
+    'st.works': 'Works', 'st.eventsNote': 'How many times each stage was marked in the period. One work passes the stages on different days.',
+    'st.startedKinds': 'Started by kind', 'st.soldKinds': 'Sold by kind', 'st.toCheck': 'Average time to check', 'st.toSold': 'Average time to sale',
+    'st.days': '{n} days', 'st.now': 'Right now', 'st.nowStarted': 'In progress (not checked yet)', 'st.nowChecked': 'Checked, not delivered', 'st.nowGiven': 'Delivered, not sold',
+    'st.byDay': 'By day of week', 'st.health': 'Health', 'st.breaksDone': 'Sessions completed', 'st.ofPlanned': 'of {n} scheduled',
+    'st.skipped': 'Skipped (marked)', 'st.minutes': 'Minutes of exercise', 'st.micro': 'Eye micro-breaks', 'st.skippedN': '{n} skipped',
+    'st.worst': 'Most often skipped: {theme}', 'st.noSkips': 'No skipped sessions.',
+    'st.study': 'Study', 'st.readPeriod': 'Days studied in period', 'st.readAll': 'Days studied in total',
+    'st.later': 'Finances (revenue, payments, expenses) and report export are coming in later versions.',
+    'set.lang': 'Language', 'set.langAuto': 'Phone language', 'set.day': 'Work day', 'set.breaksOn': 'Remind me to take breaks',
+    'set.start': 'Start', 'set.end': 'End', 'set.friday': 'Friday until', 'set.interval': 'Break every (min)',
+    'set.restNote': 'No reminders on Shabbat, Yom Tov and Tisha B’Av.',
+    'set.micro': 'Eye micro-breaks', 'set.microOn': 'Remind “20 seconds far away” between breaks', 'set.microEvery': 'Every (min)',
+    'set.microNote': 'A short notification; it doesn’t replace the hourly session. It doesn’t come right next to an hourly break.',
+    'set.study': 'Study', 'set.studyOn': 'Remind me of the daily portion', 'set.time': 'Time',
+    'set.workplace': 'Workplace — recommendations', 'set.program': 'Health program',
+    'set.programNote': 'Five topics in rotation: workplace, neck & shoulders, eyes, back, hands. The topic changes only when a session is completed.',
+    'set.backup': 'Backup',
+    'set.backupNote': 'Everything is stored only on this phone: works — {w}, sessions — {b}, study days — {s}. Copy the backup text and keep it (e.g. send it to yourself) to move to a new phone.',
+    'set.export': 'Copy backup', 'set.import': 'Restore from backup', 'set.exported': 'Backup copied — paste it into a note or a message to yourself',
+    'set.importNote': 'Paste the backup text. The current data on this phone will be replaced.', 'set.restore': 'Restore', 'set.restored': 'Restored',
+    'set.badBackup': 'This is not a Sofer’s Day backup',
+    'set.about': 'Sofer’s Day {v} · part of Helper-soifer. Study from the Niflaot project. The exercises are prevention for short breaks, not medical treatment.',
+  },
+};
+
+/** строка интерфейса; {имя} — подстановка */
+export function t(key, vars) {
+  let s = D[cur][key] ?? D.ru[key] ?? key;
+  if (vars) s = s.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m));
+  return s;
+}
+
+/** пункт программы на выбранном языке (поля перевода поверх русского оригинала) */
+export function localItem(item, themeId) {
+  if (cur === 'ru') return item;
+  const ex = EX[cur];
+  const tr = themeId === 'micro' ? ex?.MICRO : ex?.themes?.[themeId]?.items?.[item.id];
+  return tr ? { ...item, ...tr } : item;
+}
+export function localTheme(theme) {
+  if (cur === 'ru') return theme;
+  const tr = EX[cur]?.themes?.[theme.id];
+  if (!tr) return theme;
+  const { items, ...rest } = tr;
+  return { ...theme, ...rest };
+}
+export const safety = () => (cur === 'ru' ? SAFETY : EX[cur]?.SAFETY ?? SAFETY);
+export const stopText = () => (cur === 'ru' ? STOP : EX[cur]?.STOP ?? STOP);
+export const soferTip = () => (cur === 'ru' ? SOFER_TIP : EX[cur]?.SOFER_TIP ?? SOFER_TIP);
+export const microItem = () => localItem(MICRO, 'micro');

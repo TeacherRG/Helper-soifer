@@ -1,10 +1,11 @@
 {
   "name": "sofer-day",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
   "description": "День софера: перерывы, работы, ежедневная учёба «Кесет а-Софер»",
   "scripts": {
-    "build": "esbuild src/main.js --bundle --format=iife --target=es2020 --outfile=www/app.js",
+    "test": "node test/schedule.test.mjs && node test/content.test.mjs",
+    "build": "esbuild src/main.js --bundle --format=iife --target=es2020 --charset=utf8 --outfile=www/app.js",
     "watch": "npm run build -- --watch",
     "sync": "npm run build && cap sync android"
   },

@@ -1,0 +1,89 @@
+// Расписание напоминаний — чистые функции без Capacitor (их проверяет test/schedule.test.mjs).
+// id уведомлений постоянные: 10000 + день*100 + номер — перерыв, 20000 + день — учёба, 30000 — «через 10 минут»,
+// 40000 + день*100 + номер — микропауза для глаз. Перед каждой расстановкой все наши (кроме отложенного) снимаются,
+// поэтому повторов не бывает.
+import { addDays, at, restReason, todayISO, toMin, weekday } from './dates.js';
+
+export const IDS = { BREAK: 10000, STUDY: 20000, SNOOZE: 30000, MICRO: 40000, END: 50000 };
+export const DAYS_AHEAD = 14;
+export const MICRO_DAYS = 7;
+export const isOurs = (id) => id >= IDS.BREAK && id < IDS.END && id !== IDS.SNOOZE;
+
+/** границы рабочего дня iso с учётом отметок «начал / закончил / не пишу»; null — день без работы */
+export function workWindow(state, iso) {
+  if (restReason(iso)) return null;
+  const s = state.settings;
+  const day = state.days?.[iso] ?? {};
+  if (day.off) return null;
+  const from = day.startedAt ?? at(iso, toMin(s.start)).getTime();
+  let to = at(iso, toMin(weekday(iso) === 5 ? s.fridayEnd : s.end)).getTime();
+  if (day.endedAt) to = Math.min(to, day.endedAt);
+  return to > from ? { from, to } : null;
+}
+
+export function breakTimes(state, iso) {
+  if (!state.settings.breaksOn) return [];
+  const w = workWindow(state, iso);
+  if (!w) return [];
+  const step = Math.max(15, Number(state.settings.interval) || 60) * 60000;
+  const out = [];
+  for (let t = w.from + step; t <= w.to - 5 * 60000; t += step) out.push(t);
+  return out;
+}
+
+/** микропаузы 20–20–20: каждые microEvery минут, кроме тех, что ближе 7 минут к часовому перерыву */
+export function microTimes(state, iso) {
+  if (!state.settings.microOn) return [];
+  const w = workWindow(state, iso);
+  if (!w) return [];
+  const step = Math.max(10, Number(state.settings.microEvery) || 20) * 60000;
+  const breaks = breakTimes(state, iso);
+  const out = [];
+  for (let t = w.from + step; t <= w.to - 2 * 60000; t += step)
+    if (!breaks.some((b) => Math.abs(b - t) < 7 * 60000)) out.push(t);
+  return out;
+}
+
+export function nextBreak(state, now = Date.now()) {
+  return breakTimes(state, todayISO(new Date(now))).find((t) => t > now) ?? null;
+}
+
+/**
+ * Список уведомлений на 14 дней вперёд (микропаузы — на 7). text — тексты на выбранном языке:
+ * { breakTitle, breakBody(k), studyTitle, studyBody, microTitle, microBody }.
+ */
+export function buildSchedule(state, text, isStudyDay, now = Date.now()) {
+  const list = [];
+  const today = todayISO(new Date(now));
+  let k = 0;
+  for (let d = 0; d < DAYS_AHEAD; d++) {
+    const iso = addDays(today, d);
+    breakTimes(state, iso).forEach((t, i) => {
+      if (t <= now + 30000 || i > 98) return;
+      list.push({
+        id: IDS.BREAK + d * 100 + i, title: text.breakTitle, body: text.breakBody(k++),
+        channelId: 'breaks', actionTypeId: 'BREAK', extra: { kind: 'break' }, smallIcon: 'ic_stat_sofer',
+        schedule: { at: new Date(t), allowWhileIdle: true },
+      });
+    });
+    if (d < MICRO_DAYS)
+      microTimes(state, iso).forEach((t, i) => {
+        if (t <= now + 30000 || i > 98) return;
+        list.push({
+          id: IDS.MICRO + d * 100 + i, title: text.microTitle, body: text.microBody,
+          channelId: 'eyes', extra: { kind: 'micro' }, smallIcon: 'ic_stat_sofer',
+          schedule: { at: new Date(t), allowWhileIdle: true },
+        });
+      });
+    if (state.settings.studyOn && isStudyDay(iso)) {
+      const t = at(iso, toMin(state.settings.studyTime)).getTime();
+      if (t > now + 30000)
+        list.push({
+          id: IDS.STUDY + d, title: text.studyTitle, body: text.studyBody,
+          channelId: 'study', extra: { kind: 'study' }, smallIcon: 'ic_stat_sofer',
+          schedule: { at: new Date(t), allowWhileIdle: true },
+        });
+    }
+  }
+  return list;
+}
