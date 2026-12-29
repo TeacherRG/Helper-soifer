@@ -21,7 +21,7 @@ import { attention, clockMs, dropWorkSessions, durText, endSession, isRunning, i
 import { byLevel, findingText, letterName } from './checktext.js';
 import { checkHelp, dir, LANGS, lang, localItem, localTheme, safety, setLang, soferTip, stopText, t } from './i18n.js';
 
-const VERSION = '2.27.3';
+const VERSION = '2.27.4';
 // номер релиза на GitHub (общий с программой для компьютера) — подставляется при сборке из файла VERSION
 const RELEASE = typeof __RELEASE__ !== 'undefined' ? __RELEASE__ : '';
 const REPO = 'TeacherRG/Helper-soifer';
@@ -257,6 +257,7 @@ function viewTools() {
       ${row('data-tab="study"', '📖', t('tab.study'), t('tools.studySub'))}
       ${row('data-tab="stats"', '📊', t('tab.stats'), t('tools.statsSub'))}
       ${row('data-act="scan"', '📷', t('qr.scan').replace(/^\P{L}+/u, ''), t('tools.scanSub'))}
+      ${row('data-act="qr-sheet"', '🏷', t('qr.sheet').replace(/^\P{L}+/u, ''), t('tools.sheetSub'))}
     </div>`;
 }
 // «Светящийся экран»: белый экран на всё окно — положить пергамент и посмотреть на просвет
@@ -1248,10 +1249,9 @@ function viewWorks() {
   }
   const filters = [['active', t('w.notSold')], ...STAGES.map((s) => [s.id, t(`stage.${s.id}`)]), ['all', t('w.all')]];
   const seg = `<div class="seg">${[['list', t('w.modeList')], ['cal', t('w.modeCal')]].map(([id, name]) => `<button class="${workMode === id ? 'on' : ''}" data-wmode="${id}">${esc(name)}</button>`).join('')}</div>`;
-  const tools = `<div class="row"><button data-act="scan">${esc(t('qr.scan'))}</button><button class="ghost" data-act="qr-sheet">${esc(t('qr.sheet'))}</button><button data-act="chk-open">${esc(t('fc.open'))}</button>${storeLink() ? `<a class="btn" href="${esc(storeLink())}" ${ext()}>${esc(t('pt.store'))}</a>` : portalKey() ? '' : `<a class="btn" href="${esc(portalLink())}" ${ext()}>🏪 ${esc(t('pt.title'))}</a>`}</div>`;
-  if (workMode === 'cal') return seg + tools + viewCalendar();
-  return seg + tools + `
-    <input type="search" id="wsearch" class="search" placeholder="${esc(t('w.search'))}" value="${esc(workQuery)}" autocomplete="off">
+  if (workMode === 'cal') return seg + viewCalendar();
+  workQuery = '';
+  return seg + `
     <div class="chips">${filters.map(([id, name]) => `<button class="chip ${!workQuery && workFilter === id ? 'on' : ''}" data-filter="${id}">${esc(name)} <b>${counts[id]}</b></button>`).join('')}</div>
     <div class="row"><button class="primary" data-act="start-mezuzah">${esc(t('w.startMezuzah'))}</button><button data-act="start-tefillin">${esc(t('w.startTefillin'))}</button><button data-act="new-work">${esc(t('w.other'))}</button></div>
     <div id="wlist">${worksList()}</div>`;
