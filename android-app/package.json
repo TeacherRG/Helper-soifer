@@ -1,10 +1,10 @@
 {
   "name": "sofer-day",
-  "version": "2.27.5",
+  "version": "2.28.2",
   "private": true,
   "description": "Кабинет софера: перерывы, работы, ежедневная учёба «Кесет а-Софер»",
   "scripts": {
-    "test": "node test/schedule.test.mjs && node test/content.test.mjs && node test/letters.test.mjs && node test/works.test.mjs && node test/check.test.mjs && node test/revachim.test.mjs && node test/session.test.mjs && node test/study.test.mjs && node test/portal.test.mjs",
+    "test": "node test/schedule.test.mjs && node test/content.test.mjs && node test/letters.test.mjs && node test/works.test.mjs && node test/check.test.mjs && node test/revachim.test.mjs && node test/session.test.mjs && node test/study.test.mjs && node test/portal.test.mjs && node test/light.test.mjs",
     "build": "esbuild src/main.js --bundle --format=iife --target=es2020 --charset=utf8 --outfile=www/app.js --define:__RELEASE__=\"\\\"$(cat ../VERSION)\\\"\"",
     "watch": "npm run build -- --watch",
     "sync": "npm run build && npm run build:check && cap sync android",
