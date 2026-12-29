@@ -20,7 +20,7 @@ import { attention, clockMs, dropWorkSessions, durText, endSession, isRunning, i
 import { byLevel, findingText, letterName } from './checktext.js';
 import { checkHelp, dir, LANGS, lang, localItem, localTheme, safety, setLang, soferTip, stopText, t } from './i18n.js';
 
-const VERSION = '2.25.7';
+const VERSION = '2.25.8';
 // номер релиза на GitHub (общий с программой для компьютера) — подставляется при сборке из файла VERSION
 const RELEASE = typeof __RELEASE__ !== 'undefined' ? __RELEASE__ : '';
 const REPO = 'TeacherRG/Helper-soifer';
@@ -35,7 +35,7 @@ let workFilter = 'active';
 let workPage = null; // открытая страница работы (id)
 let workQuery = '';
 let checkOpen = false; // открыт экран «Проверка по фото»
-const chk = { avail: null, setup: null, outbox: 0, busy: false, stage: '', res: null, error: '', cov: null, own: 0, what: '', amud: '', msg: '', learned: new Set(), addedAll: false, queue: [], log: [], draining: false, setupList: [] };
+const chk = { avail: null, setup: null, outbox: 0, busy: false, stage: '', res: null, error: '', cov: null, own: 0, what: '', amud: '', msg: '', learned: new Set(), addedAll: false, queue: [], log: [], draining: false, setupList: [], full: null };
 let workMode = localStorage.getItem('sofer_day_wmode') === 'cal' ? 'cal' : 'list';
 let calMonth = null; // 'YYYY-MM'
 let calDay = null; // выбранный день календаря
@@ -1249,8 +1249,10 @@ function viewCheck() {
         ${byLevel(r.found, 'warning').map((f) => `<p class="warn-t">${esc(findingText(f, t))}</p>`).join('')}
         ${!nHard && !byLevel(r.found, 'soft').length && !r.poor ? `<p class="chk-ok">${esc(t('fc.allOk'))}</p>` : ''}
         <p class="muted small">${esc(t('fc.notKosher'))}</p>
+        ${chk.full ? '' : `<div class="row"><button data-act="chk-full" ${chk.busy ? 'disabled' : ''}>📄 ${esc(t('fc.full.btn'))}</button></div>`}
       </section>
       ${blocks}
+      ${chk.full ? fullReportHtml(lang) : ''}
       <section class="card"><h3>${esc(t('fc.marks'))}</h3><p class="muted small">${esc(t('fc.marksNote'))}</p>
         <figure class="viewer" id="chk-fig"><canvas id="chk-canvas"></canvas></figure></section>
       <section class="card"><h3>${esc(t('fc.learn'))}</h3><p class="muted">${esc(t('fc.learnNote'))}</p>
@@ -1274,6 +1276,39 @@ function viewCheck() {
     </section>`;
   return h;
 }
+/** полный отчёт: каждая буква алфавита — названием и листом всех её вырезок, чтобы софер увидел разбор глазами */
+// готовый HTML: буква — в <bdi>, иначе число после неё встаёт не на своё место
+const fullTitle = (l, lang) => (l.letter ? `${esc(letterName(l.letter, lang))} <bdi>${l.letter}</bdi>` : esc(t('fc.full.extra')));
+const fullMeta = (l) => [l.unsure && t('fc.full.unsure', { n: l.unsure }), l.bad && t('fc.full.bad', { n: l.bad })].filter(Boolean).join(' · ');
+function fullReportHtml(lang) {
+  const f = chk.full;
+  return `<section class="card" id="chk-full"><h3>📄 ${esc(t('fc.full.title'))}</h3>
+    <p class="muted small">${esc(t('fc.full.note'))}</p>
+    ${f.missing ? `<p class="warn-t">${esc(t('fc.full.missing', { n: f.missing }))}</p>` : ''}
+    <div class="row"><button data-act="chk-full-save" ${chk.busy ? 'disabled' : ''}>💾 ${esc(t('fc.full.save'))}</button></div>
+    ${f.letters.map((l) => `<div class="sheet"><h4>${fullTitle(l, lang)} — ${l.n}${fullMeta(l) ? ` <small>${esc(fullMeta(l))}</small>` : ''}</h4><img src="${l.url}" alt="" loading="lazy"></div>`).join('')}
+  </section>`;
+}
+const b64of = (u8) => { let o = ''; for (let i = 0; i < u8.length; i += 0x8000) o += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(o); };
+/** отчёт отдельным документом: один файл HTML с картинками внутри — открывается в любом браузере, печатается */
+async function saveFullReport() {
+  const f = chk.full, r = chk.res;
+  if (!f || !r) return;
+  const lang = document.documentElement.lang || 'ru';
+  const head = r.kind === 'mezuzah' ? t('fc.res.mezuzah') : t('fc.res.amud', { n: r.amud });
+  const html = `<!doctype html><html lang="${lang}" dir="${lang === 'he' ? 'rtl' : 'ltr'}"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${esc(t('fc.full.doc'))}</title><style>body{font:16px/1.45 system-ui,sans-serif;max-width:780px;margin:0 auto;padding:16px;color:#2b2118}h1{font-size:22px}h2{font-size:18px;margin:22px 0 6px;break-after:avoid}h2 small{font-weight:400;color:#b4530a}img{max-width:100%;border:1px solid #ddd;border-radius:8px}p.m{color:#6b5d4f;font-size:14px}</style>
+<h1>${esc(t('fc.full.doc'))}</h1><p>${esc(head)} · ${esc(new Date().toLocaleDateString(lang))}</p><p>${esc(t('fc.sum', { letters: r.letters, ok: r.ok, lines: r.lines }))}</p>
+<p class="m">${esc(t('fc.full.note'))}</p>${f.missing ? `<p>${esc(t('fc.full.missing', { n: f.missing }))}</p>` : ''}
+${f.letters.map((l) => `<h2>${fullTitle(l, lang)} — ${l.n}${fullMeta(l) ? ` <small>${esc(fullMeta(l))}</small>` : ''}</h2><img src="data:image/jpeg;base64,${b64of(l.jpg)}" alt="">`).join('\n')}
+<p class="m">${esc(t('fc.notKosher'))}</p></html>`;
+  try {
+    await shareFile(new TextEncoder().encode(html), `check-report-${today()}.html`, t('fc.full.doc'), 'text/html');
+  } catch {
+    toast(t('fc.full.saveFail'));
+  }
+}
+const dropFull = () => { chk.full?.letters.forEach((l) => URL.revokeObjectURL(l.url)); chk.full = null; };
 const COV_MIN = 5; // как MIN_SAMPLES в check_photo.py
 const MARK_COLOR = { ok: '#2E9E5B', unsure: '#E08A00', bad: '#D92D20' };
 function fillCheck() {
@@ -1372,6 +1407,7 @@ function runCheck(file) {
     URL.revokeObjectURL(chk.res.imageUrl);
     chk.res.doubtful.forEach((d) => URL.revokeObjectURL(d.url));
   }
+  dropFull();
   Object.assign(chk, { res: null, msg: '', learned: new Set(), addedAll: false });
   return chkBusy(async (stage) => {
     chk.res = await photoCheck.checkPhoto(file, what, stage);
@@ -1411,6 +1447,7 @@ function runSetup(file) {
     URL.revokeObjectURL(chk.res.imageUrl);
     chk.res.doubtful.forEach((d) => URL.revokeObjectURL(d.url));
   }
+  dropFull();
   Object.assign(chk, { res: null, msg: '', learned: new Set(), addedAll: false });
   const k = (chk.setup ?? 0) + 1;
   return chkBusy(async (stage) => {
@@ -2831,6 +2868,11 @@ document.addEventListener('click', async (e) => {
     case 'chk-back':
       checkOpen = false;
       return render();
+    case 'chk-full': return chkBusy(async (stage) => {
+      stage('report');
+      chk.full = await photoCheck.fullReport();
+    }).then(() => $('#chk-full')?.scrollIntoView({ behavior: 'smooth' }));
+    case 'chk-full-save': return saveFullReport();
     case 'chk-addok': return chkLearn('ok');
     case 'chk-forget': return chkForget(chk.res.tag);
     case 'chk-base': return chkBusy(async (stage) => (chk.cov = await photoCheck.start(stage)));

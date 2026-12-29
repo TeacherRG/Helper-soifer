@@ -1,6 +1,6 @@
 {
   "name": "sofer-day",
-  "version": "2.25.7",
+  "version": "2.25.8",
   "private": true,
   "description": "Кабинет софера: перерывы, работы, ежедневная учёба «Кесет а-Софер»",
   "scripts": {

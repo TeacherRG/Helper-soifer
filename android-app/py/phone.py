@@ -102,6 +102,81 @@ def glyph(i: int) -> bytes:
     return S["pngs"][int(i)]
 
 
+SHEET_W, CELL_H, CELL_GAP = 720, 64, 6
+SHEET_ORDER = "אבגדהוזחטיכךלמםנןסעפףצץקרשת"
+SHEET_COLOR = {"unsure": (0, 138, 224), "bad": (32, 45, 217)}   # BGR: оранжевая и красная рамки
+
+
+def _verdict(r) -> str:
+    v = r["verdict"] if r["ref"] is not None else "extra"
+    if v == "ok" and r.get("accepted", True):
+        return "ok"
+    return "bad" if v in ("wrong", "extra") or (not r.get("accepted", True) and v == "ok") else "unsure"
+
+
+def _sheet(cells) -> bytes:
+    """Вырезки букв одной высоты, уложенные строками справа налево (как читается текст). -> JPEG."""
+    rows, row, w = [], [], CELL_GAP
+    for c in cells:
+        if row and w + c.shape[1] + CELL_GAP > SHEET_W:
+            rows.append(row)
+            row, w = [], CELL_GAP
+        row.append(c)
+        w += c.shape[1] + CELL_GAP
+    if row:
+        rows.append(row)
+    img = np.full((len(rows) * (CELL_H + CELL_GAP) + CELL_GAP, SHEET_W, 3), 255, np.uint8)
+    for i, row in enumerate(rows):
+        x, y = SHEET_W - CELL_GAP, CELL_GAP + i * (CELL_H + CELL_GAP)
+        for c in row:
+            x -= c.shape[1]
+            img[y:y + CELL_H, x:x + c.shape[1]] = c
+            x -= CELL_GAP
+    return cv2.imencode(".jpg", img, [cv2.IMWRITE_JPEG_QUALITY, 85])[1].tobytes()
+
+
+def sheets() -> str:
+    """
+    Полный отчёт: все буквы последней проверки, разложенные по алфавиту, — листом вырезок на каждую букву
+    (по порядку текста). Сомнительные обведены оранжевым, с возможной ошибкой — красным. Лишние знаки — лист "".
+    -> [{"letter", "n", "unsure", "bad"}]; сами листы (JPEG) — sheet(letter).
+    """
+    res = S["res"]
+    if res is None:
+        raise ValueError("no check")
+    seg = res["item"]["seg"]
+    by = {}
+    for r in res["recs"]:
+        g = r["glyph"]
+        if g is None:
+            continue
+        clean, _ = kc.glyph_patch(seg["gray"], seg["lab"], g)
+        h, w = clean.shape[:2]
+        if h < 2 or w < 2:
+            continue
+        k = (CELL_H - 8) / h
+        cw = int(max(8, min(SHEET_W - 4 * CELL_GAP, round(w * k))))
+        cell = np.full((CELL_H, cw + 8, 3), 255, np.uint8)
+        cell[4:CELL_H - 4, 4:cw + 4] = cv2.cvtColor(cv2.resize(clean, (cw, CELL_H - 8), interpolation=cv2.INTER_AREA),
+                                                    cv2.COLOR_GRAY2BGR)
+        v = _verdict(r)
+        cv2.rectangle(cell, (0, 0), (cell.shape[1] - 1, CELL_H - 1), SHEET_COLOR.get(v, (225, 225, 225)),
+                      1 if v == "ok" else 3)
+        o = by.setdefault(r["ref"]["letter"] if r["ref"] is not None else "", {"cells": [], "unsure": 0, "bad": 0})
+        o["cells"].append(cell)
+        if v != "ok":
+            o[v] += 1
+    S["sheets"] = {l: _sheet(o["cells"]) for l, o in by.items()}
+    order = [l for l in SHEET_ORDER if l in by] + [l for l in by if l and l not in SHEET_ORDER] + ([""] if "" in by else [])
+    missing = sum(1 for r in res["recs"] if r["glyph"] is None and r["ref"] is not None)
+    return json.dumps({"missing": missing, "letters": [{"letter": l, "n": len(by[l]["cells"]), "unsure": by[l]["unsure"],
+                                                        "bad": by[l]["bad"]} for l in order]}, ensure_ascii=False)
+
+
+def sheet(letter: str) -> bytes:
+    return S["sheets"][letter]
+
+
 SETUP_MIN = 500             # из настроечной мезузы (713 букв) должно набраться не меньше стольких образцов
 SETUP_BROKEN = 6            # и не больше стольких несошедшихся слов — иначе снимок или мезуза не годятся
 

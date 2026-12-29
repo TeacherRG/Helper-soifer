@@ -1,6 +1,6 @@
 // Фоновый исполнитель проверки по фото: Python (Pyodide) с кодом проверки из check/py/.
 // Работает отдельно от экрана — приложение не «замирает», пока идёт разбор снимка.
-// Сообщения: {id, op: 'init'|'check'|'learn'|'coverage'|'setupFit', ...} -> {id, ok, ...} и {stage} по ходу загрузки.
+// Сообщения: {id, op: 'init'|'check'|'sheets'|'learn'|'coverage'|'setupFit', ...} -> {id, ok, ...} и {stage} по ходу загрузки.
 import { loadPyodide } from './pyodide/pyodide.mjs';
 
 let py = null;
@@ -42,6 +42,16 @@ const OPS = {
     };
     res.image = copy(api.image());
     for (const d of res.doubtful) d.png = copy(api.glyph(d.i));
+    return res;
+  },
+  // полный отчёт: лист вырезок на каждую букву алфавита
+  sheets() {
+    const res = JSON.parse(api.sheets());
+    for (const l of res.letters) {
+      const proxy = api.sheet(l.letter);
+      l.jpg = proxy.toJs().slice();
+      proxy.destroy?.();
+    }
     return res;
   },
   learn({ which, tag }) {

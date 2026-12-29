@@ -149,6 +149,12 @@ export async function checkPhoto(file, what, stage) {
   for (const d of res.doubtful) d.url = URL.createObjectURL(new Blob([d.png], { type: 'image/png' }));
   return res;
 }
+/** Полный отчёт последней проверки: { missing, letters: [{ letter, n, unsure, bad, jpg, url }] } — лист вырезок на букву. */
+export async function fullReport() {
+  const r = await call('sheets');
+  for (const l of r.letters) l.url = URL.createObjectURL(new Blob([l.jpg], { type: 'image/jpeg' }));
+  return r;
+}
 /**
  * Настройка почерка: снимок проверенной мезузы своего письма. Все буквы, вставшие на место тикуна, становятся
  * образцами — без вопросов к соферу. -> { ok, why, n, added, coverage, total }; why — почему снимок не годится.
