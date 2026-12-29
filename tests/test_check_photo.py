@@ -90,6 +90,8 @@ class SyntheticMezuzah(Base):
         res = self.run_check(img, "mezuzah")
         self.assertTrue(cp.marked_jpeg(res).startswith(b"\xff\xd8"))
         self.assertIn("Букв в эталоне: 713", cp.report_text(res))
+        self.assertIn("Найдено на фото: 713.", cp.report_text(res))      # все буквы на месте — так и сказано
+        self.assertEqual(res["summary"]["found"], 713)
 
 
 class RealPhotos(Base):

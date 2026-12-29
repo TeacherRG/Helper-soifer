@@ -95,9 +95,10 @@ def check(data, what: str = "") -> str:
     return json.dumps({
         "kind": "mezuzah" if mez else "amud", "amud": None if mez else int(res["item"]["amud"]),
         "lines": len(seg["lines"]), "letters": sm["letters"], "ok": sm["ok"], "poor": bool(res["poor"]),
+        "seen": sm["found"],        # букв эталона, найденных на фото (остальные — пропущены или слились)
         "found": res["found"], "marks": marks, "w": int(small.shape[1]), "h": int(small.shape[0]),
         "doubtful": doubt,
-        "n_ok": sum(1 for r in res["recs"] if r["verdict"] == "ok" and r["kind"] == "plain"),
+        "n_ok": len(cp.confirmed(res)),     # столько букв добавит «Добавить подтверждённые буквы в базу»
     }, ensure_ascii=False)
 
 

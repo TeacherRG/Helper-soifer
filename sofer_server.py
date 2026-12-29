@@ -1154,6 +1154,8 @@ CHECK_PAGE = r"""<!doctype html>
   button { background:#3b82c4; border:0; color:#fff; cursor:pointer; } button:disabled { opacity:.5; }
   .row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin:10px 0; }
   #sum { font-size:18px; font-weight:600; }
+  .verdict { font-size:20px; font-weight:700; margin:6px 0; } .verdict.good { color:#3fb27f; } .verdict.bad { color:#ff8a8e; }
+  .verdict.warn { color:#f2c94c; } a.dl { color:#f2c94c; }
   .hard { border-color:#e5484d; } .hard h2 { color:#ff8a8e; } .okc h2 { color:#3fb27f; }
   .heb { unicode-bidi: plaintext; }
   img { max-width:100%; border-radius:10px; background:#fff; }
@@ -1359,7 +1361,8 @@ async function learnPost(body) {
 let TARGET = 30;
 async function learnOne(i, btn) {
   const d = await learnPost({items: [i]});
-  if (d) { btn.disabled = true; btn.textContent = 'Запомнено'; $('learnMsg').textContent = 'Буква добавлена в базу почерка.'; }
+  if (d) { btn.disabled = true; btn.textContent = 'Запомнено';
+           $('learnMsg').textContent = d.added ? 'Буква добавлена в базу почерка.' : 'Эта буква уже была в базе почерка.'; }
 }
 async function learnAll(btn) {
   const d = await learnPost({all_ok: true});
@@ -1368,7 +1371,8 @@ async function learnAll(btn) {
 async function forgetAll() {
   const d = await learnPost({forget: true});
   if (d) { $('learnMsg').textContent = 'Убрано образцов: ' + d.forgotten + '. Проверьте фото заново, если нужно.';
-           document.querySelectorAll('#learn button.go').forEach(b => { b.disabled = false; }); }
+           document.querySelectorAll('#learn button.go').forEach(b => { b.disabled = false;
+             if (b.textContent === 'Запомнено') b.textContent = 'Правильная — запомнить'; }); }
 }
 function showLearn(d) {
   checkId = d.id; TARGET = d.target;
@@ -1402,20 +1406,36 @@ async function run() {
   $('msg').textContent = 'Проверяю… это занимает до минуты.';
   try {
     const r = await fetch('/api/check_photo', {method: 'POST', body: fd});
-    const d = await r.json();
+    let d;
+    try { d = await r.json(); }
+    catch (e) { $('msg').textContent = 'Программа не смогла проверить этот снимок (ошибка ' + r.status + '). Попробуйте ещё раз или другой снимок.'; return; }
     if (!d.ok) { $('msg').textContent = d.error || 'Не получилось.'; return; }
     $('msg').textContent = '';
     const s = d.summary;
+    // итог одной строкой: сначала главное — есть ли места с возможной ошибкой
+    const verdict = d.poor ? ['warn', 'Проверка ненадёжна: текст на фото плохо лёг на эталон. Поправьте или переснимите снимок.']
+      : d.hard.length ? ['bad', 'Возможных ошибок: ' + d.hard.length + ' — посмотрите эти места на пергаменте.']
+      : d.soft.length ? ['warn', 'Возможных ошибок нет. Проверьте глазами: ' + d.soft.length + '.']
+      : s.ok === s.letters ? ['good', 'Все ' + s.letters + ' букв найдены и подтверждены. Мест с возможной ошибкой нет.']
+      : ['warn', 'Возможных ошибок нет, но подтверждены не все буквы.'];
+    const url = URL.createObjectURL(new Blob([d.report], {type: 'text/plain;charset=utf-8'}));
     let h = '<div class="card"><h2>' + esc(d.name) + '</h2>' +
       d.warnings.map(w => '<p class="warn">Внимание: ' + esc(w) + '</p>').join('') +
-      '<p id="sum">Букв в эталоне: ' + s.letters + ' · подтверждено: ' + s.ok + ' · мест с возможной ошибкой: ' +
-      d.hard.length + ' · проверить глазами: ' + d.soft.length + '</p></div>';
+      '<p class="verdict ' + verdict[0] + '">' + verdict[1] + '</p>' +
+      '<p id="sum">Букв в эталоне: ' + s.letters + ' · найдено на фото: ' + s.found +
+      (s.found !== s.letters ? ' (не найдено: ' + (s.letters - s.found) + ')' : '') + ' · подтверждено: ' + s.ok +
+      ' · мест с возможной ошибкой: ' + d.hard.length + ' · проверить глазами: ' + d.soft.length + '</p>' +
+      (d.saved ? '<p class="dim">Отчёт и разметка сохранены на компьютере: <span class="heb">' + esc(d.saved) + '</span></p>'
+               : '<p class="warn">Отчёт на компьютере НЕ сохранился' + (d.save_error ? ' (' + esc(d.save_error) + ')' : '') +
+                 '. Сохраните его кнопкой ниже.</p>') +
+      '<p><a class="dl" href="' + url + '" download="' + esc(d.report_file) + '">Скачать отчёт</a> · ' +
+      '<a class="dl" href="' + d.image + '" download="' + esc(d.file) + '">Скачать разметку</a></p></div>';
     if (d.poor || d.hard.length > 8)
       h += '<div class="card"><p>Много замечаний или текст плохо лёг на эталон? Часто мешает лишнее в кадре. ' +
            'Попробуйте <b>обрезать</b> снимок по краям работы и <b>стёркой</b> убрать то, что рядом с текстом, ' +
            'затем проверьте ещё раз.</p></div>';
     h += d.hard.length ? list('Возможные ошибки — посмотрите на пергаменте', d.hard, 'hard')
-                       : '<div class="card okc"><h2>Пропущенных, лишних и неправильных букв программа не нашла</h2></div>';
+                       : d.poor ? '' : '<div class="card okc"><h2>Пропущенных, лишних и неправильных букв программа не нашла</h2></div>';
     h += list('Проверить глазами', d.soft);
     h += list('Строки (сравнение с тикуном мезузы)', d.layout);
     h += list('Пробелы (по фото судить трудно)', d.gaps);
@@ -1466,19 +1486,23 @@ def api_check_photo(what: str = Form(""), file: UploadFile = File(...)):
     check_id = time.strftime("%Y%m%d%H%M%S")
     LAST_CHECK.update(id=check_id, res=res)
     d = APP_DIR / "check"
+    report = check_photo.report_text(res)
+    saved, save_error = str(d / f"{stamp}_report.txt"), ""
     try:
         d.mkdir(exist_ok=True)
         (d / f"{stamp}_marked.jpg").write_bytes(img)
-        (d / f"{stamp}_report.txt").write_text(check_photo.report_text(res), encoding="utf-8")
-    except OSError:
-        pass
+        (d / f"{stamp}_report.txt").write_text(report, encoding="utf-8")
+    except OSError as e:            # проверка прошла, но на диск отчёт не лёг — софер должен об этом знать
+        print("check_photo: отчёт не сохранён:", repr(e))
+        saved, save_error = "", str(e)[:200]
     s = res["summary"]
     return {"ok": True, "name": res["name"], "warnings": res["warnings"], "hard": res["hard"], "soft": res["soft"],
             "gaps": res["gaps"], "layout": res["layout"], "poor": res["poor"], "id": check_id,
             "coverage": check_photo.coverage(DB), "target": check_photo.TARGET_SAMPLES,
-            "n_ok": sum(1 for r in res["recs"] if r["verdict"] == "ok" and r["kind"] == "plain"),
+            "n_ok": len(check_photo.confirmed(res)),
+            "saved": saved, "save_error": save_error, "report": report, "report_file": f"{stamp}_report.txt",
             "doubtful": [dict(x, png="data:image/png;base64," + base64.b64encode(x["png"]).decode())
-                         for x in check_photo.doubtful(res)], "summary": {"letters": s["letters"], "ok": s["ok"]},
+                         for x in check_photo.doubtful(res)], "summary": {"letters": s["letters"], "ok": s["ok"], "found": s["found"]},
             "file": f"{stamp}_marked.jpg", "image": "data:image/jpeg;base64," + base64.b64encode(img).decode()}
 
 
