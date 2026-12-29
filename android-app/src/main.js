@@ -20,7 +20,7 @@ import { attention, clockMs, dropWorkSessions, durText, endSession, isRunning, i
 import { byLevel, findingText, letterName } from './checktext.js';
 import { checkHelp, dir, LANGS, lang, localItem, localTheme, safety, setLang, soferTip, stopText, t } from './i18n.js';
 
-const VERSION = '2.25.8';
+const VERSION = '2.26.0';
 // номер релиза на GitHub (общий с программой для компьютера) — подставляется при сборке из файла VERSION
 const RELEASE = typeof __RELEASE__ !== 'undefined' ? __RELEASE__ : '';
 const REPO = 'TeacherRG/Helper-soifer';
@@ -35,7 +35,7 @@ let workFilter = 'active';
 let workPage = null; // открытая страница работы (id)
 let workQuery = '';
 let checkOpen = false; // открыт экран «Проверка по фото»
-const chk = { avail: null, setup: null, outbox: 0, busy: false, stage: '', res: null, error: '', cov: null, own: 0, what: '', amud: '', msg: '', learned: new Set(), addedAll: false, queue: [], log: [], draining: false, setupList: [], full: null };
+const chk = { avail: null, setup: null, outbox: 0, busy: false, stage: '', res: null, error: '', cov: null, own: 0, what: '', amud: '', msg: '', learned: new Set(), addedAll: false, queue: [], log: [], draining: false, setupList: [], full: null, verdict: null };
 let workMode = localStorage.getItem('sofer_day_wmode') === 'cal' ? 'cal' : 'list';
 let calMonth = null; // 'YYYY-MM'
 let calDay = null; // выбранный день календаря
@@ -1249,7 +1249,9 @@ function viewCheck() {
         ${byLevel(r.found, 'warning').map((f) => `<p class="warn-t">${esc(findingText(f, t))}</p>`).join('')}
         ${!nHard && !byLevel(r.found, 'soft').length && !r.poor ? `<p class="chk-ok">${esc(t('fc.allOk'))}</p>` : ''}
         <p class="muted small">${esc(t('fc.notKosher'))}</p>
-        ${chk.full ? '' : `<div class="row"><button data-act="chk-full" ${chk.busy ? 'disabled' : ''}>📄 ${esc(t('fc.full.btn'))}</button></div>`}
+        ${verdictHtml()}
+        <div class="row">${reviewItems().length ? `<button class="${chk.verdict ? '' : 'primary'}" data-act="rv-open" ${chk.busy ? 'disabled' : ''}>${esc(t(chk.verdict ? 'rv.again' : 'rv.open', { n: reviewItems().length }))}</button>` : chk.verdict ? '' : `<button class="primary" data-act="rv-confirm" ${chk.busy ? 'disabled' : ''}>${esc(t('rv.confirmClean'))}</button>`}
+          ${chk.full ? '' : `<button data-act="chk-full" ${chk.busy ? 'disabled' : ''}>📄 ${esc(t('fc.full.btn'))}</button>`}</div>
       </section>
       ${blocks}
       ${chk.full ? fullReportHtml(lang) : ''}
@@ -1276,6 +1278,158 @@ function viewCheck() {
     </section>`;
   return h;
 }
+// --- просмотр замечаний на весь экран: софер сам подтверждает каждое — «всё в порядке» или «это ошибка» ---------
+const RV_SKIP = ['few']; // справка о базе почерка, а не место в работе
+/** замечания, требующие ответа софера: [{ f — находка, d — вырезка буквы или null }] */
+function reviewItems() {
+  const r = chk.res;
+  if (!r) return [];
+  if (r._rv) return r._rv;
+  const pool = [...r.doubtful];
+  const out = [];
+  for (const f of r.found) {
+    if (!['hard', 'soft'].includes(f.level) || RV_SKIP.includes(f.code)) continue;
+    const k = ['wrong', 'unsure', 'large'].includes(f.code) ? pool.findIndex((d) => d.line === f.lines?.[0] && d.word === f.word && d.letter === f.letter) : -1;
+    out.push({ f, d: k < 0 ? null : pool.splice(k, 1)[0] });
+  }
+  return (r._rv = out);
+}
+const rv = { open: false, pos: 0, ans: [] };
+function rvEl() {
+  let el = $('#review');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'review';
+    document.body.append(el);
+  }
+  return el;
+}
+function rvOpen() {
+  Object.assign(rv, { open: true, pos: 0, ans: chk.verdict?.ans?.slice() ?? [] });
+  document.body.classList.add('rv-on');
+  rvRender();
+}
+function rvClose() {
+  rv.open = false;
+  document.body.classList.remove('rv-on');
+  $('#review')?.remove();
+  render();
+}
+function rvRender() {
+  const items = reviewItems();
+  const lang = document.documentElement.lang || 'ru';
+  const el = rvEl();
+  if (rv.pos >= items.length) {
+    const errs = items.filter((_, i) => rv.ans[i] === 'err');
+    el.innerHTML = `<div class="rv-top"><b>${esc(t('rv.sumTitle'))}</b></div>
+      <div class="rv-body">
+        <p class="rv-big ${errs.length ? 'bad' : 'good'}">${esc(errs.length ? t('rv.sumErr', { n: errs.length }) : t('rv.sumOk'))}</p>
+        <p class="muted">${esc(t('rv.sumNote', { n: items.length, ok: items.length - errs.length }))}</p>
+        ${errs.length ? `<ul class="chk-list">${errs.map((it) => rvLine(it, lang)).join('')}</ul>` : ''}
+      </div>
+      <div class="rv-btns"><button data-act="rv-prev">‹ ${esc(t('rv.prev'))}</button><button class="primary" data-act="rv-done">${esc(t('rv.done'))}</button></div>`;
+    return;
+  }
+  const it = items[rv.pos];
+  const a = rv.ans[rv.pos];
+  el.innerHTML = `<div class="rv-top"><button class="ghost" data-act="rv-close">✕ ${esc(t('rv.close'))}</button><b>${rv.pos + 1} / ${items.length}</b></div>
+    <div class="rv-body">
+      ${it.d ? `<p class="rv-name"><b>${esc(letterName(it.d.letter, lang))}</b> <bdi class="heb">${it.d.letter}</bdi></p>
+        <img class="rv-img" src="${it.d.url}" alt="">
+        <p class="rv-what">${esc(t(`fc.pic.${it.f.code}`))}</p>
+        <p class="muted">${esc(t('fc.line', { n: it.d.line }))}, «${esc(it.d.word)}»</p>
+        ${it.d.box ? `<canvas class="rv-ctx" id="rv-ctx"></canvas><p class="muted small">${esc(t('rv.ctx'))}</p>` : ''}`
+        : `<p class="rv-text">${esc(findingText(it.f, t))}</p>${it.f.lines?.length ? `<canvas class="rv-ctx" id="rv-ctx"></canvas>` : ''}`}
+    </div>
+    <div class="rv-btns">
+      <button data-act="rv-prev" ${rv.pos ? '' : 'disabled'}>‹</button>
+      <button class="rv-ok ${a === 'ok' ? 'on' : ''}" data-act="rv-ok">✓ ${esc(t('rv.ok'))}</button>
+      <button class="rv-err ${a === 'err' ? 'on' : ''}" data-act="rv-err">✗ ${esc(t('rv.err'))}</button>
+    </div>`;
+  rvContext(it);
+}
+/** буква в своём слове (или вся строка — для замечания без вырезки): кусок размеченного снимка с рамкой */
+function rvContext(it) {
+  const c = $('#rv-ctx');
+  const r = chk.res;
+  if (!c || !r) return;
+  const img = new Image();
+  img.onload = () => {
+    let x0, y0, x1, y1, box = it.d?.box;
+    if (box) {
+      const h = box[3] - box[1];
+      [x0, y0, x1, y1] = [box[0] - h * 4, box[1] - h * 0.9, box[2] + h * 4, box[3] + h * 0.9];
+    } else {
+      const lh = r.h / Math.max(1, r.lines);
+      const n = it.f.lines[0];
+      [x0, y0, x1, y1] = [0, (n - 1.4) * lh, r.w, (n + 0.4) * lh];
+    }
+    x0 = Math.max(0, x0); y0 = Math.max(0, y0); x1 = Math.min(r.w, x1); y1 = Math.min(r.h, y1);
+    c.width = Math.round(x1 - x0);
+    c.height = Math.round(y1 - y0);
+    const x = c.getContext('2d');
+    x.drawImage(img, x0, y0, c.width, c.height, 0, 0, c.width, c.height);
+    if (box) {
+      x.strokeStyle = MARK_COLOR[it.f.code === 'wrong' ? 'bad' : 'unsure'];
+      x.lineWidth = 3;
+      x.strokeRect(box[0] - x0 - 3, box[1] - y0 - 3, box[2] - box[0] + 6, box[3] - box[1] + 6);
+    }
+  };
+  img.src = r.imageUrl;
+}
+const rvLine = (it, lang) => (it.d
+  ? `<li class="chk-pic"><span class="cp-name"><b>${esc(letterName(it.d.letter, lang))}</b><i class="heb">${it.d.letter}</i></span><img src="${it.d.url}" alt=""><span class="cp-what"><b>${esc(t('rv.isErr'))}</b><small>${esc(t('fc.line', { n: it.d.line }))}, «${esc(it.d.word)}»</small></span></li>`
+  : `<li>${esc(findingText(it.f, t))}</li>`);
+function rvAnswer(a) {
+  rv.ans[rv.pos] = a;
+  rv.pos++;
+  rvRender();
+}
+/** просмотр окончен: итог запоминается, буквы «всё в порядке» становятся образцами почерка */
+async function rvDone() {
+  const items = reviewItems();
+  const ans = items.map((_, i) => rv.ans[i] ?? 'ok');
+  chk.verdict = { at: Date.now(), ans, errors: ans.filter((a) => a === 'err').length, total: items.length, marked: chk.verdict?.marked ?? null };
+  const good = items.filter((it, i) => ans[i] === 'ok' && it.d && !chk.learned.has(it.d.i)).map((it) => it.d.i);
+  rvClose();
+  if (good.length) await chkLearn(good);
+  chk.msg = '';
+  render();
+  $('#chk-verdict')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+/** итог проверки, подтверждённый софером, — в карточке результата */
+function verdictHtml() {
+  const v = chk.verdict;
+  if (!v) return '';
+  const lang = document.documentElement.lang || 'ru';
+  const errs = reviewItems().filter((_, i) => v.ans[i] === 'err');
+  const w = v.marked && S.works.find((x) => x.id === v.marked);
+  return `<div class="verdict ${v.errors ? 'bad' : 'good'}" id="chk-verdict">
+    <p class="rv-big ${v.errors ? 'bad' : 'good'}">${esc(v.errors ? t('rv.sumErr', { n: v.errors }) : t('rv.sumOk'))}</p>
+    <p class="muted small">${esc(t('rv.by', { date: shortDate(v.at) }))}</p>
+    ${errs.length ? `<ul class="chk-list">${errs.map((it) => rvLine(it, lang)).join('')}</ul>` : ''}
+    ${w ? `<p class="chk-ok">${esc(t('rv.marked', { work: workLabel(w) }))}</p>` : `<div class="row"><button class="primary" data-act="rv-mark">${esc(t('rv.mark'))}</button></div>`}
+  </div>`;
+}
+/** отметка в работе: «проверена по фото» — запись в истории и значок; этап «проверено магиа» не трогается */
+async function rvMark() {
+  const v = chk.verdict;
+  if (!v) return;
+  const kind = chk.res?.kind === 'mezuzah' ? 'mezuzah' : null;
+  const list = S.works.filter((w) => !w.stages.sold && !w.stages.given && (!kind || w.kind === kind));
+  if (!list.length) return toast(t('rv.noWorks'));
+  const r = await dialog(`<h3>${esc(t('rv.markQ'))}</h3><label><select name="w">${list.map((w) => `<option value="${w.id}">${esc(workLabel(w))}</option>`).join('')}</select></label><p class="muted small">${esc(t('rv.markNote'))}</p>${btns(t('rv.mark'))}`);
+  if (r.v !== 'ok') return;
+  const w = S.works.find((x) => x.id === r.form.w.value);
+  if (!w) return;
+  w.photoCheck = { at: v.at, errors: v.errors };
+  logEvent(w, 'photocheck', { n: v.errors });
+  w.updated = Date.now();
+  v.marked = w.id;
+  commit();
+  render();
+  toast(t('rv.markedToast'));
+}
 /** полный отчёт: каждая буква алфавита — названием и листом всех её вырезок, чтобы софер увидел разбор глазами */
 // готовый HTML: буква — в <bdi>, иначе число после неё встаёт не на своё место
 const fullTitle = (l, lang) => (l.letter ? `${esc(letterName(l.letter, lang))} <bdi>${l.letter}</bdi>` : esc(t('fc.full.extra')));
@@ -1299,6 +1453,7 @@ async function saveFullReport() {
   const html = `<!doctype html><html lang="${lang}" dir="${lang === 'he' ? 'rtl' : 'ltr'}"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(t('fc.full.doc'))}</title><style>body{font:16px/1.45 system-ui,sans-serif;max-width:780px;margin:0 auto;padding:16px;color:#2b2118}h1{font-size:22px}h2{font-size:18px;margin:22px 0 6px;break-after:avoid}h2 small{font-weight:400;color:#b4530a}img{max-width:100%;border:1px solid #ddd;border-radius:8px}p.m{color:#6b5d4f;font-size:14px}</style>
 <h1>${esc(t('fc.full.doc'))}</h1><p>${esc(head)} · ${esc(new Date().toLocaleDateString(lang))}</p><p>${esc(t('fc.sum', { letters: r.letters, ok: r.ok, lines: r.lines }))}</p>
+${chk.verdict ? `<p><b>${esc(chk.verdict.errors ? t('rv.sumErr', { n: chk.verdict.errors }) : t('rv.sumOk'))}</b> — ${esc(t('rv.by', { date: shortDate(chk.verdict.at) }))}</p>${chk.verdict.errors ? `<ul>${reviewItems().filter((_, i) => chk.verdict.ans[i] === 'err').map((it) => `<li>${esc(findingText(it.f, t))}</li>`).join('')}</ul>` : ''}` : ''}
 <p class="m">${esc(t('fc.full.note'))}</p>${f.missing ? `<p>${esc(t('fc.full.missing', { n: f.missing }))}</p>` : ''}
 ${f.letters.map((l) => `<h2>${fullTitle(l, lang)} — ${l.n}${fullMeta(l) ? ` <small>${esc(fullMeta(l))}</small>` : ''}</h2><img src="data:image/jpeg;base64,${b64of(l.jpg)}" alt="">`).join('\n')}
 <p class="m">${esc(t('fc.notKosher'))}</p></html>`;
@@ -1408,7 +1563,7 @@ function runCheck(file) {
     chk.res.doubtful.forEach((d) => URL.revokeObjectURL(d.url));
   }
   dropFull();
-  Object.assign(chk, { res: null, msg: '', learned: new Set(), addedAll: false });
+  Object.assign(chk, { res: null, msg: '', learned: new Set(), addedAll: false, verdict: null });
   return chkBusy(async (stage) => {
     chk.res = await photoCheck.checkPhoto(file, what, stage);
     chk.cov = await photoCheck.start();
@@ -1490,7 +1645,7 @@ function workCard(w) {
   return `
     <section class="card work">
       <div class="work-h" data-open="${w.id}">${thumb(w)}<span class="wl-t"><b>${esc(workLabel(w))}</b>${meta.length ? `<small>${esc(meta.join(' · '))}</small>` : ''}</span>
-        <span class="badges">${ps ? `<i class="badge">${esc(t('w.photoN', { n: ps.n }))}</i>` : ''}${w.price ? `<i class="badge ${w.paid ? 'paid' : 'unpaid'}">${esc(t(w.paid ? 'w.paid' : 'w.unpaid'))}</i>` : ''}${overdue(w) ? `<i class="badge late">${esc(t('w.overdue'))}</i>` : ''}</span></div>
+        <span class="badges">${ps ? `<i class="badge">${esc(t('w.photoN', { n: ps.n }))}</i>` : ''}${w.photoCheck ? `<i class="badge ${w.photoCheck.errors ? 'late' : 'paid'}">${esc(t(w.photoCheck.errors ? 'w.pcErr' : 'w.pcOk', { n: w.photoCheck.errors }))}</i>` : ''}${w.price ? `<i class="badge ${w.paid ? 'paid' : 'unpaid'}">${esc(t(w.paid ? 'w.paid' : 'w.unpaid'))}</i>` : ''}${overdue(w) ? `<i class="badge late">${esc(t('w.overdue'))}</i>` : ''}</span></div>
       <ol class="line">${STAGES.map((st) => `<li class="${w.stages[st.id] ? 'on' : ''}" style="--c:${st.color}"><span>${esc(t(`stage.${st.id}`))}</span><small>${w.stages[st.id] ? shortDate(w.stages[st.id]) : '—'}</small>${w.info?.[st.id] ? `<small class="info">${esc(w.info[st.id])}</small>` : ''}</li>`).join('')}</ol>
       ${w.note ? `<p class="muted">${esc(w.note)}</p>` : ''}
       <div class="row">
@@ -1673,7 +1828,7 @@ function viewWorkPage(id) {
   const row = (k, v) => (v ? `<tr><td>${esc(t(k))}</td><td>${esc(v)}</td></tr>` : '');
   const hist = [...(w.history ?? [])].sort((a, b) => b.at - a.at);
   const histText = (h) =>
-    STAGES.some((x) => x.id === h.type) ? `${t(`stage.${h.type}`)}${h.info ? ` — ${h.info}` : ''}` : h.type === 'photo' ? t('h.photo', { n: h.n ?? 1 }) : h.type === 'session' ? `${t('h.session', { time: dur(h.ms ?? 0) })}${h.part ? ` — ${partLabel(h.part)}` : ''}${h.info ? ` — ${h.info}` : ''}` : t(`h.${h.type}`);
+    STAGES.some((x) => x.id === h.type) ? `${t(`stage.${h.type}`)}${h.info ? ` — ${h.info}` : ''}` : h.type === 'photo' ? t('h.photo', { n: h.n ?? 1 }) : h.type === 'photocheck' ? t(h.n ? 'h.photocheckErr' : 'h.photocheckOk', { n: h.n }) : h.type === 'session' ? `${t('h.session', { time: dur(h.ms ?? 0) })}${h.part ? ` — ${partLabel(h.part)}` : ''}${h.info ? ` — ${h.info}` : ''}` : t(`h.${h.type}`);
   return `
     <button class="ghost back" data-act="wp-back">${esc(t('w.back'))}</button>
     <section class="card work">
@@ -2873,6 +3028,14 @@ document.addEventListener('click', async (e) => {
       chk.full = await photoCheck.fullReport();
     }).then(() => $('#chk-full')?.scrollIntoView({ behavior: 'smooth' }));
     case 'chk-full-save': return saveFullReport();
+    case 'rv-open': return rvOpen();
+    case 'rv-close': return rvClose();
+    case 'rv-ok': return rvAnswer('ok');
+    case 'rv-err': return rvAnswer('err');
+    case 'rv-prev': rv.pos = Math.max(0, rv.pos - 1); return rvRender();
+    case 'rv-done': return rvDone();
+    case 'rv-confirm': rv.ans = []; return rvDone();
+    case 'rv-mark': return rvMark();
     case 'chk-addok': return chkLearn('ok');
     case 'chk-forget': return chkForget(chk.res.tag);
     case 'chk-base': return chkBusy(async (stage) => (chk.cov = await photoCheck.start(stage)));

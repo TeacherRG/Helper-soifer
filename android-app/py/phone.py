@@ -82,6 +82,10 @@ def check(data, what: str = "") -> str:
                       not r.get("accepted", True) and v == "ok" else "unsure",
                       r["ref"]["letter"] if r["ref"] is not None else ""])
     doubt = cp.doubtful(res)
+    for d in doubt:        # рамка буквы на уменьшенном снимке — чтобы показать её в слове, а не только вырезкой
+        g = res["recs"][d["i"]]["glyph"]
+        xa, xb = g.get("cut", (g["x0"], g["x1"]))
+        d["box"] = [round(float(xa) * k), round(g["y0"] * k), round(float(xb) * k), round(g["y1"] * k)]
     S["pngs"] = {d["i"]: d.pop("png") for d in doubt}
     sm = res["summary"]
     mez = res["name"] == "мезуза"
