@@ -352,7 +352,7 @@
   </main>
 
   <footer>
-    <a href="#" id="logoutBtn" class="hidden">Выйти из управления</a><span id="logoutDot" class="hidden"> · </span><span class="sitelinks"><a href="?">Портал изделий</a> · <a href="app/" id="footApp">Кабинет софера</a> · <a href="stam/" id="footStam">Навигатор по буквам</a> · </span><a href="#" data-terms>Политика использования</a>
+    <span class="sitelinks"><a href="?">Портал изделий</a> · <a href="app/" id="footApp">Кабинет софера</a> · <a href="stam/" id="footStam">Навигатор по буквам</a> · </span><a href="#" data-terms>Политика использования</a>
     <p class="contact">Сделано софером для соферов. Замечания и пожелания: <a href="mailto:kosherletter@gmail.com?subject=Sofer%20portal" dir="ltr">kosherletter@gmail.com</a></p>
     <p class="copy" data-notr><bdi lang="he" dir="rtl">© חדר הסופר 5787</bdi></p>
   </footer>
@@ -447,7 +447,6 @@
       "Портал изделий СТаМ — мезузы, тфилин, свитки с паспортом": ["פורטל מוצרי סת״ם — מזוזות, תפילין וספרים עם תעודה", "STaM items portal — mezuzot, tefillin and scrolls with a certificate"],
       "Портал изделий СТаМ": ["פורטל מוצרי סת״ם", "STaM items portal"],
       "Мезузы · тфилин · свитки — с паспортом и проверкой магиа": ["מזוזות · תפילין · ספרים — עם תעודה והגהה", "Mezuzot · tefillin · scrolls — with a certificate and a magiah check"],
-      "Выйти из управления": ["יציאה מהניהול", "Log out of management"],
       "🏷 Портал изделий": ["🏷 פורטל המוצרים", "🏷 Items portal"],
       "✍️ Кабинет софера": ["✍️ חדר הסופר", "✍️ Sofer’s Studio"],
       "Навигатор по буквам": ["מורה דרך לאותיות", "Letters navigator"],
@@ -923,8 +922,6 @@
       document.querySelector(".sitelinks").classList.toggle("hidden", isOwner);   // внизу в управлении — только «Политика использования»   // в управлении витриной навигатор не нужен
       $("dash").classList.toggle("hidden", !isOwner);
       $("hero").classList.toggle("hidden", isOwner || currentTab !== "catalog");
-      $("logoutBtn").classList.toggle("hidden", !(CENTRAL && owner));
-      $("logoutDot").classList.toggle("hidden", !(CENTRAL && owner));
       $("apiCentralOnly").classList.toggle("hidden", !CENTRAL);
       // кабинет
       $("dashTitle").textContent = me ? T("Шалом, {name}", { name: me.name }) : T("Мои изделия");
@@ -1302,7 +1299,6 @@
     });
     $("search").addEventListener("input", e => { query = e.target.value; renderCatalog(); });
     $("soferFilter").addEventListener("change", e => showSofer(e.target.value));
-    $("logoutBtn").addEventListener("click", e => { e.preventDefault(); logout(); showToast(T("Вы вышли: портал открыт как для покупателя")); });
     $("copyPage").addEventListener("click", () => copyText(me?.page || "", T("Ссылка на вашу страницу скопирована")));
     $("sharePage").addEventListener("click", () => share(T("Софер {name}", { name: me?.name || "" }), me?.page || ""));
     $("homeLink").addEventListener("click", e => { e.preventDefault(); soferSlug && !owner ? showSofer("") : backToCatalog(); });
