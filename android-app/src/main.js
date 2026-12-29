@@ -1334,17 +1334,19 @@ function rvRender() {
   const a = rv.ans[rv.pos];
   el.innerHTML = `<div class="rv-top"><button class="ghost" data-act="rv-close">✕ ${esc(t('rv.close'))}</button><b>${rv.pos + 1} / ${items.length}</b></div>
     <div class="rv-body">
-      ${it.d ? `<p class="rv-name"><b>${esc(letterName(it.d.letter, lang))}</b> <bdi class="heb">${it.d.letter}</bdi></p>
+      ${it.d ? `<p class="muted">${esc(t('rv.place', { line: it.d.line }))} <bdi>«${esc(it.d.word)}»</bdi> ${esc(t('rv.must'))}</p>
+        <p class="rv-name"><b>${esc(letterName(it.d.letter, lang))}</b> <bdi class="heb">${it.d.letter}</bdi></p>
+        <p class="muted">${esc(t('rv.written'))}</p>
         <img class="rv-img" src="${it.d.url}" alt="">
-        <p class="rv-what">${esc(t(`fc.pic.${it.f.code}`))}</p>
-        <p class="muted">${esc(t('fc.line', { n: it.d.line }))}, «${esc(it.d.word)}»</p>
+        <p class="rv-what">${esc(t('rv.ask', { name: letterName(it.d.letter, lang) }))}</p>
+        <p class="muted small">${esc(t(`fc.pic.${it.f.code}`))}</p>
         ${it.d.box ? `<canvas class="rv-ctx" id="rv-ctx"></canvas><p class="muted small">${esc(t('rv.ctx'))}</p>` : ''}`
         : `<p class="rv-text">${esc(findingText(it.f, t))}</p>${it.f.lines?.length ? `<canvas class="rv-ctx" id="rv-ctx"></canvas>` : ''}`}
     </div>
     <div class="rv-btns">
       <button data-act="rv-prev" ${rv.pos ? '' : 'disabled'}>‹</button>
-      <button class="rv-ok ${a === 'ok' ? 'on' : ''}" data-act="rv-ok">✓ ${esc(t('rv.ok'))}</button>
-      <button class="rv-err ${a === 'err' ? 'on' : ''}" data-act="rv-err">✗ ${esc(t('rv.err'))}</button>
+      <button class="rv-ok ${a === 'ok' ? 'on' : ''}" data-act="rv-ok">✓ ${esc(it.d ? t('rv.yes', { name: letterName(it.d.letter, lang) }) : t('rv.ok'))}</button>
+      <button class="rv-err ${a === 'err' ? 'on' : ''}" data-act="rv-err">✗ ${esc(it.d ? t('rv.no') : t('rv.err'))}</button>
     </div>`;
   rvContext(it);
 }
