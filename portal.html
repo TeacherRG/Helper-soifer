@@ -165,6 +165,11 @@
     .cta .primary { flex: 1 1 220px; min-height: 52px; font-size: 17px; }
     .owner-box { margin-top: 16px; padding-top: 14px; border-top: 1px dashed var(--line); display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     .owner-box select { width: auto; flex: 1 1 180px; }
+    .own-item { display: flex; flex-direction: column; background: var(--card); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
+    .own-item .item { border: 0; border-radius: 0; flex: 1; }
+    .own-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 12px 12px; border-top: 1px dashed var(--line); }
+    .own-row select { flex: 1 1 100%; min-width: 0; }
+    .add-top { justify-self: start; }
 
     /* заявки, форма, подключение */
     .req { border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; display: grid; gap: 4px; }
@@ -263,7 +268,7 @@
       </div>
       <div class="mypage">
         <a class="btn primary" id="viewPage" href="#">🏪 Моя витрина</a>
-        <a class="btn" id="workLink" href="app/">✍️ Открыть «Кабинет софера»</a>
+        <a class="btn hidden" id="workLink" href="app/">✍️ Открыть «Кабинет софера»</a>
         <button id="onboardingBtn">Быстрый старт</button>
       </div>
     </section>
@@ -605,6 +610,8 @@
       " · заявок на это изделие: {n}": [" · פניות על המוצר: {n}", " · requests for this item: {n}"],
       "Изменить": ["לערוך", "Edit"],
       "Снять с портала": ["להסיר מהפורטל", "Remove from the portal"],
+      "Снять": ["להסיר", "Remove"],
+      "＋ Добавить изделие": ["＋ להוסיף מוצר", "＋ Add an item"],
       "Это изделие уже передано. Посмотрите другие работы софера.": ["המוצר הזה כבר נמסר. ראו עבודות אחרות של הסופר.", "This item has already been delivered. Have a look at the sofer’s other works."],
       "Оставить заявку": ["להשאיר פנייה", "Leave a request"],
       "Софер свяжется с вами сам. Оплата на портале не проводится.": ["הסופר יחזור אליך בעצמו. בפורטל אין תשלום.", "The sofer will contact you himself. No payments are made on the portal."],
@@ -913,6 +920,7 @@
       $("previewNote").classList.toggle("hidden", !(preview && !isOwner));
       $("headApp").classList.toggle("hidden", !(preview && !isOwner));   // в управлении витриной ссылка уже есть строкой ниже шапки
       $("tabs").classList.toggle("hidden", !isOwner);
+      $("navStam").classList.toggle("hidden", isOwner);   // в управлении витриной навигатор не нужен
       $("dash").classList.toggle("hidden", !isOwner);
       $("hero").classList.toggle("hidden", isOwner || currentTab !== "catalog");
       $("logoutBtn").classList.toggle("hidden", !(CENTRAL && owner));
@@ -1052,8 +1060,13 @@
           ${owner && !items.length ? `<p style="margin-top:12px"><button class="primary" data-tabgo="add">${T("＋ Добавить первое изделие")}</button></p>` : ""}</div>`;
         return;
       }
-      grid.innerHTML = list.map(item => `
-        <a class="item" href="${esc(pageUrl({ item: item.id, sofer: soferSlug, lang: langParam() }))}" data-open="${esc(item.id)}">
+      const manage = item => `<div class="own-row">
+          <select data-setstatus="${esc(item.id)}" aria-label="${T("Статус")}">${Object.keys(STATUS_RU).map(k => `<option value="${k}" ${item.status === k ? "selected" : ""}>${stLabel(k)}</option>`).join("")}</select>
+          <button class="small" data-edit="${esc(item.id)}">${T("Изменить")}</button>
+          ${CENTRAL || !online ? `<button class="small danger" data-del="${esc(item.id)}">${T("Снять")}</button>` : ""}
+        </div>`;
+      grid.innerHTML = list.map(item => `${owner ? `<div class="own-item">` : ""}
+        <a class="item" href=""${esc(pageUrl({ item: item.id, sofer: soferSlug, lang: langParam() }))}" data-open="${esc(item.id)}">
           <span class="pic">${picHtml(item)}${stBadge(item.status)}</span>
           <span class="body">
             <h3>${esc(trw(item.title))}</h3>
@@ -1061,7 +1074,7 @@
             ${item.magia_summary ? `<span class="sum">${esc(trw(item.magia_summary))}</span>` : ""}
             <span class="foot"><b>${esc(priceOf(item))}</b><span>${T("Паспорт →")}</span></span>
           </span>
-        </a>`).join("");
+        </a>${owner ? `${manage(item)}</div>` : ""}`).join("");
     }
 
     function renderPassport() {
@@ -1307,7 +1320,7 @@
         if (online) { await send(withKey(`${API}/items`), { ...fieldsOf(item), status }); await refresh(); }
         else { item.status = status; saveLocal(); applyMode(); renderAll(); }
         showToast(T("Статус: {s}", { s: stLabel(status) }));
-      } catch (err) { showToast(T("Статус не изменён: {why}", { why: err.message })); renderPassport(); }
+      } catch (err) { showToast(T("Статус не изменён: {why}", { why: err.message })); renderAll(); }
     }
     async function removeItem(id) {
       const item = items.find(i => i.id === id);
