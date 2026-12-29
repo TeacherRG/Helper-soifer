@@ -21,7 +21,7 @@ import { attention, clockMs, dropWorkSessions, durText, endSession, isRunning, i
 import { byLevel, findingText, letterName } from './checktext.js';
 import { checkHelp, dir, LANGS, lang, localItem, localTheme, safety, setLang, soferTip, stopText, t } from './i18n.js';
 
-const VERSION = '2.27.4';
+const VERSION = '2.27.5';
 // номер релиза на GitHub (общий с программой для компьютера) — подставляется при сборке из файла VERSION
 const RELEASE = typeof __RELEASE__ !== 'undefined' ? __RELEASE__ : '';
 const REPO = 'TeacherRG/Helper-soifer';
@@ -3303,7 +3303,7 @@ function openFromHash() {
   history.replaceState(null, '', location.pathname + location.search);
   if (S.works.some((w) => w.id === qid)) openWork(qid);
   else {
-    go('day');
+    go('home');
     dialog(`<h3>${esc(t('qr.title'))}</h3><p>${esc(t('qr.openInApp'))}</p><div class="row end"><button value="ok" class="primary">${esc(t('done'))}</button></div>`);
   }
   return true;
