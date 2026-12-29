@@ -20,7 +20,7 @@ import { attention, clockMs, dropWorkSessions, durText, endSession, isRunning, i
 import { byLevel, findingText } from './checktext.js';
 import { checkHelp, dir, LANGS, lang, localItem, localTheme, safety, setLang, soferTip, stopText, t } from './i18n.js';
 
-const VERSION = '2.25.2';
+const VERSION = '2.25.3';
 // номер релиза на GitHub (общий с программой для компьютера) — подставляется при сборке из файла VERSION
 const RELEASE = typeof __RELEASE__ !== 'undefined' ? __RELEASE__ : '';
 const REPO = 'TeacherRG/Helper-soifer';
@@ -112,6 +112,7 @@ function applyLang() {
 // --- работы: подписи -------------------------------------------------------------------------
 const kindName = (id) => t(`kind.${id}`);
 const sizeText = (k, s) => (k.unit === 'cm' ? `${s} ${t('unit.cm')}` : t(`tef.${s}`));
+const TEF_KINDS = ['rosh', 'yad', 'pair'];
 const sizeLabel = (w) => (w.kind === 'tefillin' && ['rosh', 'yad', 'pair'].includes(w.size) ? t(`tef.${w.size}`) : w.size);
 const workLabel = (w) => `${kindName(w.kind)}${w.size ? ` ${sizeLabel(w)}` : ''} ${t('num')}${w.num}${w.title ? ` — ${w.title}` : ''}`;
 
@@ -1697,11 +1698,12 @@ async function workForm(kindId, thenWrite = false) {
 /** «Начать мезузу / тфилин»: одно касание по размеру — запись со следующим номером создана, письмо началось */
 async function quickStart(kindId) {
   const kind = KINDS.find((k) => k.id === kindId);
+  const tef = kindId === 'tefillin'; // у тфилина выбирают не размер, а что пишется: рош, яд или пара
   const last = S.works.find((w) => w.kind === kindId);
   const num = S.works.filter((w) => w.kind === kindId).reduce((m, w) => Math.max(m, w.num || 0), 0) + 1;
-  const r = await dialog(`<h3>${esc(kindName(kindId))} ${esc(t('num'))}${num}</h3><p class="muted">${esc(t('ses.pickSize'))}</p>
-    <div class="sizes">${kind.sizes.map((s) => `<button value="size:${s}" class="${s === last?.size ? 'primary' : ''}">${esc(sizeText(kind, s))}</button>`).join('')}</div>
-    <div class="row end"><button value="cancel" class="ghost" formnovalidate>${esc(t('cancel'))}</button><button value="size:" class="ghost">${esc(t('ses.noSize'))}</button></div>`);
+  const r = await dialog(`<h3>${esc(kindName(kindId))} ${esc(t('num'))}${num}</h3><p class="muted">${esc(t(tef ? 'ses.pickTef' : 'ses.pickSize'))}</p>
+    <div class="sizes">${kind.sizes.map((s) => `<button value="size:${s}" class="${s === last?.size ? 'primary' : ''}">${esc(tef && TEF_KINDS.includes(s) ? t(`ses.tef.${s}`) : sizeText(kind, s))}</button>`).join('')}</div>
+    <div class="row end"><button value="cancel" class="ghost" formnovalidate>${esc(t('cancel'))}</button>${tef ? '' : `<button value="size:" class="ghost">${esc(t('ses.noSize'))}</button>`}</div>`);
   if (!r.v.startsWith('size:')) return;
   const w = newWork(S, { kind: kindId, size: r.v.slice(5) });
   commit();
