@@ -58,8 +58,10 @@ jobs:
         run: |
           mkdir -p site/stam
           cp stam-navigator/index.html stam-navigator/data.json site/stam/
-      - name: Карта сайта и страница «не найдено»
-        run: cp site-static/sitemap.xml site-static/404.html site/
+      - name: Карта сайта, страница «не найдено» и шрифты витрины
+        run: |
+          cp site-static/sitemap.xml site-static/404.html site/
+          cp -r site-static/fonts site/fonts
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

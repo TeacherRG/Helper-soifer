@@ -18,11 +18,11 @@ import * as ktavShare from './ktavshare.js';
 import * as revachim from './revachim.js';
 import * as light from './light.js';
 import { itemFromWork, keyFrom, lostOnPortal, markRequestsSeen, newRequests, photoDataUrl, portalDelete, loadPlaces, portalApply, portalKey, portalLoad, portalPlaces, portalSave, setPortalKey, SITE_URL, statusOf } from './portal.js';
-import { attention, clockMs, dropWorkSessions, durText, endSession, isRunning, isWriting, partsMs, pauseSession, resumeSession, sessionMs, settleSession, startSession, workMs, writtenMs } from './session.js';
+import { attention, owes, clockMs, dropWorkSessions, durText, endSession, isRunning, isWriting, partsMs, pauseSession, resumeSession, sessionMs, settleSession, startSession, workMs, writtenMs } from './session.js';
 import { byLevel, findingText, letterName } from './checktext.js';
 import { checkHelp, dir, LANGS, lang, localItem, localTheme, safety, setLang, soferTip, stopText, t } from './i18n.js';
 
-const VERSION = '2.28.3';
+const VERSION = '2.28.4';
 // номер релиза на GitHub (общий с программой для компьютера) — подставляется при сборке из файла VERSION
 const RELEASE = typeof __RELEASE__ !== 'undefined' ? __RELEASE__ : '';
 const REPO = 'TeacherRG/Helper-soifer';
@@ -235,8 +235,12 @@ function viewHome() {
     : rest ? t('day.rest', { what: t(`rest.${rest}`) })
     : nb && S.settings.breaksOn && !day.off ? t('home.dayBreak', { time: clock(nb) })
     : t('home.daySub');
-  const inWork = S.works.filter((w) => !w.stages?.checked && !w.stages?.sold).length;
-  const ready = S.works.filter((w) => w.stages?.checked || w.stages?.sold).length;
+  // по текущему этапу: «в работе» — ещё не проверены; «ждут передачи» — проверены и лежат у софера
+  // (отданные и проданные сюда не входят, иначе число росло бы вечно); долг — ушло, цена есть, оплаты нет
+  const stageId = (w) => stageOf(w)?.id ?? 'started';
+  const inWork = S.works.filter((w) => stageId(w) === 'started').length;
+  const ready = S.works.filter((w) => stageId(w) === 'checked').length;
+  const owed = S.works.filter(owes).length;
   const d = portal.data;
   const fresh = d ? newRequests(d.requests).length : 0;
   const storeLine = !portalKey() ? t('home.storeOff') : fresh ? t('pt.reqNew', { n: fresh }) : d ? t('pt.dayOn', { n: d.items?.length ?? 0 }) : t('home.storeSub');
@@ -244,7 +248,7 @@ function viewHome() {
   return `<section class="card head compact"><b>${esc(civilDate(iso))}</b><span class="he-date">${esc(jewishDate(iso))}</span></section>
     <div class="hm-tiles">
       ${tile('day', '☀️', t('home.day'), dayLine)}
-      ${tile('works', '✍️', t('home.works'), t('home.worksSub', { a: inWork, b: ready }))}
+      ${tile('works', '✍️', t('home.works'), t('home.worksSub', { a: inWork, b: ready }) + (owed ? t('home.worksOwe', { n: owed }) : ''))}
       ${tile('store', '🏪', t('home.store'), storeLine, fresh > 0)}
       ${tile('tools', '🧰', t('home.tools'), t('home.toolsSub'))}
     </div>`;
@@ -2194,7 +2198,26 @@ async function advance(id) {
   const st = w && nextStage(w);
   if (!st) return;
   let info = '';
-  if (st.ask) {
+  if (st.id === 'sold') {
+    // продажа — это цена, покупатель и оплата: они идут в паспорт работы (выручка, долг), а не в свободную заметку
+    const r = await dialog(
+      `<h3>${esc(workLabel(w))}: ${esc(t('stage.sold'))}</h3>
+       <label>${esc(t('w.price'))}<input name="price" inputmode="decimal" autocomplete="off" value="${esc(w.price)}"></label>
+       <label>${esc(t('w.buyer'))}<input name="buyer" autocomplete="off" value="${esc(w.buyer)}"></label>
+       <label class="sw"><input type="checkbox" name="paid" ${w.paid ? 'checked' : ''}> ${esc(t('w.paid'))}</label>
+       ${btns(t('stage.sold'))}`,
+      (f) => f.price.focus(),
+    );
+    if (r.v !== 'ok') return;
+    const f = r.form;
+    w.price = f.price.value.trim();
+    w.buyer = f.buyer.value.trim();
+    if (f.paid.checked !== !!w.paid) {
+      w.paid = f.paid.checked ? Date.now() : 0;
+      logEvent(w, w.paid ? 'paid' : 'unpaid');
+    }
+    info = [w.price, w.buyer].filter(Boolean).join(', ');
+  } else if (st.ask) {
     const r = await dialog(
       `<h3>${esc(workLabel(w))}: ${esc(t(`stage.${st.id}`))}</h3>
        <label>${esc(t(`ask.${st.id}`))}</label><input name="info" autocomplete="off">
