@@ -21,7 +21,7 @@ import { attention, clockMs, dropWorkSessions, durText, endSession, isRunning, i
 import { byLevel, findingText, letterName } from './checktext.js';
 import { checkHelp, dir, LANGS, lang, localItem, localTheme, safety, setLang, soferTip, stopText, t } from './i18n.js';
 
-const VERSION = '2.27.1';
+const VERSION = '2.27.2';
 // номер релиза на GitHub (общий с программой для компьютера) — подставляется при сборке из файла VERSION
 const RELEASE = typeof __RELEASE__ !== 'undefined' ? __RELEASE__ : '';
 const REPO = 'TeacherRG/Helper-soifer';
@@ -1262,6 +1262,7 @@ const covChips = (cov) => `<div class="cov">${cov.map((c) => `<span class="${c.l
 function viewCheck() {
   const r = chk.res;
   let h = `<div class="row"><button class="ghost" data-act="chk-back">${esc(t('fc.back'))}</button><button class="ghost" data-act="chk-help">❓ ${esc(t('help.title'))}</button></div>
+    <p class="beta-strip">🧪 ${esc(t('fc.beta'))}</p>
     <section class="card head"><h2>${esc(t('fc.title'))}</h2></section>`;
   if (chk.avail === false) return `${h}<section class="card"><p>${esc(t('fc.none'))}</p></section>`;
   const setupOpen = chk.setup !== null && chk.setup < photoCheck.SETUP_N; // свой почерк ещё не выучен
