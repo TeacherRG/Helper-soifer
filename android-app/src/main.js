@@ -22,7 +22,7 @@ import { attention, owes, clockMs, dropWorkSessions, durText, endSession, isRunn
 import { byLevel, findingText, letterName } from './checktext.js';
 import { checkHelp, dir, LANGS, lang, localItem, localTheme, safety, setLang, soferTip, stopText, t } from './i18n.js';
 
-const VERSION = '2.28.4';
+const VERSION = '2.28.5';
 // номер релиза на GitHub (общий с программой для компьютера) — подставляется при сборке из файла VERSION
 const RELEASE = typeof __RELEASE__ !== 'undefined' ? __RELEASE__ : '';
 const REPO = 'TeacherRG/Helper-soifer';
@@ -583,6 +583,7 @@ async function loadPortal(force = false) {
     if (e.code === 'key') portal.data = null;
   }
   portal.busy = false;
+  if (!portal.err) portalDropSold(true);
   const typing = document.activeElement?.matches?.('input, textarea, select');
   if (!document.querySelector('dialog[open]') && !typing && !br && (tab === 'day' || tab === 'home' || tab === 'store' || tab === 'settings' || (tab === 'works' && workPage))) render();
 }
@@ -703,6 +704,39 @@ function portalReconcile() {
   commit();
   toast(t('pt.goneToast', { n: lost.length }));
 }
+/**
+ * Проданная работа уходит с витрины сама: покупателю незачем видеть то, что уже продано. Срабатывает при отметке
+ * «Продано» и при каждой сверке с порталом — так уходят и карточки, проданные до этого правила.
+ * quiet — фоновая сверка: о неудаче (нет сети) не сообщаем, попробуем в следующий раз.
+ */
+async function portalDropSold(quiet) {
+  if (portal.dropping || !portalKey()) return;
+  const sold = S.works.filter((w) => w.stages?.sold && w.portal?.id);
+  if (!sold.length) return;
+  portal.dropping = true;
+  let n = 0;
+  let fail = null;
+  for (const w of sold) {
+    try {
+      await portalDelete(w.portal.id).catch((e) => { if (!/нет|404/.test(e.message)) throw e; }); // уже снято — тоже годится
+      w.portal = { ...w.portal, id: '' };
+      delete w.portal.gone;
+      logEvent(w, 'unportal', { info: t('pt.soldHist') });
+      n++;
+    } catch (e) {
+      fail = e;
+      break;
+    }
+  }
+  portal.dropping = false;
+  if (n) {
+    commit();
+    toast(t('pt.soldOff', { n }));
+    if (!document.querySelector('dialog[open]')) render();
+    loadPortal(true);
+  }
+  if (fail && !quiet) toast(t('pt.fail', { why: portalWhy(fail) }));
+}
 function portalDisconnect() {
   setPortalKey('');
   portal.data = null;
@@ -717,6 +751,7 @@ function portalWorkCard(w) {
     ${p?.id ? `<p>✅ ${esc(t('pt.published', { date: shortDate(p.at), status: t(`pt.st.${statusOf(w)}`) }))}</p>
       <div class="row"><button data-act="portal-remove">${esc(t('pt.remove'))}</button></div>
       <p class="day-links"><a href="${esc(portalLink({ item: p.id }))}" ${ext()}>${esc(t('pt.view'))}</a><button class="link" data-act="portal-publish">${esc(t('pt.editCard'))}</button></p>`
+      : w.stages?.sold ? `<p class="muted">${esc(t('pt.soldNote'))}</p>`
       : `${p?.gone ? `<p class="warn-t">${esc(t('pt.gone', { date: shortDate(p.gone) }))}</p>` : ''}<p class="muted">${esc(t('pt.statusNow', { status: t(`pt.st.${statusOf(w)}`) }))}</p><div class="row"><button class="primary" data-act="portal-publish">${esc(t('pt.publish'))}</button></div>`}
   </section>`;
 }
@@ -841,6 +876,7 @@ function portalPhotoCatchUp() {
 /** этап работы изменился — статус опубликованной карточки меняется вместе с ним */
 async function portalSync(w) {
   if (!w.portal?.id || !portalKey()) return;
+  if (w.stages?.sold) return portalDropSold(false);
   try {
     if (!(await portalStillThere(w))) return void render();
     portalKeepId(w, await portalSave(itemFromWork(w)));
