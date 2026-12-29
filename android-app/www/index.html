@@ -111,6 +111,20 @@ input, select, textarea { font: inherit; width: 100%; padding: 9px 10px; border:
 .grid2 label input { margin-top: 4px; }
 details { border-top: 1px solid var(--line); padding: 8px 0; }
 details ul { margin: 6px 0; padding-inline-start: 18px; font-size: 14px; }
+
+.gp-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0 8px; }
+.gp-bar button.on { background: var(--accent); border-color: transparent; color: var(--accent-ink); font-weight: 600; }
+.gp-zoom { position: absolute; left: 10px; bottom: 10px; z-index: 1; display: flex; align-items: center; gap: 6px; cursor: default; }
+.gp-zoom button { min-width: 44px; min-height: 44px; font-size: 20px; padding: 4px 10px; background: rgba(28,30,36,.9); color: #fff; border-color: #57606F; }
+.gp-zoom button:disabled { opacity: .45; }
+.gp-zoom output { min-width: 52px; padding: 6px; border-radius: 8px; background: rgba(28,30,36,.9); color: #fff; text-align: center; font-size: 13px; font-variant-numeric: tabular-nums; }
+.gp-box { position: relative; height: min(58vh, 560px); min-height: 260px; background: #090A0C; border-radius: 12px; overflow: hidden; touch-action: none; cursor: grab; }
+.gp-box canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.gp-res { margin: 8px 2px 12px; font-size: 15px; min-height: 2.9em; }
+.gp-res .gp-wide, .gp-res .gp-doubt { color: #B36B00; } .gp-res .gp-word { color: #2E9E5B; }
+.gp-set { display: block; margin-top: 12px; font-size: 14px; }
+.gp-set span { display: flex; justify-content: space-between; gap: 8px; }
+.gp-set input[type=range] { padding: 0; border: 0; background: none; accent-color: var(--accent); min-height: 32px; }
 .hm-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .hm-tile { min-width: 0; overflow-wrap: break-word; white-space: normal; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; text-align: start; min-height: 150px; padding: 16px 14px; border-radius: 18px; background: var(--card); border: 1px solid var(--line); font: inherit; color: inherit; }
 .hm-tile b { font-size: 18px; line-height: 1.2; } .hm-tile small, .tool small { color: var(--muted); font-size: 13px; line-height: 1.3; font-weight: 400; }

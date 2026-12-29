@@ -5,6 +5,7 @@ import exHe from './i18n/exercises.he.js';
 import exEn from './i18n/exercises.en.js';
 import { MICRO, SAFETY, SOFER_TIP, STOP } from './exercises.js';
 import { CHECK, HELP as CHECK_HELP } from './i18n/check.js';
+import { REVACHIM } from './i18n/revachim.js';
 import { DAY } from './i18n/day.js';
 import { PORTAL } from './i18n/portal.js';
 
@@ -32,9 +33,9 @@ const D = {
     'tab.day': 'День', 'tab.home': 'Главная', 'tab.tools': 'Инструменты',
     'home.day': 'Мой рабочий день', 'home.daySub': 'Начать писать, перерывы и зарядка', 'home.dayWriting': 'Пишу: {work}', 'home.dayBreak': 'Следующий перерыв в {time}',
     'home.works': 'Учёт работ', 'home.worksSub': 'В работе: {a} · готово: {b}', 'home.store': 'Моя витрина', 'home.storeSub': 'Изделия и заявки покупателей', 'home.storeOff': 'Показать свои работы покупателям',
-    'home.tools': 'Инструменты', 'home.toolsSub': 'Проверка по фото, светящийся экран, форум',
+    'home.tools': 'Инструменты', 'home.toolsSub': 'Проверка по фото, сетка и линейка, светящийся экран, форум',
     'tools.check': 'Проверка по фото', 'tools.checkSub': 'Своя или чужая мезуза: буквы, пропуски, расстояния между словами',
-    'tools.lamp': 'Светящийся экран', 'tools.lampSub': 'Положить пергамент или тфилин на экран и посмотреть на просвет',
+    'tools.gapsSub': 'Сетка в ширину буквы на снимке: измерить пробел и шиур букв', 'tools.lamp': 'Светящийся экран', 'tools.lampSub': 'Положить пергамент или тфилин на экран и посмотреть на просвет',
     'tools.forum': 'Форум: навигатор по буквам', 'tools.forumSub': 'Разборы сомнительных букв на форуме р. Моше Вайнера',
     'tools.studySub': 'Буква дня и «Кесет а-Софер»', 'tools.statsSub': 'Сколько написано и сделано', 'tools.scanSub': 'Открыть работу по её QR-наклейке',
     'lamp.tone': 'Белый / тёплый', 'lamp.hint': 'Поставьте яркость телефона на максимум и положите пергамент на экран. Чтобы не испачкать его, подложите прозрачную плёнку.', 'tab.works': 'Работы', 'tab.study': 'Учёба', 'tab.stats': 'Статистика', 'tab.settings': 'Настройки',
@@ -230,7 +231,7 @@ const D = {
     'home.works': 'מעקב עבודות', 'home.worksSub': 'בעבודה: {a} · מוכן: {b}', 'home.store': 'החנות שלי', 'home.storeSub': 'מוצרים ופניות קונים', 'home.storeOff': 'להציג את העבודות שלי לקונים',
     'home.tools': 'כלים', 'home.toolsSub': 'בדיקה לפי תמונה, מסך מאיר, פורום',
     'tools.check': 'בדיקה לפי תמונה', 'tools.checkSub': 'מזוזה שלי או של אחר: אותיות, חסרות, רווחים בין התיבות',
-    'tools.lamp': 'מסך מאיר', 'tools.lampSub': 'להניח קלף או תפילין על המסך ולהסתכל מול האור',
+    'tools.gapsSub': 'רשת ברוחב אות על התמונה: למדוד רווח ושיעור אותיות', 'tools.lamp': 'מסך מאיר', 'tools.lampSub': 'להניח קלף או תפילין על המסך ולהסתכל מול האור',
     'tools.forum': 'פורום: מנווט האותיות', 'tools.forumSub': 'דיונים באותיות מסופקות בפורום של הרב משה ויינר',
     'tools.studySub': 'אות היום ו״קסת הסופר״', 'tools.statsSub': 'כמה נכתב ונעשה', 'tools.scanSub': 'לפתוח עבודה לפי מדבקת ה־QR שלה',
     'lamp.tone': 'לבן / חם', 'lamp.hint': 'העלו את בהירות הטלפון למקסימום והניחו את הקלף על המסך. כדי לא ללכלך אותו, הניחו תחתיו שקף.', 'tab.works': 'עבודות', 'tab.study': 'לימוד', 'tab.stats': 'סטטיסטיקה', 'tab.settings': 'הגדרות',
@@ -426,7 +427,7 @@ const D = {
     'home.works': 'Works register', 'home.worksSub': 'In progress: {a} · done: {b}', 'home.store': 'My storefront', 'home.storeSub': 'Items and buyer requests', 'home.storeOff': 'Show my works to buyers',
     'home.tools': 'Tools', 'home.toolsSub': 'Photo check, light screen, forum',
     'tools.check': 'Photo check', 'tools.checkSub': 'Your own or someone else’s mezuzah: letters, omissions, gaps between words',
-    'tools.lamp': 'Light screen', 'tools.lampSub': 'Lay the parchment or tefillin on the screen and look against the light',
+    'tools.gapsSub': 'A letter-wide grid over the photo: measure gaps and letter size', 'tools.lamp': 'Light screen', 'tools.lampSub': 'Lay the parchment or tefillin on the screen and look against the light',
     'tools.forum': 'Forum: letter navigator', 'tools.forumSub': 'Rulings on questionable letters from Rabbi Moshe Weiner’s forum',
     'tools.studySub': 'Letter of the day and Keset ha-Sofer', 'tools.statsSub': 'How much is written and done', 'tools.scanSub': 'Open a work by its QR sticker',
     'lamp.tone': 'White / warm', 'lamp.hint': 'Set the phone brightness to maximum and lay the parchment on the screen. Put a clear film under it to keep it clean.', 'tab.works': 'Works', 'tab.study': 'Study', 'tab.stats': 'Stats', 'tab.settings': 'Settings',
@@ -619,6 +620,7 @@ const D = {
 
 for (const l of Object.keys(CHECK)) Object.assign(D[l], CHECK[l]);
 for (const l of Object.keys(DAY)) Object.assign(D[l], DAY[l]);
+for (const l of Object.keys(REVACHIM)) Object.assign(D[l], REVACHIM[l]);
 for (const l of Object.keys(PORTAL)) Object.assign(D[l], PORTAL[l]);
 export const checkHelp = () => CHECK_HELP[cur] ?? CHECK_HELP.ru;
 
