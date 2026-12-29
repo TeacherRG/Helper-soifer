@@ -1,7 +1,7 @@
 // Связь с порталом: этап работы -> статус, карточка изделия, ключ из ссылки-приглашения.
 import assert from 'node:assert/strict';
 globalThis.localStorage = { m: {}, getItem(k) { return this.m[k] ?? null; }, setItem(k, v) { this.m[k] = String(v); }, removeItem(k) { delete this.m[k]; } };
-const { itemFromWork, keyFrom, markRequestsSeen, newRequests, portalKey, setPortalKey, statusOf } = await import('../src/portal.js');
+const { itemFromWork, keyFrom, lostOnPortal, markRequestsSeen, newRequests, portalKey, setPortalKey, statusOf } = await import('../src/portal.js');
 
 assert.equal(statusOf({ stages: { started: 1 } }), 'magia');
 assert.equal(statusOf({ stages: { started: 1, checked: 2 } }), 'ready');
@@ -26,4 +26,17 @@ markRequestsSeen([reqs[1]]);
 assert.equal(newRequests(reqs).length, 1);
 markRequestsSeen(reqs);
 assert.equal(newRequests(reqs).length, 0);
+// учёт и портал: карточки, которой на портале больше нет, в учёте тоже нет
+const works = [
+  { id: 'a', portal: { id: 'rg_1', at: 1000 } },   // на портале есть
+  { id: 'b', portal: { id: 'rg_2', at: 1000 } },   // сняли на странице витрины
+  { id: 'c', portal: { id: '', at: 1000 } },       // уже снята в приложении
+  { id: 'd' },                                     // не публиковалась
+  { id: 'e', portal: { id: 'rg_5', at: 6000 } },   // опубликована после запроса списка — в ответе её ещё нет
+];
+const data = { items: [{ id: 'rg_1' }, { id: 'rg_9' }], asked: 5000 };
+assert.deepEqual(lostOnPortal(works, data).map((x) => x.id), ['b']);
+assert.deepEqual(lostOnPortal(works, { items: [], asked: 5000 }).map((x) => x.id), ['a', 'b'], 'витрина пуста — сняты все, кроме только что опубликованной');
+assert.deepEqual(lostOnPortal(works, null), [], 'списка нет (нет сети, нет ключа) — ничего не трогаем');
+assert.deepEqual(lostOnPortal(works, { requests: [] }), [], 'ответ без списка изделий — ничего не трогаем');
 console.log('portal: связь с порталом изделий — OK');

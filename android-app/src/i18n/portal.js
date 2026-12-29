@@ -1,6 +1,10 @@
 // Тексты связи с порталом изделий и переходов между страницами софера.
 export const PORTAL = {
   ru: {
+    'pt.gone': 'С {date} этой работы на портале нет: карточку сняли на странице витрины или с другого устройства. Можно опубликовать заново.',
+    'pt.goneHist': 'карточки на портале больше нет', 'pt.goneToast': 'Портал: работ больше нет на витрине — {n}. В учёте они отмечены как снятые.',
+    'pt.delAlso': 'Работа опубликована на портале — её карточка тоже будет снята.',
+    'pt.delFail': 'Работа удалена, но снять её карточку с портала не вышло: {why}. Снимите её на странице витрины.',
     'pt.apply': 'Стать софером портала', 'pt.applyTitle': 'Заявка на регистрацию', 'pt.applyHelp': 'Оставьте имя и контакт. Администратор портала свяжется с вами и пришлёт личную ссылку для входа — её вставляют в поле ключа. Пароль и почта не нужны.', 'pt.applyName': 'Имя — так его увидят покупатели', 'pt.applyContact': 'Телефон, WhatsApp или e-mail', 'pt.applyAbout': 'Пара слов о себе (необязательно)', 'pt.applySend': 'Отправить заявку', 'pt.applyDone': 'Заявка отправлена. Администратор свяжется с вами.', 'pt.noKeyYet': 'Ключа ещё нет?',
     'terms.left': 'Осталось мест: {left} из {total}.', 'terms.full': 'Все {total} бесплатных мест заняты.',
     'terms.title': 'Условия использования', 'terms.offer': 'Первые 50 соферов, зарегистрировавшихся на портале, получают приложение «Кабинет софера» и портал изделий бесплатно.',
@@ -22,6 +26,10 @@ export const PORTAL = {
     'h.portal': 'Опубликовано на портале', 'h.unportal': 'Снято с портала',
   },
   he: {
+    'pt.gone': 'מאז {date} העבודה הזו אינה בפורטל: הכרטיס הוסר בדף החנות או ממכשיר אחר. אפשר לפרסם מחדש.',
+    'pt.goneHist': 'הכרטיס כבר אינו בפורטל', 'pt.goneToast': 'פורטל: עבודות שכבר אינן בחנות — {n}. ברישום הן סומנו כמוסרות.',
+    'pt.delAlso': 'העבודה מפורסמת בפורטל — גם הכרטיס שלה יוסר.',
+    'pt.delFail': 'העבודה נמחקה, אך הסרת הכרטיס מהפורטל נכשלה: {why}. הסר אותו בדף החנות.',
     'pt.apply': 'להצטרף כסופר', 'pt.applyTitle': 'בקשת הצטרפות', 'pt.applyHelp': 'השאירו שם ופרטי קשר. מנהל הפורטל יחזור אליכם וישלח קישור אישי לכניסה — מדביקים אותו בשדה המפתח. אין צורך בסיסמה או בדוא״ל.', 'pt.applyName': 'שם — כך יראו אותו הקונים', 'pt.applyContact': 'טלפון, וואטסאפ או דוא״ל', 'pt.applyAbout': 'כמה מילים על עצמך (לא חובה)', 'pt.applySend': 'לשלוח בקשה', 'pt.applyDone': 'הבקשה נשלחה. מנהל הפורטל יחזור אליך.', 'pt.noKeyYet': 'עדיין אין מפתח?',
     'terms.left': 'נותרו מקומות: {left} מתוך {total}.', 'terms.full': 'כל {total} המקומות בחינם נתפסו.',
     'terms.title': 'תנאי שימוש', 'terms.offer': '50 הסופרים הראשונים שיירשמו בפורטל מקבלים את האפליקציה ״חדר הסופר״ ואת פורטל המוצרים בחינם.',
@@ -43,6 +51,10 @@ export const PORTAL = {
     'h.portal': 'פורסם בפורטל', 'h.unportal': 'הוסר מהפורטל',
   },
   en: {
+    'pt.gone': 'Since {date} this work is not on the portal: its card was removed on the store page or from another device. You can publish it again.',
+    'pt.goneHist': 'the card is no longer on the portal', 'pt.goneToast': 'Portal: works no longer in the store — {n}. They are marked as removed in your records.',
+    'pt.delAlso': 'This work is published on the portal — its card will be removed too.',
+    'pt.delFail': 'The work was deleted, but removing its card from the portal failed: {why}. Remove it on the store page.',
     'pt.apply': 'Become a portal sofer', 'pt.applyTitle': 'Application to register', 'pt.applyHelp': 'Leave your name and a contact. The portal administrator will get in touch and send you a personal login link — paste it into the key field. No password or e-mail confirmation needed.', 'pt.applyName': 'Name — as buyers will see it', 'pt.applyContact': 'Phone, WhatsApp or e-mail', 'pt.applyAbout': 'A few words about yourself (optional)', 'pt.applySend': 'Send the application', 'pt.applyDone': 'Application sent. The administrator will contact you.', 'pt.noKeyYet': 'No key yet?',
     'terms.left': 'Places left: {left} of {total}.', 'terms.full': 'All {total} free places are taken.',
     'terms.title': 'Terms of use', 'terms.offer': 'The first 50 sofrim who register on the portal get the “Sofer’s Studio” app and the items portal free of charge.',

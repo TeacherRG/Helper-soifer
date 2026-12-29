@@ -17,12 +17,12 @@ import * as photoCheck from './check.js';
 import * as ktavShare from './ktavshare.js';
 import * as revachim from './revachim.js';
 import * as light from './light.js';
-import { itemFromWork, keyFrom, markRequestsSeen, newRequests, photoDataUrl, portalDelete, loadPlaces, portalApply, portalKey, portalLoad, portalPlaces, portalSave, setPortalKey, SITE_URL, statusOf } from './portal.js';
+import { itemFromWork, keyFrom, lostOnPortal, markRequestsSeen, newRequests, photoDataUrl, portalDelete, loadPlaces, portalApply, portalKey, portalLoad, portalPlaces, portalSave, setPortalKey, SITE_URL, statusOf } from './portal.js';
 import { attention, clockMs, dropWorkSessions, durText, endSession, isRunning, isWriting, partsMs, pauseSession, resumeSession, sessionMs, settleSession, startSession, workMs, writtenMs } from './session.js';
 import { byLevel, findingText, letterName } from './checktext.js';
 import { checkHelp, dir, LANGS, lang, localItem, localTheme, safety, setLang, soferTip, stopText, t } from './i18n.js';
 
-const VERSION = '2.28.0';
+const VERSION = '2.28.1';
 // номер релиза на GitHub (общий с программой для компьютера) — подставляется при сборке из файла VERSION
 const RELEASE = typeof __RELEASE__ !== 'undefined' ? __RELEASE__ : '';
 const REPO = 'TeacherRG/Helper-soifer';
@@ -572,6 +572,7 @@ async function loadPortal(force = false) {
   try {
     portal.data = await portalLoad(force);
     portal.err = '';
+    portalReconcile();
     portalPhotoCatchUp();
   } catch (e) {
     portal.err = e.code === 'key' ? 'key' : 'net';
@@ -683,6 +684,21 @@ async function portalConnect() {
   await loadPortal(true);
   render();
 }
+/**
+ * Портал — источник правды о том, что опубликовано. Карточки, которой там больше нет (сняли на странице витрины
+ * или с другого устройства), в учёте тоже нет: иначе работа вечно «опубликована», а кнопки ведут в никуда.
+ * То, что софер вводил при публикации (название, цена), остаётся — для повторной публикации.
+ */
+function portalReconcile() {
+  const lost = lostOnPortal(S.works, portal.data);
+  if (!lost.length) return;
+  for (const w of lost) {
+    w.portal = { ...w.portal, id: '', gone: Date.now() };
+    logEvent(w, 'unportal', { info: t('pt.goneHist') });
+  }
+  commit();
+  toast(t('pt.goneToast', { n: lost.length }));
+}
 function portalDisconnect() {
   setPortalKey('');
   portal.data = null;
@@ -696,7 +712,7 @@ function portalWorkCard(w) {
   return `<section class="card"><h3>🏷 ${esc(t('pt.title'))}</h3>
     ${p?.id ? `<p>✅ ${esc(t('pt.published', { date: shortDate(p.at), status: t(`pt.st.${statusOf(w)}`) }))}</p>
       <div class="row"><a class="btn primary" href="${esc(portalLink({ item: p.id }))}" ${ext()}>${esc(t('pt.view'))}</a><button data-act="portal-publish">${esc(t('pt.update'))}</button><button class="ghost" data-act="portal-remove">${esc(t('pt.remove'))}</button></div>`
-      : `<p class="muted">${esc(t('pt.statusNow', { status: t(`pt.st.${statusOf(w)}`) }))}</p><div class="row"><button class="primary" data-act="portal-publish">${esc(t('pt.publish'))}</button></div>`}
+      : `${p?.gone ? `<p class="warn-t">${esc(t('pt.gone', { date: shortDate(p.gone) }))}</p>` : ''}<p class="muted">${esc(t('pt.statusNow', { status: t(`pt.st.${statusOf(w)}`) }))}</p><div class="row"><button class="primary" data-act="portal-publish">${esc(t('pt.publish'))}</button></div>`}
   </section>`;
 }
 /** «Осталось мест: N из 50» — пока сервер не ответил, строки нет; ответ придёт — экран перерисуется */
@@ -745,6 +761,7 @@ async function portalPublish() {
     const saved = await portalSave(item);
     if (picked && !photoBad) await addPhoto(w.id, picked, 'done').then(refreshPhotos).catch(() => {});
     w.portal = { ...np, id: saved.id, at: Date.now() };
+    delete w.portal.gone;
     if (!p.id) logEvent(w, 'portal');
     w.updated = Date.now();
     commit();
@@ -774,6 +791,23 @@ async function portalRemove() {
 }
 /** у опубликованной работы появилось фото — оно само уходит на витрину (если софер не снял галочку «Приложить фото») */
 const photoSent = new Set(); // id работ, чьё фото уже отправлялось в этом сеансе, — чтобы не слать по кругу
+/**
+ * Перед тем как самим что-то слать на портал, сверяемся со свежим списком: сервер создаёт карточку заново,
+ * если прежней уже нет, — и снятая софером работа вернулась бы на витрину сама, каждый раз новой копией.
+ * -> true, если карточка работы на портале есть; ошибку сети отдаёт наружу.
+ */
+async function portalStillThere(w) {
+  portal.data = await portalLoad(true);
+  portal.err = '';
+  portalReconcile();
+  return !!w.portal?.id;
+}
+/** ответ сервера на автоматическую отправку: если карточка всё же пересоздана, запоминаем её новый id */
+function portalKeepId(w, saved) {
+  if (!saved?.id || !w.portal?.id || saved.id === w.portal.id) return;
+  w.portal = { ...w.portal, id: saved.id, at: Date.now() };
+  commit();
+}
 async function portalPhotoSync(w, quiet = false) {
   if (!w?.portal?.id || w.portal.noPhoto || !portalKey()) return;
   const photos = await listPhotos(w.id).catch(() => []);
@@ -783,7 +817,8 @@ async function portalPhotoSync(w, quiet = false) {
   const url = await photoDataUrl(best.blob).catch(() => '');
   if (!url) return;
   try {
-    await portalSave({ ...itemFromWork(w), photo_data: url });
+    if (!(await portalStillThere(w))) return void render();
+    portalKeepId(w, await portalSave({ ...itemFromWork(w), photo_data: url }));
     if (!quiet) toast(t('pt.photoSynced'));
     loadPortal(true);
   } catch (e) {
@@ -799,9 +834,16 @@ function portalPhotoCatchUp() {
   }
 }
 /** этап работы изменился — статус опубликованной карточки меняется вместе с ним */
-function portalSync(w) {
+async function portalSync(w) {
   if (!w.portal?.id || !portalKey()) return;
-  portalSave(itemFromWork(w)).then(() => { toast(t('pt.synced')); loadPortal(true); }).catch((e) => toast(t('pt.fail', { why: portalWhy(e) })));
+  try {
+    if (!(await portalStillThere(w))) return void render();
+    portalKeepId(w, await portalSave(itemFromWork(w)));
+    toast(t('pt.synced'));
+    loadPortal(true);
+  } catch (e) {
+    toast(t('pt.fail', { why: portalWhy(e) }));
+  }
 }
 
 function unwritten() {
@@ -1915,7 +1957,7 @@ function viewWorkPage(id) {
   const row = (k, v) => (v ? `<tr><td>${esc(t(k))}</td><td>${esc(v)}</td></tr>` : '');
   const hist = [...(w.history ?? [])].sort((a, b) => b.at - a.at);
   const histText = (h) =>
-    STAGES.some((x) => x.id === h.type) ? `${t(`stage.${h.type}`)}${h.info ? ` — ${h.info}` : ''}` : h.type === 'photo' ? t('h.photo', { n: h.n ?? 1 }) : h.type === 'photocheck' ? t(h.n ? 'h.photocheckErr' : 'h.photocheckOk', { n: h.n }) : h.type === 'session' ? `${t('h.session', { time: dur(h.ms ?? 0) })}${h.part ? ` — ${partLabel(h.part)}` : ''}${h.info ? ` — ${h.info}` : ''}` : t(`h.${h.type}`);
+    STAGES.some((x) => x.id === h.type) ? `${t(`stage.${h.type}`)}${h.info ? ` — ${h.info}` : ''}` : h.type === 'photo' ? t('h.photo', { n: h.n ?? 1 }) : h.type === 'photocheck' ? t(h.n ? 'h.photocheckErr' : 'h.photocheckOk', { n: h.n }) : h.type === 'session' ? `${t('h.session', { time: dur(h.ms ?? 0) })}${h.part ? ` — ${partLabel(h.part)}` : ''}${h.info ? ` — ${h.info}` : ''}` : `${t(`h.${h.type}`)}${h.type === 'unportal' && h.info ? ` — ${h.info}` : ''}`;
   return `
     <button class="ghost back" data-act="wp-back">${esc(t('w.back'))}</button>
     <section class="card work">
@@ -2148,7 +2190,8 @@ async function editWork(id) {
      ${btns(t('save'), null, `<button value="delete" class="ghost danger" formnovalidate>${esc(t('chk.del'))}</button>`)}`,
   );
   if (r.v === 'delete') {
-    const c = await dialog(`<h3>${esc(t('w.delQ', { what: workLabel(w) }))}</h3><div class="row end"><button value="cancel" class="ghost">${esc(t('no'))}</button><button value="ok" class="primary danger-bg">${esc(t('chk.del'))}</button></div>`);
+    const listed = !!(w.portal?.id && portalKey());
+    const c = await dialog(`<h3>${esc(t('w.delQ', { what: workLabel(w) }))}</h3>${listed ? `<p class="muted">${esc(t('pt.delAlso'))}</p>` : ''}<div class="row end"><button value="cancel" class="ghost">${esc(t('no'))}</button><button value="ok" class="primary danger-bg">${esc(t('chk.del'))}</button></div>`);
     if (c.v === 'ok') {
       // сначала — сессия этой работы (если шла: перерывы по сессии останавливаются), потом сохранение с напоминаниями
       if (S.session?.workId === w.id && isRunning(S)) (S.days[today()] ??= {}).pausedAt = Date.now();
@@ -2158,12 +2201,19 @@ async function editWork(id) {
       deleteWorkPhotos(w.id).then(refreshPhotos).catch(() => {});
       workPage = null;
       render();
+      // удалённая работа не должна оставаться на витрине: оттуда её потом было бы не убрать из приложения
+      if (listed) {
+        portalDelete(w.portal.id)
+          .catch((e) => { if (!/нет|404/.test(e.message)) toast(t('pt.delFail', { why: portalWhy(e) })); })
+          .then(() => loadPortal(true));
+      }
     }
     return;
   }
   if (r.v !== 'ok') return;
   const f = r.form;
   const wasPaid = !!w.paid;
+  const wasStatus = statusOf(w);
   Object.assign(w, {
     kind: f.kind.value, size: f.size.value.trim(), num: Number(f.num.value) || w.num, title: f.title.value.trim(), client: f.client.value.trim(), note: f.note.value.trim(),
     buyer: f.buyer.value.trim(), magiah: f.magiah.value.trim(), price: f.price.value.trim(), klaf: f.klaf.value.trim(), ink: f.ink.value.trim(), due: f.due.value,
@@ -2191,6 +2241,7 @@ async function editWork(id) {
   if (!w.stages.started) w.stages.started = Date.now();
   commit(true); // срок мог измениться — переставить напоминания
   render();
+  if (statusOf(w) !== wasStatus) portalSync(w); // даты этапов правили вручную — статус на портале меняется вместе с ними
 }
 
 // --- «Учёба» ---------------------------------------------------------------------------------
