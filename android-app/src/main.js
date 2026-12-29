@@ -22,7 +22,7 @@ import { attention, clockMs, dropWorkSessions, durText, endSession, isRunning, i
 import { byLevel, findingText, letterName } from './checktext.js';
 import { checkHelp, dir, LANGS, lang, localItem, localTheme, safety, setLang, soferTip, stopText, t } from './i18n.js';
 
-const VERSION = '2.28.1';
+const VERSION = '2.28.2';
 // номер релиза на GitHub (общий с программой для компьютера) — подставляется при сборке из файла VERSION
 const RELEASE = typeof __RELEASE__ !== 'undefined' ? __RELEASE__ : '';
 const REPO = 'TeacherRG/Helper-soifer';
@@ -711,7 +711,8 @@ function portalWorkCard(w) {
   const p = w.portal;
   return `<section class="card"><h3>🏷 ${esc(t('pt.title'))}</h3>
     ${p?.id ? `<p>✅ ${esc(t('pt.published', { date: shortDate(p.at), status: t(`pt.st.${statusOf(w)}`) }))}</p>
-      <div class="row"><a class="btn primary" href="${esc(portalLink({ item: p.id }))}" ${ext()}>${esc(t('pt.view'))}</a><button data-act="portal-publish">${esc(t('pt.update'))}</button><button class="ghost" data-act="portal-remove">${esc(t('pt.remove'))}</button></div>`
+      <div class="row"><button data-act="portal-remove">${esc(t('pt.remove'))}</button></div>
+      <p class="day-links"><a href="${esc(portalLink({ item: p.id }))}" ${ext()}>${esc(t('pt.view'))}</a><button class="link" data-act="portal-publish">${esc(t('pt.editCard'))}</button></p>`
       : `${p?.gone ? `<p class="warn-t">${esc(t('pt.gone', { date: shortDate(p.gone) }))}</p>` : ''}<p class="muted">${esc(t('pt.statusNow', { status: t(`pt.st.${statusOf(w)}`) }))}</p><div class="row"><button class="primary" data-act="portal-publish">${esc(t('pt.publish'))}</button></div>`}
   </section>`;
 }
