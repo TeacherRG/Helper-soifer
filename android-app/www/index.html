@@ -125,6 +125,18 @@ details ul { margin: 6px 0; padding-inline-start: 18px; font-size: 14px; }
 .gp-set { display: block; margin-top: 12px; font-size: 14px; }
 .gp-set span { display: flex; justify-content: space-between; gap: 8px; }
 .gp-set input[type=range] { padding: 0; border: 0; background: none; accent-color: var(--accent); min-height: 32px; }
+.lx-num { margin: 4px 0 10px; font-size: 64px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; } .lx-num small { font-size: 20px; font-weight: 400; color: var(--muted); }
+.lx-scale { position: relative; display: flex; height: 14px; border-radius: 7px; overflow: visible; }
+.lx-scale i { display: block; height: 100%; } .lx-scale i:first-child { border-radius: 7px 0 0 7px; } .lx-scale i:last-of-type { border-radius: 0 7px 7px 0; }
+.lx-scale i.bad { background: #E5837B; } .lx-scale i.warn { background: #EBC06A; } .lx-scale i.good { background: #7CC79A; }
+#lx-mark { position: absolute; top: -5px; width: 4px; height: 24px; margin-left: -2px; border-radius: 2px; background: var(--ink); box-shadow: 0 0 0 2px var(--card); transition: left .25s; } #lx-mark[hidden] { display: none; }
+.lx-ticks { position: relative; height: 18px; margin-top: 4px; font-size: 11px; color: var(--muted); } .lx-ticks span { position: absolute; transform: translateX(-50%); }
+.lx-verdict { text-align: start; } .lx-verdict b { display: block; font-size: 18px; } .lx-verdict span { font-size: 14px; }
+.lx-verdict.warn { border-color: #E0A25A; background: #FFF4E2; color: #4A2E0B; } .lx-verdict.good, .lx-verdict.bad { color: #2A2118; }
+.lx-points { list-style: none; margin: 8px 0; padding: 0; } .lx-points li { display: flex; gap: 10px; align-items: baseline; padding: 6px 0; border-top: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+.lx-points li span { color: var(--muted); min-width: 1.2em; } .lx-points li i { font-style: normal; font-size: 14px; margin-inline-start: auto; }
+.lx-good { color: #2E7D32; } .lx-warn { color: #B36B00; } .lx-bad { color: #D92D20; }
+.lx-how { margin: 6px 0; padding-inline-start: 20px; font-size: 15px; } .lx-how li { margin: 4px 0; }
 .beta-strip { margin: 8px 0 4px; padding: 8px 12px; border-radius: 12px; border: 1px solid #B4530A; background: rgba(180,83,10,.1); color: #B4530A; font-size: 14px; font-weight: 600; }
 :root[data-theme=dark] .beta-strip { color: #F0A060; border-color: #F0A060; }
 .hm-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }

@@ -1,6 +1,6 @@
 // Рабочие сессии: время по меткам, паузы, один таймер, восстановление, «что требует внимания».
 import assert from 'node:assert/strict';
-import { attention, clockMs, dropWorkSessions, durText, endSession, isPaused, isRunning, isWriting, partsMs, pauseSession, resumeSession, sessionMs, settleSession, startSession, workMs, writtenMs } from '../src/session.js';
+import { attention, owes, clockMs, dropWorkSessions, durText, endSession, isPaused, isRunning, isWriting, partsMs, pauseSession, resumeSession, sessionMs, settleSession, startSession, workMs, writtenMs } from '../src/session.js';
 import { workWindow } from '../src/schedule.js';
 
 const MIN = 60000;
@@ -95,7 +95,14 @@ const works = [
   W('check', {}, { writtenAt: 5 }), W('late', {}, { due: '2026-12-20' }), W('soon', {}, { due: '2027-01-02' }), W('far', {}, { due: '2027-03-01' }),
 ];
 assert.deepEqual(attention(works, iso, diff).map((x) => [x.work.id, x.why]), [['late', 'overdue'], ['soon', 'due'], ['check', 'check']]);
-assert.deepEqual(attention(works, iso, diff, 7, 10).map((x) => x.why), ['overdue', 'due', 'check', 'give', 'pay']);
+assert.deepEqual(attention(works, iso, diff, 7, 10).map((x) => x.why), ['overdue', 'due', 'check', 'give', 'sell']);
+// «оплачено» — отметка, а не этап: проданная без оплаты остаётся в списке, оплаченная — нет
+const money = [W('debt', { checked: 1, given: 1, sold: 1 }, { price: '450' }), W('paid', { checked: 1, given: 1, sold: 1 }, { price: '450', paid: 9 }),
+  W('free', { checked: 1, given: 1, sold: 1 }), W('lent', { checked: 1, given: 1 }, { price: '450', paid: 9 }), W('chk', {}, { writtenAt: 5 })];
+assert.deepEqual(attention(money, iso, diff, 7, 10).map((x) => [x.work.id, x.why]), [['debt', 'unpaid'], ['chk', 'check'], ['lent', 'sell']]);
+assert.deepEqual(money.map(owes), [true, false, false, false, false]);
+assert.equal(owes(W('g', { checked: 1, given: 1 }, { price: '450' })), true, 'отдано с ценой и без оплаты — тоже долг');
+assert.ok(!isWriting(W('x', { given: 1 })) && !isWriting(W('y', { sold: 1 })), 'отданная или проданная работа не «пишется»');
 assert.equal(attention(works, iso, diff)[0].days, 9);
 assert.ok(isWriting(works[0]) && !isWriting(works[4]) && !isWriting(works[3]));
 // перенос данных: архив из версии без сессий открывается, ничего не теряя; архив с сессией переживает сохранение

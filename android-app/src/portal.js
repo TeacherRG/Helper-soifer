@@ -26,6 +26,7 @@ let cache = null; // { at, data }
 export async function portalLoad(force = false) {
   if (!portalKey()) return null;
   if (!force && cache && Date.now() - cache.at < 5 * 60000) return cache.data;
+  const asked = Date.now(); // когда спросили: что опубликовано позже, в ответе ещё могло не быть
   let r;
   try {
     r = await fetch(withKey('/api/portal'), { cache: 'no-store' });
@@ -36,7 +37,7 @@ export async function portalLoad(force = false) {
   if (!r.ok) throw Object.assign(new Error(String(r.status)), { code: 'net' });
   const d = await r.json();
   if (d.places) places = d.places;
-  cache = { at: Date.now(), data: { sofer: d.sofer ?? null, items: d.items ?? [], requests: d.requests ?? [] } };
+  cache = { at: Date.now(), data: { sofer: d.sofer ?? null, items: Array.isArray(d.items) ? d.items : [], requests: d.requests ?? [], asked } };
   return cache.data;
 }
 export const portalCached = () => cache?.data ?? null;
@@ -93,6 +94,16 @@ export function itemFromWork(w, p = w.portal ?? {}) {
   };
   if (p.id) item.id = p.id;
   return item;
+}
+/**
+ * Работы, которые приложение считает опубликованными, а в списке своих изделий на портале их нет:
+ * карточку сняли на странице витрины, с другого устройства или её убрал администратор.
+ * Опубликованное после запроса списка (portal.at >= data.asked) не трогаем — оно в ответ ещё не попало.
+ */
+export function lostOnPortal(works, data) {
+  if (!data || !Array.isArray(data.items)) return [];
+  const ids = new Set(data.items.map((it) => it.id));
+  return works.filter((w) => w.portal?.id && !ids.has(w.portal.id) && !((w.portal.at ?? 0) >= (data.asked ?? Infinity)));
 }
 /** новые заявки — пришедшие после последнего просмотра (отметка общая со страницей портала) */
 export const newRequests = (requests) => { const s = get(SEEN_STORE); return (requests ?? []).filter((r) => String(r.created_at) > s); };
