@@ -119,7 +119,15 @@ export function stageOf(w) {
   for (const st of STAGES) if (w.stages?.[st.id]) s = st;
   return s;
 }
-export const nextStage = (w) => STAGES.find((st) => !w.stages?.[st.id]) ?? null;
+/**
+ * следующий этап — первый неотмеченный ПОСЛЕ текущего: у проданной работы, которой забыли отметить проверку,
+ * дальше ничего нет (а не кнопка «Проверено» на проданной работе)
+ */
+export function nextStage(w) {
+  const cur = stageOf(w);
+  const from = cur ? STAGES.indexOf(cur) + 1 : 0;
+  return STAGES.slice(from).find((st) => !w.stages?.[st.id]) ?? null;
+}
 
 // Паспорт работы (2.2): заказчик, покупатель, магиа, цена, оплата, клаф, дьо, срок, история.
 // Старые поля (client, info.checked/given/sold) остаются: из них берутся значения по умолчанию.

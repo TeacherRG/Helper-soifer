@@ -112,24 +112,31 @@ export function durText(ms, h, m) {
 }
 
 // --- что требует внимания --------------------------------------------------------------------
-/** работа ещё пишется: начата, письмо не отмечено законченным, не проверена */
-export const isWriting = (w) => !!w.stages?.started && !w.writtenAt && !w.stages.checked;
+/** работа ещё пишется: начата, письмо не отмечено законченным, не проверена, не отдана и не продана */
+export const isWriting = (w) => !!w.stages?.started && !w.writtenAt && !w.stages.checked && !w.stages.given && !w.stages.sold;
+/** есть ли за работу долг: цена назначена, работа ушла (отдана или продана), а деньги не отмечены */
+export const owes = (w) => !!String(w.price ?? '').trim() && !w.paid && !!(w.stages?.sold || w.stages?.given);
 /**
- * 2–3 дела для главного экрана, по срочности: просрочено, срок близко (soonDays), ждёт проверки
- * (письмо закончено), ждёт передачи (проверено), ждёт оплаты (отдано, не продано).
- * -> [{ work, why: 'overdue'|'due'|'check'|'give'|'pay', days? }]
+ * 2–3 дела для главного экрана, по срочности: просрочено, срок близко (soonDays), продано, но не оплачено,
+ * ждёт проверки (письмо закончено), ждёт передачи (проверено), отдано и ждёт продажи.
+ * «Оплачено» — отдельная отметка, а не этап: проданная работа без оплаты остаётся в списке, пока деньги не
+ * отмечены, а отданная и уже оплаченная ждёт только отметки «Продано».
+ * -> [{ work, why: 'overdue'|'due'|'unpaid'|'check'|'give'|'sell', days? }]
  */
 export function attention(works, todayIso, dayDiff, soonDays = 7, limit = 3) {
   const out = [];
   for (const w of works) {
     const st = w.stages ?? {};
-    if (st.sold) continue;
+    if (st.sold) {
+      if (owes(w)) out.push({ work: w, why: 'unpaid', rank: 1.9 });
+      continue;
+    }
     if (w.due && !st.given) {
       const d = dayDiff(w.due, todayIso);
       if (d < 0) { out.push({ work: w, why: 'overdue', days: -d, rank: 0 }); continue; }
       if (d <= soonDays) { out.push({ work: w, why: 'due', days: d, rank: 1 + d / 100 }); continue; }
     }
-    if (st.given) out.push({ work: w, why: 'pay', rank: 4 });
+    if (st.given) out.push({ work: w, why: 'sell', rank: 4 });
     else if (st.checked) out.push({ work: w, why: 'give', rank: 3 });
     else if (w.writtenAt) out.push({ work: w, why: 'check', rank: 2 });
   }
