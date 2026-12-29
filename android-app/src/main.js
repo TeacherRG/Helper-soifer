@@ -21,7 +21,7 @@ import { attention, clockMs, dropWorkSessions, durText, endSession, isRunning, i
 import { byLevel, findingText, letterName } from './checktext.js';
 import { checkHelp, dir, LANGS, lang, localItem, localTheme, safety, setLang, soferTip, stopText, t } from './i18n.js';
 
-const VERSION = '2.27.2';
+const VERSION = '2.27.3';
 // номер релиза на GitHub (общий с программой для компьютера) — подставляется при сборке из файла VERSION
 const RELEASE = typeof __RELEASE__ !== 'undefined' ? __RELEASE__ : '';
 const REPO = 'TeacherRG/Helper-soifer';
@@ -3350,6 +3350,6 @@ async function start() {
   window.addEventListener('hashchange', () => openFromHash());
   if (openFromHash()) return;
   const h = location.hash.slice(1);
-  go(TABS.some(([id]) => id === h) ? h : 'day');
+  go(TABS.some(([id]) => id === h) ? h : 'home');
 }
 start();

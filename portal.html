@@ -58,6 +58,20 @@
     .brand { min-width: 0; flex: 1; text-decoration: none; color: inherit; }
     .brand b { display: block; font-size: 17px; line-height: 1.2; }
     .brand small { color: #D9C9B2; font-size: 12px; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    /* управление витриной — часть «Кабинета софера»: та же шапка и та же нижняя плашка, что в приложении */
+    @font-face { font-family: 'Stam Ashkenaz CLM'; src: url(app/fonts/StamAshkenazCLM.ttf) format('truetype'); font-display: swap; }
+    .cab-brand, .cab-tabs { display: none; }
+    body.cab .brand, body.cab .sites { display: none !important; }
+    body.cab { padding-bottom: calc(72px + env(safe-area-inset-bottom)); }
+    body.cab .cab-brand { display: flex; flex: 1; min-width: 0; align-items: center; gap: 10px; color: #F6E7CF; text-decoration: none; }
+    .cab-ttl { font-size: 19px; font-weight: 600; letter-spacing: .2px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .cab-he { font-family: 'Stam Ashkenaz CLM', 'Noto Serif Hebrew', 'David', serif; font-size: 22px; line-height: 1; white-space: nowrap; flex-shrink: 0; color: #FBEFD9; margin-inline-start: auto; }
+    body.cab .cab-tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; display: grid; grid-template-columns: repeat(5, 1fr); background: var(--card); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
+    .cab-ttl:empty { display: none; } .cab-ttl:empty + .cab-he { margin-inline-start: 0; font-size: 25px; }
+    .cab-tabs a { display: flex; flex-direction: column; align-items: center; font-size: 11px; color: var(--muted); padding: 6px 0 8px; min-height: 60px; text-decoration: none; }
+    .cab-tabs a span { font-size: 22px; }
+    .cab-tabs a.on { color: var(--accent); font-weight: 600; }
+    body.cab #toast { bottom: calc(84px + env(safe-area-inset-bottom)); }
     .sites { background: var(--card); border-bottom: 1px solid var(--line); }
     .sites .wrap { display: flex; gap: 6px; padding-top: 6px; padding-bottom: 6px; overflow-x: auto; }
     .sites a { white-space: nowrap; text-decoration: none; color: var(--muted); font-size: 14px; font-weight: 600; padding: 7px 12px; border-radius: 999px; }
@@ -224,6 +238,7 @@
         <span class="logo" aria-hidden="true">ס</span>
         <span style="min-width:0"><b>Портал изделий СТаМ</b><small>Мезузы · тфилин · свитки — с паспортом и проверкой магиа</small></span>
       </a>
+      <a class="cab-brand" href="app/#home" data-notr><span class="cab-ttl" id="cabTtl">Кабинет софера</span><span class="cab-he" lang="he" dir="rtl">חדר הסופר</span></a>
       <a class="happ hidden" href="app/" id="headApp">✍️ Кабинет софера</a>
       <details id="langs" class="langs" data-notr><summary aria-label="Язык / שפה / Language"><span aria-hidden="true">🌐</span><span id="langCur">Рус</span></summary><div class="lmenu" id="langMenu"></div></details>
     </div>
@@ -234,6 +249,8 @@
     <a href="app/" id="navApp">✍️ Кабинет софера</a>
     <a href="stam/" id="navStam"><span class="he">א</span> Навигатор по буквам</a>
   </div></nav>
+
+  <nav class="cab-tabs" id="cabTabs" data-notr aria-label="Кабинет софера"></nav>
 
   <main class="wrap">
     <p id="modeNote" class="note hidden"></p>
@@ -680,7 +697,15 @@
     }
     /** язык в ссылках: только если он пришёл из адреса (иначе ссылки остаются «по языку браузера») */
     const langParam = () => (new URLSearchParams(location.search).get("lang") ? lang : "");
+    const CAB = { ru: ["Кабинет софера", "Главная", "День", "Работы", "Инструменты", "Настройки"], he: ["", "ראשי", "היום", "עבודות", "כלים", "הגדרות"], en: ["Sofer’s Studio", "Home", "Day", "Works", "Tools", "Settings"] };
+    function paintCab() {
+      const c = CAB[lang] || CAB.ru;
+      $("cabTtl").textContent = c[0];
+      $("cabTabs").innerHTML = [["home", "🏠"], ["day", "☀️"], ["works", "✍️"], ["tools", "🧰"], ["settings", "⚙️"]].map(([id, ic], i) =>
+        `<a href="app/#${id}" class="${i ? "" : "on"}"><span>${ic}</span>${c[i + 1]}</a>`).join("");
+    }
     function applyLang() {
+      paintCab();
       document.documentElement.lang = lang;
       const q = new URLSearchParams(location.search);
       const canon = $("canonical");
@@ -917,6 +942,7 @@
       document.body.classList.toggle("storefront", !!(soferSlug && !isOwner));
       $("previewNote").classList.toggle("hidden", !(preview && !isOwner));
       $("headApp").classList.toggle("hidden", !(preview && !isOwner));   // в управлении витриной ссылка уже есть строкой ниже шапки
+      document.body.classList.toggle("cab", !!(CENTRAL && isOwner));
       $("tabs").classList.toggle("hidden", !isOwner);
       $("navStam").classList.toggle("hidden", isOwner);
       document.querySelector(".sitelinks").classList.toggle("hidden", isOwner);   // внизу в управлении — только «Политика использования»   // в управлении витриной навигатор не нужен
