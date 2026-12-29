@@ -20,7 +20,7 @@ import { attention, clockMs, dropWorkSessions, durText, endSession, isRunning, i
 import { byLevel, findingText } from './checktext.js';
 import { checkHelp, dir, LANGS, lang, localItem, localTheme, safety, setLang, soferTip, stopText, t } from './i18n.js';
 
-const VERSION = '2.25.5';
+const VERSION = '2.25.6';
 // номер релиза на GitHub (общий с программой для компьютера) — подставляется при сборке из файла VERSION
 const RELEASE = typeof __RELEASE__ !== 'undefined' ? __RELEASE__ : '';
 const REPO = 'TeacherRG/Helper-soifer';
@@ -1187,7 +1187,8 @@ function viewCheck() {
   let h = `<div class="row"><button class="ghost" data-act="chk-back">${esc(t('fc.back'))}</button><button class="ghost" data-act="chk-help">❓ ${esc(t('help.title'))}</button></div>
     <section class="card head"><h2>${esc(t('fc.title'))}</h2></section>`;
   if (chk.avail === false) return `${h}<section class="card"><p>${esc(t('fc.none'))}</p></section>`;
-  const setupLeft = chk.setup !== null && chk.setup < photoCheck.SETUP_N;
+  const setupOpen = chk.setup !== null && chk.setup < photoCheck.SETUP_N; // свой почерк ещё не выучен
+  const setupLeft = setupOpen && !chkSkip();
   if (setupLeft) {
     const n = photoCheck.SETUP_N;
     h += `<section class="card">
@@ -1206,9 +1207,11 @@ function viewCheck() {
       ${chk.error ? `<p class="warn-t">${esc(chk.error)}</p>` : ''}
       ${chk.msg ? `<p class="chk-ok">${esc(chk.msg)}</p>` : ''}
       ${chk.outbox ? `<p class="muted small">${esc(t('fc.share.wait', { n: chk.outbox }))}</p>` : ''}
+      ${chk.busy ? '' : `<p class="muted small">${esc(t('fc.skip.note'))}</p><div class="row"><button data-act="chk-skip">${esc(t('fc.skip.btn'))}</button></div>`}
     </section>`;
   } else h += `<section class="card">
       <p class="muted">${esc(t('fc.intro'))}</p>
+      ${setupOpen ? `<p class="note-t">${esc(t('fc.skip.on'))} <button class="small" data-act="chk-setup" ${chk.busy ? 'disabled' : ''}>${esc(t('fc.skip.back'))}</button></p>` : ''}
       <label>${esc(t('fc.what'))}<select data-chkwhat ${chk.busy ? 'disabled' : ''}>${[['', 'auto'], ['mezuzah', 'mezuzah'], ['amud', 'amud']].map(([v, k]) => `<option value="${v}" ${chk.what === v ? 'selected' : ''}>${esc(t(`fc.what.${k}`))}</option>`).join('')}</select></label>
       ${chk.what === 'amud' ? `<input type="number" inputmode="numeric" min="1" max="245" data-chkamud value="${esc(chk.amud)}" placeholder="1–245">` : ''}
       <div class="row"><label class="btn primary ${chk.busy ? 'off' : ''}">${esc(t(r ? 'fc.again' : 'fc.pick'))}<input type="file" accept="image/*" data-checkphoto hidden ${chk.busy ? 'disabled' : ''}></label></div>
@@ -1277,6 +1280,10 @@ function fillCheck() {
   img.src = r.imageUrl;
   $('#chk-fig').onclick = (e) => e.currentTarget.classList.toggle('zoom');
 }
+// «Попробовать без настройки»: проверка сразу по встроенной базе почерка; свой почерк можно выучить позже
+const SKIP_KEY = 'sofer_check_skip_setup';
+const chkSkip = () => { try { return localStorage.getItem(SKIP_KEY) === '1'; } catch { return false; } };
+const setChkSkip = (on) => { try { on ? localStorage.setItem(SKIP_KEY, '1') : localStorage.removeItem(SKIP_KEY); } catch {} };
 async function refreshSetup() {
   try {
     chk.setupList = await photoCheck.setupList();
@@ -2811,6 +2818,8 @@ document.addEventListener('click', async (e) => {
     case 'chk-addok': return chkLearn('ok');
     case 'chk-forget': return chkForget(chk.res.tag);
     case 'chk-base': return chkBusy(async (stage) => (chk.cov = await photoCheck.start(stage)));
+    case 'chk-skip': setChkSkip(true); chk.error = chk.msg = ''; chk.log = []; return render();
+    case 'chk-setup': setChkSkip(false); chk.error = chk.msg = ''; return render();
     case 'chk-clear': {
       const c = await dialog(`<h3>${esc(t('fc.ownClearQ', { n: chk.own }))}</h3><div class="row end"><button value="cancel" class="ghost">${esc(t('no'))}</button><button value="ok" class="primary danger-bg">${esc(t('delete'))}</button></div>`);
       return c.v === 'ok' ? chkForget() : null;
