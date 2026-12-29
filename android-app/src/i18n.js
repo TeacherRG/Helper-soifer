@@ -8,6 +8,7 @@ import { CHECK, HELP as CHECK_HELP } from './i18n/check.js';
 import { REVACHIM } from './i18n/revachim.js';
 import { DAY } from './i18n/day.js';
 import { PORTAL } from './i18n/portal.js';
+import { LIGHT } from './i18n/light.js';
 
 export const LANGS = {
   ru: { name: 'Русский', locale: 'ru', dir: 'ltr' },
@@ -622,6 +623,7 @@ for (const l of Object.keys(CHECK)) Object.assign(D[l], CHECK[l]);
 for (const l of Object.keys(DAY)) Object.assign(D[l], DAY[l]);
 for (const l of Object.keys(REVACHIM)) Object.assign(D[l], REVACHIM[l]);
 for (const l of Object.keys(PORTAL)) Object.assign(D[l], PORTAL[l]);
+for (const l of Object.keys(LIGHT)) Object.assign(D[l], LIGHT[l]);
 export const checkHelp = () => CHECK_HELP[cur] ?? CHECK_HELP.ru;
 
 /** строка интерфейса; {имя} — подстановка */

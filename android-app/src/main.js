@@ -16,12 +16,13 @@ import { Share } from '@capacitor/share';
 import * as photoCheck from './check.js';
 import * as ktavShare from './ktavshare.js';
 import * as revachim from './revachim.js';
+import * as light from './light.js';
 import { itemFromWork, keyFrom, markRequestsSeen, newRequests, photoDataUrl, portalDelete, loadPlaces, portalApply, portalKey, portalLoad, portalPlaces, portalSave, setPortalKey, SITE_URL, statusOf } from './portal.js';
 import { attention, clockMs, dropWorkSessions, durText, endSession, isRunning, isWriting, partsMs, pauseSession, resumeSession, sessionMs, settleSession, startSession, workMs, writtenMs } from './session.js';
 import { byLevel, findingText, letterName } from './checktext.js';
 import { checkHelp, dir, LANGS, lang, localItem, localTheme, safety, setLang, soferTip, stopText, t } from './i18n.js';
 
-const VERSION = '2.27.5';
+const VERSION = '2.28.0';
 // номер релиза на GitHub (общий с программой для компьютера) — подставляется при сборке из файла VERSION
 const RELEASE = typeof __RELEASE__ !== 'undefined' ? __RELEASE__ : '';
 const REPO = 'TeacherRG/Helper-soifer';
@@ -60,7 +61,7 @@ const NAVIGATOR_URL = 'https://teacherrg.github.io/Helper-soifer/stam/'; // по
 const RELEASES_URL = 'https://github.com/TeacherRG/Helper-soifer/releases/latest';
 const TABS = [['home', '🏠'], ['day', '☀️'], ['works', '✍️'], ['tools', '🧰'], ['settings', '⚙️']];
 /** экраны без своей кнопки внизу: какая кнопка подсвечена */
-const TAB_OF = { store: 'home', study: 'tools', stats: 'tools', gaps: 'tools' };
+const TAB_OF = { store: 'home', study: 'tools', stats: 'tools', gaps: 'tools', light: 'tools' };
 
 // --- язык ------------------------------------------------------------------------------------
 /** тёмная/светлая тема: 'auto' следует настройке телефона */
@@ -175,6 +176,7 @@ const btns = (ok, okLabel, extra = '') =>
 
 // --- вкладки ---------------------------------------------------------------------------------
 function go(name) {
+  if (tab === 'light' && name !== 'light') light.stop(); // датчик освещённости нужен только на своём экране
   tab = name;
   document.querySelectorAll('nav.tabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === (TAB_OF[name] ?? name)));
   render();
@@ -188,6 +190,10 @@ function render() {
   else if (tab === 'gaps') {
     main.innerHTML = `<div class="row"><button class="ghost" data-tab="tools">${esc(t('gp.back'))}</button></div><section class="card head"><h2>${esc(t('gp.title'))}</h2></section>${revachim.view(t, esc)}`;
     revachim.mount(main, { t, toast, rerender: () => tab === 'gaps' && render() });
+  }
+  else if (tab === 'light') {
+    main.innerHTML = `<div class="row"><button class="ghost" data-tab="tools">${esc(t('gp.back'))}</button></div><section class="card head"><h2>${esc(t('lx.title'))}</h2></section>${light.view(t, esc)}`;
+    light.mount(main, { t, esc, rerender: () => tab === 'light' && render() });
   }
   else if (tab === 'day') {
     main.innerHTML = viewDay();
@@ -253,6 +259,7 @@ function viewTools() {
       ${row('data-act="chk-open"', '🔍', t('tools.check'), t('tools.checkSub'))}
       ${row('data-tab="gaps"', '📏', t('gp.open').replace(/^\P{L}+/u, ''), t('tools.gapsSub'))}
       ${row('data-act="lamp"', '💡', t('tools.lamp'), t('tools.lampSub'))}
+      ${row('data-tab="light"', '🔆', t('tools.light'), t('tools.lightSub'))}
       <a class="tool" href="${NAVIGATOR_URL}" target="_blank" rel="noopener"><span class="tile-ic">א</span><span><b>${esc(t('tools.forum'))}</b><small>${esc(t('tools.forumSub'))}</small></span></a>
       ${row('data-tab="study"', '📖', t('tab.study'), t('tools.studySub'))}
       ${row('data-tab="stats"', '📊', t('tab.stats'), t('tools.statsSub'))}
@@ -3345,7 +3352,7 @@ async function start() {
     loadPortal();
     commit(true);
     // экран проверки не перерисовываем: приложение возвращается из камеры, и выбранный снимок потерялся бы
-    if (!(checkOpen && tab === 'works') && tab !== 'gaps') render();
+    if (!(checkOpen && tab === 'works') && tab !== 'gaps' && tab !== 'light') render();
   });
   window.addEventListener('hashchange', () => openFromHash());
   if (openFromHash()) return;
