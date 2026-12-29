@@ -39,6 +39,19 @@ export async function setupDone() {
   return new Set(all.filter((s) => String(s.tag).startsWith(SETUP)).map((s) => s.tag)).size;
 }
 
+/** выученные настроечные мезузы по порядку: [{ tag, n — образцов, at }] — чтобы ошибочный снимок можно было убрать */
+export async function setupList() {
+  const by = new Map();
+  for (const s of await learnedSamples()) {
+    if (!String(s.tag).startsWith(SETUP)) continue;
+    const o = by.get(s.tag) ?? { tag: s.tag, n: 0, at: s.at ?? 0 };
+    o.n++;
+    o.at = Math.min(o.at, s.at ?? o.at);
+    by.set(s.tag, o);
+  }
+  return [...by.values()].sort((a, b) => a.at - b.at);
+}
+
 let worker = null;
 let ready = null;
 let seq = 0;
@@ -46,7 +59,8 @@ const waiting = new Map();
 let onStage = () => {};
 
 // сколько ждать ответа: телефон без памяти может молча остановить Python — тогда ответа не будет никогда
-const LIMIT = { init: 240e3, check: 180e3 };
+// На сервере разбор мезузы — около 30 с; телефон в несколько раз медленнее, поэтому ждём до 6 минут.
+const LIMIT = { init: 300e3, check: 360e3 };
 function call(op, args = {}, transfer = []) {
   if (!worker) return Promise.reject(new Error('worker'));
   return new Promise((res, rej) => {
