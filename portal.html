@@ -28,6 +28,9 @@
   <meta name="twitter:card" content="summary" />
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"Портал изделий СТаМ","alternateName":"פורטל מוצרי סת״ם","url":"https://teacherrg.github.io/Helper-soifer/","inLanguage":["ru","he","en"]}</script>
   <!-- Стили вшиты в страницу: портал работает и без интернета. Оформление — как у «Кабинета софера»: PORTAL_DESIGN.md -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Frank+Ruhl+Libre:wght@500;700&family=Manrope:wght@400;500;600&display=swap" />
   <style>
     :root {
       --bg: #F4EEE4; --card: #FFFDF8; --ink: #2B2118; --muted: #7A6A5A; --line: #E4D8C6; --head: #3B2A1A; --head-ink: #FBF3E4;
@@ -171,6 +174,7 @@
     .pass h2 { font-size: 26px; line-height: 1.2; overflow-wrap: anywhere; margin-top: 8px; }
     .kicker { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); }
     dl.facts { margin: 14px 0 0; display: grid; grid-template-columns: auto 1fr; gap: 8px 14px; font-size: 15px; }
+    dl.facts > div { display: contents; }
     dl.facts dt { color: var(--muted); } dl.facts dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
     .magia { margin-top: 14px; background: var(--ok-bg); border-radius: 14px; padding: 12px 14px; }
     .magia.wait { background: var(--wait-bg); }
@@ -227,6 +231,115 @@
       body:has(.cta.sticky) footer { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
     }
     @media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
+    /* ── Витрина для покупателя (body.shop): типографика и подача галереи. Управление софера не затрагивается. ── */
+    body.shop { --bg: #F7F3EC; --card: #FFFFFF; --ink: #17130F; --muted: #7C7266; --line: #E6DED1; --accent: #8C6A3F; --accent-ink: #fff; --gold: #B08D57; --soft: #F1EBE0;
+      --serif: 'Cormorant Garamond', 'Frank Ruhl Libre', 'Times New Roman', serif; --sans: 'Manrope', 'Assistant', system-ui, -apple-system, 'Segoe UI', sans-serif;
+      background: var(--bg); font-family: var(--sans); font-size: 16px; letter-spacing: .005em; -webkit-font-smoothing: antialiased; }
+    @media (prefers-color-scheme: dark) { body.shop { --bg: #12100D; --card: #1A1713; --ink: #F2ECE2; --muted: #A89C8C; --line: #2E2921; --accent: #C9A46B; --accent-ink: #14110D; --gold: #C9A46B; --soft: #1F1B16; } }
+    body.shop .wrap { max-width: 1180px; padding: 0 24px; }
+    body.shop header.top { background: color-mix(in srgb, var(--bg) 88%, transparent); color: var(--ink); backdrop-filter: saturate(1.2) blur(14px); -webkit-backdrop-filter: saturate(1.2) blur(14px); border-bottom: 1px solid var(--line); }
+    body.shop header.top .wrap { padding-top: 16px; padding-bottom: 16px; }
+    body.shop .logo { display: none; }
+    body.shop .brand b { font-family: var(--sans); font-size: 12px; font-weight: 600; letter-spacing: .22em; text-transform: uppercase; }
+    body.shop .brand small { display: none; }
+    body.shop #langs summary { border: 0; background: none; color: var(--ink); font-size: 12px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; padding: 6px 0; min-height: 0; }
+    body.shop #langs summary span[aria-hidden] { display: none; }
+    body.shop main.wrap { padding: 0 24px 120px; gap: 0; }
+    body.shop .card { background: none; border: 0; border-radius: 0; box-shadow: none; padding: 0; }
+    body.shop .note { margin-top: 16px; background: var(--soft); border-radius: 2px; }
+
+    body.shop .hero { text-align: center; padding: clamp(56px, 11vw, 128px) 0 clamp(40px, 7vw, 80px); position: relative; overflow: visible; }
+    body.shop .hero::before, body.shop .hero::after { display: none; }
+    body.shop .hero .kicker { display: block; font-size: 11px; letter-spacing: .34em; color: var(--gold); font-weight: 600; margin-bottom: 22px; }
+    body.shop .hero h1 { font-family: var(--serif); font-weight: 500; font-size: clamp(40px, 8.4vw, 92px); line-height: 1.02; letter-spacing: -.01em; margin: 0 auto; max-width: 14em; }
+    body.shop .hero h1 .alt { display: block; font-family: 'Frank Ruhl Libre', var(--serif); font-weight: 500; font-size: .46em; line-height: 1.3; margin-top: .5em; color: var(--muted); letter-spacing: .02em; }
+    body.shop .hero h1::after { content: ""; display: block; width: 56px; height: 1px; background: var(--gold); margin: clamp(24px, 4vw, 40px) auto 0; }
+    body.shop .hero p { max-width: 34em; margin: clamp(20px, 3vw, 28px) auto 0; color: var(--muted); font-size: 16px; line-height: 1.7; }
+    body.shop .steps { justify-content: center; gap: 10px 34px; margin-top: 30px; }
+    body.shop .steps li { background: none; border: 0; padding: 0; font-size: 13px; letter-spacing: .04em; color: var(--muted); gap: 10px; }
+    body.shop .steps i { width: auto; height: auto; background: none; color: var(--gold); font-family: var(--serif); font-size: 22px; font-weight: 500; }
+    body.shop #heroBack { margin-top: 26px !important; }
+    body.shop button.small, body.shop .btn.small { border: 0; background: none; padding: 0; min-height: 0; border-radius: 0; font-size: 12px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); border-bottom: 1px solid transparent; }
+    body.shop button.small:hover, body.shop .btn.small:hover { color: var(--ink); border-bottom-color: var(--gold); }
+
+    body.shop .bar { border-top: 1px solid var(--line); padding-top: 26px; gap: 14px 22px; align-items: baseline; }
+    body.shop .bar h2 { flex: 0 0 auto; font-family: var(--sans); font-size: 11px; font-weight: 600; letter-spacing: .3em; text-transform: uppercase; color: var(--muted); }
+    body.shop .chips { flex: 1 1 auto; gap: 22px; justify-content: flex-end; padding: 0; }
+    body.shop .chips button { border: 0; background: none; border-radius: 0; padding: 4px 0; min-height: 0; font-size: 13px; font-weight: 500; letter-spacing: .04em; color: var(--muted); border-bottom: 1px solid transparent; }
+    body.shop .chips button.on { background: none; color: var(--ink); border-bottom-color: var(--ink); }
+    body.shop .chips button small { font-size: 11px; margin-inline-start: 4px; }
+    body.shop .bar input[type=search], body.shop .bar select { flex: 1 1 100%; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; padding: 10px 0; font-size: 15px; }
+    body.shop .bar input[type=search]:focus { outline: 0; border-bottom-color: var(--ink); }
+
+    body.shop .grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: clamp(36px, 5vw, 64px) clamp(20px, 3vw, 40px); margin-top: clamp(28px, 4vw, 48px); }
+    body.shop .item { background: none; border: 0; border-radius: 0; overflow: visible; animation: shopIn .7s cubic-bezier(.2,.7,.2,1) both; }
+    body.shop .item:nth-child(2) { animation-delay: .06s; } body.shop .item:nth-child(3) { animation-delay: .12s; } body.shop .item:nth-child(n+4) { animation-delay: .18s; }
+    @keyframes shopIn { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+    @media (prefers-reduced-motion: reduce) { body.shop .item { animation: none; } }
+    body.shop .item:hover { transform: none; box-shadow: none; }
+    body.shop .pic { aspect-ratio: 4 / 5; background: var(--soft); overflow: hidden; border-radius: 2px; }
+    body.shop .pic img { transition: transform 1.1s cubic-bezier(.2,.7,.2,1), filter .6s; }
+    body.shop .item:hover .pic img { transform: scale(1.045); }
+    body.shop .pic .ph { font: 500 clamp(96px, 16vw, 150px)/1 'Frank Ruhl Libre', var(--serif); color: var(--gold); opacity: .5; }
+    body.shop .st { background: none !important; padding: 0; border-radius: 0; font-size: 10.5px; font-weight: 600; letter-spacing: .2em; text-transform: uppercase; color: var(--muted); box-shadow: none; }
+    body.shop .st::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: currentColor; margin-inline-end: 8px; vertical-align: 1px; }
+    body.shop .st.ready { color: #4F7A5E; } body.shop .st.magia { color: var(--gold); } body.shop .st.sold { color: var(--muted); }
+    body.shop .pic .st { top: 14px; inset-inline-start: 14px; background: color-mix(in srgb, var(--card) 86%, transparent) !important; padding: 6px 10px; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); box-shadow: none; }
+    body.shop .item.is-sold .pic img { filter: grayscale(.85) opacity(.72); }
+    body.shop .item .body { padding: 18px 0 0; gap: 6px; }
+    body.shop .item .body > .muted { order: -1; font-size: 10.5px; letter-spacing: .22em; text-transform: uppercase; color: var(--muted); }
+    body.shop .item h3 { font-family: var(--serif); font-weight: 500; font-size: 26px; line-height: 1.15; letter-spacing: -.005em; }
+    body.shop .item .sum { font-size: 14px; color: var(--muted); line-height: 1.55; }
+    body.shop .item .foot { margin-top: 8px; padding-top: 14px; border-top: 1px solid var(--line); align-items: baseline; }
+    body.shop .item .foot b { font-size: 15px; font-weight: 600; font-variant-numeric: lining-nums tabular-nums; }
+    body.shop .item .foot span { color: var(--muted); font-size: 11px; font-weight: 600; letter-spacing: .18em; text-transform: uppercase; transition: color .3s; }
+    body.shop .item:hover .foot span { color: var(--ink); }
+    body.shop .empty { padding: 80px 12px; font-family: var(--serif); font-size: 22px; }
+    body.shop .empty .he { display: none; }
+
+    body.shop .pass-top { padding: 22px 0; margin: 0; border-bottom: 1px solid var(--line); }
+    body.shop .pass { grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); gap: clamp(28px, 6vw, 88px); padding-top: clamp(24px, 4vw, 56px); }
+    body.shop .pass .pic { aspect-ratio: auto; border: 0; border-radius: 2px; background: var(--soft); position: sticky; top: 84px; }
+    body.shop .pass .pic img { object-fit: contain; height: auto; max-height: 78vh; background: var(--soft); }
+    body.shop .pass .pic .ph { padding: 22% 0; }
+    body.shop .pass .kicker { font-size: 11px; letter-spacing: .3em; color: var(--gold); font-weight: 600; }
+    body.shop .pass h2 { font-family: var(--serif); font-weight: 500; font-size: clamp(38px, 5.4vw, 64px); line-height: 1.04; letter-spacing: -.01em; margin-top: 14px; }
+    body.shop dl.facts { margin-top: 30px; display: block; font-size: 15px; border-top: 1px solid var(--line); }
+    body.shop dl.facts > div { display: flex; justify-content: space-between; gap: 24px; padding: 15px 0; border-bottom: 1px solid var(--line); }
+    body.shop dl.facts dt { color: var(--muted); font-size: 11px; letter-spacing: .2em; text-transform: uppercase; padding-top: 3px; white-space: nowrap; }
+    body.shop dl.facts dt .he { display: none; }
+    body.shop dl.facts dd { font-weight: 500; text-align: end; }
+    body.shop dl.facts a { color: inherit; text-decoration: none; border-bottom: 1px solid var(--gold); }
+    body.shop div.magia { background: none !important; border-radius: 0; padding: 4px 0 4px 22px; margin-top: 34px; border-inline-start: 1px solid var(--gold); }
+    html[dir=rtl] body.shop div.magia { padding: 4px 22px 4px 0; }
+    body.shop div.magia b { font-size: 11px; letter-spacing: .26em; color: var(--gold); font-weight: 600; margin-bottom: 10px; }
+    body.shop div.magia b .he { display: none; }
+    body.shop div.magia .q { font-family: var(--serif); font-size: 25px; line-height: 1.35; font-style: italic; }
+    body.shop .cta { margin-top: 38px; flex-direction: column; align-items: stretch; gap: 14px; }
+    body.shop .cta .primary, body.shop button.primary { background: var(--ink); color: var(--bg); border: 1px solid var(--ink); border-radius: 0; min-height: 58px; flex: none; font-size: 12px; font-weight: 600; letter-spacing: .26em; text-transform: uppercase; transition: background .35s, color .35s; }
+    body.shop .cta .primary:hover, body.shop button.primary:hover { background: transparent; color: var(--ink); }
+    body.shop .cta .extra, body.shop .cta .muted { text-align: center; font-size: 13px; line-height: 1.6; }
+    body.shop .pass-id { margin-top: 26px !important; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+    body.shop .pass-id code { background: none; padding: 0; font-family: var(--sans); letter-spacing: .04em; text-transform: none; }
+    body.shop footer { border-top: 1px solid var(--line); padding: 34px 24px 46px; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; }
+    body.shop footer a { text-decoration: none; }
+    body.shop input, body.shop textarea, body.shop select { border-radius: 0; }
+    body.shop .modal { background: rgba(23,19,15,.6); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+    body.shop .modal:not(.zoom) > div { border-radius: 0; padding: 30px 26px; gap: 16px; }
+    body.shop .modal .kicker { font-size: 11px; letter-spacing: .3em; color: var(--gold); font-weight: 600; }
+    body.shop .modal h3 { font-family: var(--serif); font-weight: 500; font-size: 34px !important; line-height: 1.1; margin-top: 8px; }
+    body.shop .modal input, body.shop .modal textarea { border: 0; border-bottom: 1px solid var(--line); padding: 12px 0; background: none; }
+    body.shop .modal input:focus, body.shop .modal textarea:focus { outline: 0; border-bottom-color: var(--ink); }
+    body.shop .modal.zoom img { border-radius: 0; }
+    @media (max-width: 760px) {
+      body.shop .wrap { padding: 0 20px; }
+      body.shop main.wrap { padding: 0 20px 130px; }
+      body.shop .pass { grid-template-columns: minmax(0, 1fr); }
+      body.shop .pass .pic { position: static; margin: 0 -20px; border-radius: 0; }
+      body.shop .chips { justify-content: flex-start; flex: 1 1 100%; }
+      body.shop .cta.sticky { background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-top: 1px solid var(--line); padding: 12px 20px calc(12px + env(safe-area-inset-bottom)); }
+      body.shop .item h3 { font-size: 28px; }
+    }
   </style>
 </head>
 <body>
@@ -258,6 +371,7 @@
 
     <!-- витрина: что это за место и как купить -->
     <section id="hero" class="card hero hidden">
+      <span class="kicker hidden" id="heroKicker"></span>
       <h1 id="heroTitle">Портал изделий СТаМ</h1>
       <p id="heroText"></p>
       <ol class="steps" id="heroSteps">
@@ -462,6 +576,9 @@
     // Ключ словаря — русская строка; значение — [иврит, английский]. Чего нет в словаре, остаётся по-русски.
     const DICT = {
       "Портал изделий СТаМ — мезузы, тфилин, свитки с паспортом": ["פורטל מוצרי סת״ם — מזוזות, תפילין וספרים עם תעודה", "STaM items portal — mezuzot, tefillin and scrolls with a certificate"],
+      "Софер СТаМ": ["סופר סת״ם", "Sofer STaM"],
+      "Смотреть": ["לצפייה", "View"],
+      "Работ на витрине: {n}. У каждой — паспорт: кто писал и что показала проверка магиа.": ["עבודות בחלון הראווה: {n}. לכל אחת תעודה: מי כתב ומה העלתה ההגהה.", "Works on display: {n}. Each has a certificate: who wrote it and what the magiah’s check showed."],
       "Портал изделий СТаМ": ["פורטל מוצרי סת״ם", "STaM items portal"],
       "Мезузы · тфилин · свитки — с паспортом и проверкой магиа": ["מזוזות · תפילין · ספרים — עם תעודה והגהה", "Mezuzot · tefillin · scrolls — with a certificate and a magiah check"],
       "🏷 Портал изделий": ["🏷 פורטל המוצרים", "🏷 Items portal"],
@@ -943,6 +1060,7 @@
       $("previewNote").classList.toggle("hidden", !(preview && !isOwner));
       $("headApp").classList.toggle("hidden", !(preview && !isOwner));   // в управлении витриной ссылка уже есть строкой ниже шапки
       document.body.classList.toggle("cab", !!(CENTRAL && isOwner));
+      document.body.classList.toggle("shop", !isOwner);
       $("tabs").classList.toggle("hidden", !isOwner);
       $("navStam").classList.toggle("hidden", isOwner);
       document.querySelector(".sitelinks").classList.toggle("hidden", isOwner);   // внизу в управлении — только «Политика использования»   // в управлении витриной навигатор не нужен
@@ -967,9 +1085,14 @@
       $("sharePage").classList.toggle("hidden", !navigator.share);
       // витрина
       const one = soferSlug && !isOwner;
-      $("heroTitle").textContent = one ? T("Софер {name}", { name: soferName(soferSlug) }) : T("Мезузы, тфилин и свитки — напрямую от софера");
+      if (one) {   // витрина: имя софера крупно, второе написание имени — строкой ниже
+        const [first, ...rest] = String(soferName(soferSlug)).split(/\s+[·|/]\s+/);
+        $("heroTitle").innerHTML = `${esc(first)}${rest.length ? `<span class="alt">${esc(rest.join(" · "))}</span>` : ""}`;
+      } else $("heroTitle").textContent = T("Мезузы, тфилин и свитки — напрямую от софера");
+      $("heroKicker").textContent = one ? T("Софер СТаМ") : T("Портал изделий СТаМ");
+      $("heroKicker").classList.toggle("hidden", isOwner);
       $("heroText").textContent = one
-        ? T("Изделий на портале: {n}. У каждого — паспорт: пергамент, чернила и проверка магиа.", { n: items.length })
+        ? T("Работ на витрине: {n}. У каждой — паспорт: кто писал и что показала проверка магиа.", { n: items.length })
         : T("У каждого изделия — паспорт: кто писал, какой пергамент и чернила, что показала проверка магиа. Заявка уходит прямо соферу.");
       $("heroSteps").classList.toggle("hidden", !!one);
       $("heroBack").classList.toggle("hidden", !one);
@@ -1090,17 +1213,20 @@
           ${CENTRAL || !online ? `<button class="small danger" data-del="${esc(item.id)}">${T("Снять")}</button>` : ""}
         </div>`;
       grid.innerHTML = list.map(item => `${owner ? `<div class="own-item">` : ""}
-        <a class="item" href=""${esc(pageUrl({ item: item.id, sofer: soferSlug, lang: langParam() }))}" data-open="${esc(item.id)}">
+        <a class="item ${item.status === "sold" ? "is-sold" : ""}" href="${esc(pageUrl({ item: item.id, sofer: soferSlug, lang: langParam() }))}" data-open="${esc(item.id)}">
           <span class="pic">${picHtml(item)}${stBadge(item.status)}</span>
           <span class="body">
             <h3>${esc(trw(item.title))}</h3>
             <span class="muted small">${esc(trw(item.type))}${item.sofer_name && !owner && !soferSlug ? ` · ${T("софер {name}", { name: esc(item.sofer_name) })}` : ""}</span>
             ${item.magia_summary ? `<span class="sum">${esc(trw(item.magia_summary))}</span>` : ""}
-            <span class="foot"><b>${esc(priceOf(item))}</b><span>${T("Паспорт →")}</span></span>
+            <span class="foot"><b>${esc(priceOf(item))}</b><span>${T(owner ? "Паспорт →" : "Смотреть")}</span></span>
           </span>
         </a>${owner ? `${manage(item)}</div>` : ""}`).join("");
     }
 
+    // строка паспорта; пустое значение не показывается вовсе (без прочерков)
+    const fact = (name, value) => (value ? `<div><dt>${name}</dt><dd>${value}</dd></div>` : "");
+    const dateText = d => { const t = new Date(`${String(d).slice(0, 10)}T12:00:00`); return isNaN(t) ? String(d || "") : t.toLocaleDateString(lang === "he" ? "he-IL" : lang === "en" ? "en-GB" : "ru-RU", { day: "numeric", month: "long", year: "numeric" }); };
     function renderPassport() {
       const item = items.find(i => i.id === selectedId) || items[0];
       const box = $("passportView");
@@ -1120,14 +1246,14 @@
             <h2>${esc(trw(item.title))}</h2>
             <p style="margin-top:8px">${stBadge(item.status)}</p>
             <dl class="facts">
-              <dt>${T("Вид")}</dt><dd>${esc(trw(item.type))}</dd>
-              ${item.sofer_name ? `<dt>${T("Софер")}</dt><dd><a href="${esc(pageUrl({ sofer: item.sofer_slug }))}" data-sofer="${esc(item.sofer_slug)}">${esc(item.sofer_name)}</a></dd>` : ""}
-              <dt>${T("Пергамент")} <span class="he">קלף</span></dt><dd>${esc(item.klaf_batch_id) || "—"}</dd>
-              <dt>${T("Чернила")} <span class="he">דיו</span></dt><dd>${esc(item.dio_batch_id) || "—"}</dd>
-              <dt>${T("Цена")}</dt><dd>${esc(priceOf(item))}</dd>
-              <dt>${T("Обновлено")}</dt><dd>${esc(item.updated_at)}</dd>
+              ${fact(T("Вид"), esc(trw(item.type)))}
+              ${item.sofer_name ? fact(T("Софер"), `<a href="${esc(pageUrl({ sofer: item.sofer_slug }))}" data-sofer="${esc(item.sofer_slug)}">${esc(item.sofer_name)}</a>`) : ""}
+              ${fact(`${T("Пергамент")} <span class="he">קלף</span>`, esc(item.klaf_batch_id))}
+              ${fact(`${T("Чернила")} <span class="he">דיו</span>`, esc(item.dio_batch_id))}
+              ${fact(T("Цена"), esc(priceOf(item)))}
+              ${fact(T("Обновлено"), esc(dateText(item.updated_at)))}
             </dl>
-            <div class="magia ${item.status === "magia" ? "wait" : ""}"><b>${T("Проверка")} <span class="he">מגיה</span></b>${esc(trw(item.magia_summary)) || T("Сведений о проверке пока нет.")}</div>
+            ${item.magia_summary || owner ? `<div class="magia ${item.status === "magia" ? "wait" : ""}"><b>${T("Проверка")} <span class="he">מגיה</span></b><span class="q">${esc(trw(item.magia_summary)) || T("Сведений о проверке пока нет.")}</span></div>` : ""}
             ${owner ? `
               <div class="owner-box">
                 <span class="small muted" style="flex:1 1 100%">${T("Видно только вам")}${reqN ? T(" · заявок на это изделие: {n}", { n: reqN }) : ""}</span>
@@ -1140,7 +1266,7 @@
                   : `<button class="primary" data-order="${esc(item.id)}">${T("Оставить заявку")}</button>
                      <span class="muted small extra">${T("Софер свяжется с вами сам. Оплата на портале не проводится.")}</span>`}
               </div>`}
-            <p class="muted small" style="margin-top:12px">${T("№ паспорта:")} <code>${esc(item.id)}</code></p>
+            <p class="muted small pass-id" style="margin-top:12px">${T("№ паспорта:")} <code>${esc(item.id)}</code></p>
           </div>
         </div>`;
     }
