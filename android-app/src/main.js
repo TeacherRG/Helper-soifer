@@ -20,7 +20,7 @@ import { attention, clockMs, dropWorkSessions, durText, endSession, isRunning, i
 import { byLevel, findingText, letterName } from './checktext.js';
 import { checkHelp, dir, LANGS, lang, localItem, localTheme, safety, setLang, soferTip, stopText, t } from './i18n.js';
 
-const VERSION = '2.26.0';
+const VERSION = '2.27.0';
 // номер релиза на GitHub (общий с программой для компьютера) — подставляется при сборке из файла VERSION
 const RELEASE = typeof __RELEASE__ !== 'undefined' ? __RELEASE__ : '';
 const REPO = 'TeacherRG/Helper-soifer';
@@ -28,7 +28,7 @@ let setPage = null; // подстраница настроек: 'help' | 'about'
 let S = load();
 const $ = (sel, el = document) => el.querySelector(sel);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-let tab = 'day';
+let tab = 'home';
 let studyDay = null;
 let studyTok = 0;
 let workFilter = 'active';
@@ -57,7 +57,9 @@ const HE_TITLE = 'חדר הסופר'; // в шапке, шрифтом СТаМ 
 const APK_URL = 'https://github.com/TeacherRG/Helper-soifer/releases/latest/download/sofer-day.apk';
 const NAVIGATOR_URL = 'https://teacherrg.github.io/Helper-soifer/stam/'; // поиск разборов по букве и виду дефекта
 const RELEASES_URL = 'https://github.com/TeacherRG/Helper-soifer/releases/latest';
-const TABS = [['day', '☀️'], ['works', '✍️'], ['study', '📖'], ['stats', '📊'], ['settings', '⚙️']];
+const TABS = [['home', '🏠'], ['day', '☀️'], ['works', '✍️'], ['tools', '🧰'], ['settings', '⚙️']];
+/** экраны без своей кнопки внизу: какая кнопка подсвечена */
+const TAB_OF = { store: 'home', study: 'tools', stats: 'tools' };
 
 // --- язык ------------------------------------------------------------------------------------
 /** тёмная/светлая тема: 'auto' следует настройке телефона */
@@ -105,7 +107,7 @@ function applyLang() {
   if (canon && URL_LANG) canon.href = `${canon.href.split('?')[0]}?lang=${URL_LANG}`; // своя каноническая у каждой языковой версии
   // название — кнопка «домой»; ивритская надпись — шрифтом СТаМ, видна всегда: из любой вкладки и подстраницы на главный экран
   $('header.top').innerHTML = `<h1 class="hdr-h"><button class="hdr-home" data-act="home" aria-label="${esc(t('tab.day'))}">${lang() === 'he' ? `<span class="ttl stam">${HE_TITLE}</span>` : `<span class="ttl">${esc(t('app.title'))}</span><span class="he">${HE_TITLE}</span>`}</button></h1>${langMenu()}<button class="hdr-help" data-act="help" aria-label="${esc(t('help.title'))}">?</button>`;
-  $('nav.tabs').innerHTML = TABS.map(([id, ic]) => `<button data-tab="${id}" class="${tab === id ? 'on' : ''}"><span>${ic}</span>${esc(t(`tab.${id}`))}</button>`).join('');
+  $('nav.tabs').innerHTML = TABS.map(([id, ic]) => `<button data-tab="${id}" class="${(TAB_OF[tab] ?? tab) === id ? 'on' : ''}"><span>${ic}</span>${esc(t(`tab.${id}`))}</button>`).join('');
   setupChannels(t).catch(() => {});
 }
 
@@ -173,13 +175,16 @@ const btns = (ok, okLabel, extra = '') =>
 // --- вкладки ---------------------------------------------------------------------------------
 function go(name) {
   tab = name;
-  document.querySelectorAll('nav.tabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === name));
+  document.querySelectorAll('nav.tabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === (TAB_OF[name] ?? name)));
   render();
   window.scrollTo(0, 0);
 }
 function render() {
   const main = $('#main');
-  if (tab === 'day') {
+  if (tab === 'home') main.innerHTML = viewHome();
+  else if (tab === 'store') main.innerHTML = viewStore();
+  else if (tab === 'tools') main.innerHTML = viewTools();
+  else if (tab === 'day') {
     main.innerHTML = viewDay();
     hydrate(main);
     fillDayAsync();
@@ -206,6 +211,74 @@ function render() {
     main.innerHTML = viewSettings();
     photoCount().then((n) => n && $('#photos-note') && ($('#photos-note').textContent = t('set.photosNote', { n })));
   }
+}
+
+// --- главный экран: четыре плитки ------------------------------------------------------------
+function viewHome() {
+  const iso = today();
+  const day = S.days[iso] ?? {};
+  const rest = restReason(iso);
+  const nb = nextBreak(S);
+  const sw = sessWork();
+  const dayLine = sw ? t('home.dayWriting', { work: workLabel(sw) })
+    : rest ? t('day.rest', { what: t(`rest.${rest}`) })
+    : nb && S.settings.breaksOn && !day.off ? t('home.dayBreak', { time: clock(nb) })
+    : t('home.daySub');
+  const inWork = S.works.filter((w) => !w.stages?.checked && !w.stages?.sold).length;
+  const ready = S.works.filter((w) => w.stages?.checked || w.stages?.sold).length;
+  const d = portal.data;
+  const fresh = d ? newRequests(d.requests).length : 0;
+  const storeLine = !portalKey() ? t('home.storeOff') : fresh ? t('pt.reqNew', { n: fresh }) : d ? t('pt.dayOn', { n: d.items?.length ?? 0 }) : t('home.storeSub');
+  const tile = (go, ic, name, sub, hot = false) => `<button class="hm-tile ${hot ? 'hot' : ''}" data-tab="${go}"><span class="tile-ic">${ic}</span><b>${esc(name)}</b><small>${esc(sub)}</small></button>`;
+  return `<section class="card head compact"><b>${esc(civilDate(iso))}</b><span class="he-date">${esc(jewishDate(iso))}</span></section>
+    <div class="hm-tiles">
+      ${tile('day', '☀️', t('home.day'), dayLine)}
+      ${tile('works', '✍️', t('home.works'), t('home.worksSub', { a: inWork, b: ready }))}
+      ${tile('store', '🏪', t('home.store'), storeLine, fresh > 0)}
+      ${tile('tools', '🧰', t('home.tools'), t('home.toolsSub'))}
+    </div>`;
+}
+function viewStore() {
+  return `<h2 class="pg-h">🏪 ${esc(t('home.store'))}</h2>${dayPortalCard()}`;
+}
+function viewTools() {
+  const row = (attr, ic, name, sub) => `<button class="tool" ${attr}><span class="tile-ic">${ic}</span><span><b>${esc(name)}</b><small>${esc(sub)}</small></span></button>`;
+  return `<h2 class="pg-h">🧰 ${esc(t('home.tools'))}</h2>
+    <div class="tools">
+      ${row('data-act="chk-open"', '🔍', t('tools.check'), t('tools.checkSub'))}
+      ${row('data-act="lamp"', '💡', t('tools.lamp'), t('tools.lampSub'))}
+      <a class="tool" href="${NAVIGATOR_URL}" target="_blank" rel="noopener"><span class="tile-ic">א</span><span><b>${esc(t('tools.forum'))}</b><small>${esc(t('tools.forumSub'))}</small></span></a>
+      ${row('data-tab="study"', '📖', t('tab.study'), t('tools.studySub'))}
+      ${row('data-tab="stats"', '📊', t('tab.stats'), t('tools.statsSub'))}
+      ${row('data-act="scan"', '📷', t('qr.scan').replace(/^\P{L}+/u, ''), t('tools.scanSub'))}
+    </div>`;
+}
+// «Светящийся экран»: белый экран на всё окно — положить пергамент и посмотреть на просвет
+const lamp = { lock: null, warm: false };
+function lampOpen() {
+  let el = $('#lamp');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'lamp';
+    document.body.append(el);
+  }
+  el.className = lamp.warm ? 'warm' : '';
+  el.innerHTML = `<div class="lamp-bar"><button data-act="lamp-close">✕ ${esc(t('rv.close'))}</button><button data-act="lamp-tone">${esc(t('lamp.tone'))}</button></div><p class="lamp-hint">${esc(t('lamp.hint'))}</p>`;
+  el.hidden = false;
+  document.documentElement.requestFullscreen?.().catch(() => {});
+  navigator.wakeLock?.request('screen').then((l) => (lamp.lock = l)).catch(() => {});
+  setTimeout(() => $('#lamp .lamp-hint')?.remove(), 6000);
+}
+function lampTone() {
+  lamp.warm = !lamp.warm;
+  $('#lamp').className = lamp.warm ? 'warm' : '';
+}
+function lampClose() {
+  const el = $('#lamp');
+  if (el) el.hidden = true;
+  lamp.lock?.release().catch(() => {});
+  lamp.lock = null;
+  if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
 }
 
 // --- «День» ----------------------------------------------------------------------------------
@@ -378,7 +451,6 @@ function viewDay() {
       </div>
     </section>
     ${dayAttentionCard(iso)}
-    ${dayPortalCard()}
     <section class="card" data-go="study">
       <h3>📖 ${esc(t('day.study'))}</h3>
       <div id="study-sum"><p class="muted">…</p></div>
@@ -493,7 +565,7 @@ async function loadPortal(force = false) {
   }
   portal.busy = false;
   const typing = document.activeElement?.matches?.('input, textarea, select');
-  if (!document.querySelector('dialog[open]') && !typing && !br && (tab === 'day' || tab === 'settings' || (tab === 'works' && workPage))) render();
+  if (!document.querySelector('dialog[open]') && !typing && !br && (tab === 'day' || tab === 'home' || tab === 'store' || tab === 'settings' || (tab === 'works' && workPage))) render();
 }
 /** ссылка на свою витрину (как у покупателя) — на языке приложения */
 const storeLink = () => {
@@ -506,9 +578,8 @@ const storeLink = () => {
 /** главный экран: витрина и кабинет в одно касание; без ключа — короткое приглашение подключиться */
 function dayPortalCard() {
   if (!portalKey()) {
-    if (localStorage.getItem('sofer_day_pt_hide')) return '';
     return `<section class="card portal-card">
-      <div class="card-h"><h3>🏪 ${esc(t('pt.title'))}</h3><button class="ghost small" data-act="pt-hide" aria-label="${esc(t('dl.hide'))}">✕</button></div>
+      <div class="card-h"><h3>🏪 ${esc(t('pt.title'))}</h3></div>
       <p class="muted">${esc(t('pt.dayOff'))}</p>
       <div class="row"><button class="primary" data-act="portal-setup">${esc(t('pt.setup'))}</button><a class="btn" href="${esc(portalLink())}" ${ext()}>${esc(t('pt.look'))}</a></div>
     </section>`;
@@ -3013,6 +3084,9 @@ document.addEventListener('click', async (e) => {
     case 'chk-add': return checklistAdd();
     case 'scan': return openScanner();
     case 'chk-open': return openCheck();
+    case 'lamp': return lampOpen();
+    case 'lamp-close': return lampClose();
+    case 'lamp-tone': return lampTone();
     case 'chk-help':
       checkOpen = false;
       return openPage('help');
@@ -3021,7 +3095,7 @@ document.addEventListener('click', async (e) => {
       workPage = null;
       checkOpen = false;
       setPage = null;
-      return go('day');
+      return go('home');
     case 'chk-back':
       checkOpen = false;
       return render();
