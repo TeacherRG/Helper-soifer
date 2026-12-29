@@ -473,6 +473,7 @@ def summary(recs: list) -> Counter:
                        and r["verdict"] not in ("ok", "speck")})
     c["letters"] = sum(1 for r in recs if r["ref"] is not None)
     c["cut"] = sum(1 for r in recs if r["kind"] == "cut")
+    c["found"] = sum(1 for r in recs if r["ref"] is not None and r["glyph"] is not None)   # букв эталона, найденных на фото
     return c
 
 
@@ -511,7 +512,9 @@ def report_text(res: dict, photo: str = "") -> str:
     c = res["summary"]
     out = [f"Проверка по фото: {res['name']}" + (f" ({photo})" if photo else ""), ""]
     out += [f"ВНИМАНИЕ: {w}" for w in res["warnings"]]
-    out.append(f"Букв в эталоне: {c['letters']}. Подтверждено: {c['ok']}. Мест с возможной ошибкой: "
+    out.append(f"Букв в эталоне: {c['letters']}. Найдено на фото: {c['found']}"
+               + (f" (не найдено: {c['letters'] - c['found']})" if c['found'] != c['letters'] else "")
+               + f". Подтверждено: {c['ok']}. Мест с возможной ошибкой: "
                f"{len(res['hard'])}. Проверить глазами: {len(res['soft'])}.")
     out.append("")
     if res["hard"]:
@@ -565,6 +568,12 @@ def doubtful(res: dict) -> list:
     return out
 
 
+def confirmed(res: dict) -> list:
+    """Номера букв, которые программа подтвердила сама и которые годятся в образцы: не слипшиеся, слово сошлось."""
+    return [i for i, r in enumerate(res["recs"]) if r["verdict"] == "ok" and r["kind"] == "plain"
+            and r["glyph"] is not None and r["ref"] is not None and r["n_glyphs"] == r["n_letters"]]
+
+
 def learn(res: dict, db: kc.KtavDB, ktav_dir, which, tag: str) -> int:
     """
     Добавляет буквы проверенной работы в базу почерка: файлы my_ktav/<буква>/t<tag>_<номер>.png и сразу в db.
@@ -574,8 +583,7 @@ def learn(res: dict, db: kc.KtavDB, ktav_dir, which, tag: str) -> int:
     """
     done = res.setdefault("learned", set())
     if which == "ok":
-        which = [i for i, r in enumerate(res["recs"]) if r["verdict"] == "ok" and r["kind"] == "plain"
-                 and r["glyph"] is not None and r["ref"] is not None and r["n_glyphs"] == r["n_letters"]]
+        which = confirmed(res)
     root, n = Path(ktav_dir), 0
     for i in which:
         if i in done or not 0 <= i < len(res["recs"]):
