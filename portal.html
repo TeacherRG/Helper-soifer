@@ -65,6 +65,10 @@
     .sites a:hover { color: var(--accent); }
     /* язык — одна кнопка с меню (ссылки внутри видят и поисковики) */
     .langs { margin-inline-start: auto; position: relative; flex: none; }
+    /* софер, вошедший по ключу: возврат в «Кабинет софера» — прямо в шапке */
+    .happ { margin-inline-start: auto; flex: none; white-space: nowrap; text-decoration: none; color: var(--head-ink); border: 1px solid #6B5540; border-radius: 999px; padding: 7px 11px; font-size: 13px; font-weight: 600; }
+    .happ:not(.hidden) + .langs { margin-inline-start: 0; }
+    @media (max-width: 480px) { header.top:has(.happ:not(.hidden)) .brand b { font-size: 14px; line-height: 1.2; } header.top:has(.happ:not(.hidden)) .brand small { display: none; } }
     .langs > summary { list-style: none; cursor: pointer; min-height: 36px; display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 999px; border: 1px solid rgba(217,201,178,.45); color: #FBF3E4; font-size: 14px; font-weight: 600; user-select: none; }
     .langs > summary::-webkit-details-marker { display: none; }
     .langs > summary::after { content: "▾"; font-size: 11px; opacity: .8; }
@@ -215,6 +219,7 @@
         <span class="logo" aria-hidden="true">ס</span>
         <span style="min-width:0"><b>Портал изделий СТаМ</b><small>Мезузы · тфилин · свитки — с паспортом и проверкой магиа</small></span>
       </a>
+      <a class="happ hidden" href="app/" id="headApp">✍️ Кабинет софера</a>
       <details id="langs" class="langs" data-notr><summary aria-label="Язык / שפה / Language"><span aria-hidden="true">🌐</span><span id="langCur">Рус</span></summary><div class="lmenu" id="langMenu"></div></details>
       <button id="logoutBtn" class="small hidden">Выйти</button>
     </div>
@@ -847,7 +852,7 @@
     (function siteLinks() {
       if (CENTRAL) return;                       // на общем портале ссылки относительные: app/ и stam/
       const local = location.protocol !== "file:";
-      for (const id of ["navApp", "footApp", "workLink"]) {
+      for (const id of ["navApp", "footApp", "workLink", "headApp"]) {
         const a = $(id);
         a.href = local ? "/" : SITE + "app/";
         if (local) { const s = STATIC.find(x => x.n && x.n.parentElement === a); if (s) s.src = id === "workLink" ? "🖥 Открыть программу софера" : id === "navApp" ? "🖥 Программа софера" : "Программа софера"; }
@@ -906,6 +911,7 @@
       // страница софера для покупателей: без ссылок на программы софера и без кабинета
       document.body.classList.toggle("storefront", !!(soferSlug && !isOwner));
       $("previewNote").classList.toggle("hidden", !(preview && !isOwner));
+      $("headApp").classList.toggle("hidden", !(preview && !isOwner));   // в управлении витриной ссылка уже есть строкой ниже шапки
       $("tabs").classList.toggle("hidden", !isOwner);
       $("dash").classList.toggle("hidden", !isOwner);
       $("hero").classList.toggle("hidden", isOwner || currentTab !== "catalog");

@@ -20,7 +20,7 @@ import { attention, clockMs, dropWorkSessions, durText, endSession, isRunning, i
 import { byLevel, findingText } from './checktext.js';
 import { checkHelp, dir, LANGS, lang, localItem, localTheme, safety, setLang, soferTip, stopText, t } from './i18n.js';
 
-const VERSION = '2.25.3';
+const VERSION = '2.25.4';
 // номер релиза на GitHub (общий с программой для компьютера) — подставляется при сборке из файла VERSION
 const RELEASE = typeof __RELEASE__ !== 'undefined' ? __RELEASE__ : '';
 const REPO = 'TeacherRG/Helper-soifer';
@@ -486,6 +486,7 @@ async function loadPortal(force = false) {
   try {
     portal.data = await portalLoad(force);
     portal.err = '';
+    portalPhotoCatchUp();
   } catch (e) {
     portal.err = e.code === 'key' ? 'key' : 'net';
     if (e.code === 'key') portal.data = null;
@@ -636,14 +637,14 @@ async function portalPublish() {
     <label>${esc(t('pt.fPrice'))}<input name="price" maxlength="80" placeholder="${esc(t('pt.pricePh'))}" value="${v('price')}"></label>
     <div class="grid2"><label>${esc(t('w.klaf'))}<input name="klaf" maxlength="80" value="${v('klaf')}"></label><label>${esc(t('w.ink'))}<input name="dio" maxlength="80" value="${v('dio')}"></label></div>
     <label>${esc(t('pt.fSummary'))}<input name="summary" maxlength="500" placeholder="${esc(t('pt.summaryPh'))}" value="${v('summary')}"></label>
-    ${photos.length ? `<label class="sw"><input type="checkbox" name="photo" checked> ${esc(t('pt.fPhoto'))}</label>` : ''}
+    ${photos.length ? `<label class="sw"><input type="checkbox" name="photo" ${p.noPhoto ? '' : 'checked'}> ${esc(t('pt.fPhoto'))}</label>` : ''}
     <div class="row"><label class="btn small">📷 ${esc(t(photos.length ? 'pt.photoOther' : 'pt.photoPick'))}<input type="file" name="pfile" accept="image/*" hidden></label> <span class="muted small" id="pt-ph"></span></div>
     <p class="muted small">${esc(t('pt.statusNow', { status: t(`pt.st.${statusOf(w)}`) }))}</p>
     <p class="muted small">${esc(t('pt.privacy'))}</p>
     ${btns(t(p.id ? 'pt.update' : 'pt.publish'))}`, (f) => f.pfile.addEventListener('change', () => (f.querySelector('#pt-ph').textContent = f.pfile.files.length ? `✓ ${f.pfile.files[0].name}` : '')));
   if (r.v !== 'ok') return;
   const f = r.form;
-  const np = { ...p, title: f.title.value.trim(), type: f.type.value.trim(), price: f.price.value.trim(), klaf: f.klaf.value.trim(), dio: f.dio.value.trim(), summary: f.summary.value.trim() };
+  const np = { ...p, noPhoto: !f.pfile.files[0] && !!photos.length && !f.photo.checked, title: f.title.value.trim(), type: f.type.value.trim(), price: f.price.value.trim(), klaf: f.klaf.value.trim(), dio: f.dio.value.trim(), summary: f.summary.value.trim() };
   const item = itemFromWork(w, np);
   toast(t('pt.sending'));
   try {
@@ -684,6 +685,32 @@ async function portalRemove() {
     loadPortal(true);
   } catch (e) {
     toast(t('pt.fail', { why: portalWhy(e) }));
+  }
+}
+/** у опубликованной работы появилось фото — оно само уходит на витрину (если софер не снял галочку «Приложить фото») */
+const photoSent = new Set(); // id работ, чьё фото уже отправлялось в этом сеансе, — чтобы не слать по кругу
+async function portalPhotoSync(w, quiet = false) {
+  if (!w?.portal?.id || w.portal.noPhoto || !portalKey()) return;
+  const photos = await listPhotos(w.id).catch(() => []);
+  if (!photos.length) return;
+  photoSent.add(w.id);
+  const best = photos.find((x) => x.cat === 'done') ?? photos[photos.length - 1];
+  const url = await photoDataUrl(best.blob).catch(() => '');
+  if (!url) return;
+  try {
+    await portalSave({ ...itemFromWork(w), photo_data: url });
+    if (!quiet) toast(t('pt.photoSynced'));
+    loadPortal(true);
+  } catch (e) {
+    if (!quiet) toast(t('pt.fail', { why: portalWhy(e) }));
+  }
+}
+/** карточки на витрине без фото, у которых в кабинете фото есть, — догоняем (раз за сеанс на работу) */
+function portalPhotoCatchUp() {
+  for (const it of portal.data?.items ?? []) {
+    if (it.photo_data) continue;
+    const w = S.works.find((x) => x.portal?.id === it.id);
+    if (w && !photoSent.has(w.id)) portalPhotoSync(w, true);
   }
 }
 /** этап работы изменился — статус опубликованной карточки меняется вместе с ним */
@@ -887,6 +914,7 @@ async function sessPhoto(file) {
   if (await sessPhotoTo(w, file)) {
     render();
     toast(t('w.photoAdded'));
+    portalPhotoSync(w);
   }
 }
 /** забытая сессия: отрезок, ушедший за конец рабочего дня, обрезается по нему, и письмо встаёт на паузу */
@@ -1624,6 +1652,7 @@ async function addPhotos(files) {
   commit();
   await refreshPhotos();
   toast(t('w.photoAdded'));
+  portalPhotoSync(w);
   render();
 }
 async function viewPhoto(id) {
