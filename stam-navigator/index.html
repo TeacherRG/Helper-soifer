@@ -151,6 +151,8 @@
   .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 12px; }
   .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; box-shadow: var(--shadow); display: flex; flex-direction: column; text-align: start; padding: 0; width: 100%; }
   .card:hover { border-color: var(--accent); }
+  .card { cursor: pointer; }
+  .card .meta a.forum { margin-inline-start: auto; font-size: 13px; font-weight: 600; padding: 6px 2px; white-space: nowrap; }
   .card .ph { height: 170px; background: #e9e2d3; display: grid; place-items: center; overflow: hidden; position: relative; }
   @media (prefers-color-scheme: dark) { .card .ph { background: #2b251b; } }
   .card .ph img { width: 100%; height: 100%; object-fit: contain; display: block; }
@@ -170,6 +172,15 @@
   .dhead { position: sticky; top: 0; background: var(--card); border-bottom: 1px solid var(--line); padding: 10px 14px; display: flex; gap: 10px; align-items: center; z-index: 1; }
   .dhead h3 { margin: 0; flex: 1; font: 700 20px/1.3 var(--heb); direction: rtl; text-align: right; unicode-bidi: plaintext; }
   .dbody { padding: 14px; }
+  .dhead .btn { flex: none; white-space: nowrap; }
+  .dbody .imgs button { border: 0; background: none; padding: 0; display: block; width: 100%; cursor: zoom-in; }
+  dialog.viewer { width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; border: 0; border-radius: 0; }
+  dialog.viewer[open] { display: flex; flex-direction: column; }
+  .vhint { flex: 1; font-size: 13px; color: var(--muted); text-align: center; min-width: 0; }
+  .vbody { flex: 1; overflow: auto; background: #1b1712; display: grid; place-items: center; }
+  .vbody img { max-width: 100%; max-height: 100%; display: block; cursor: zoom-in; }
+  .vbody.zoom { display: block; }
+  .vbody.zoom img { max-width: none; max-height: none; width: 220%; cursor: zoom-out; }
   .dbody .imgs { display: grid; gap: 10px; margin-bottom: 14px; }
   .dbody .imgs img { max-width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--line); display: block; margin: 0 auto; background: #e9e2d3; min-height: 60px; }
   .dbody .text { font: 400 19px/1.6 var(--heb); direction: rtl; text-align: right; white-space: pre-line; overflow-wrap: anywhere; }
@@ -277,6 +288,7 @@
   <div class="dhead">
     <button class="btn" type="button" id="dClose"></button>
     <h3 id="dTitle"></h3>
+    <a class="btn primary" id="dLinkTop" target="_blank" rel="noopener"></a>
   </div>
   <div class="dbody">
     <div class="imgs" id="dImgs"></div>
@@ -287,6 +299,15 @@
     <a class="btn primary" id="dLink" target="_blank" rel="noopener"></a>
     <span id="dMeta"></span>
   </div>
+</dialog>
+
+<dialog id="viewer" class="viewer">
+  <div class="dhead">
+    <button class="btn" type="button" id="vClose"></button>
+    <span class="vhint" id="vHint"></span>
+    <a class="btn primary" id="vLink" target="_blank" rel="noopener"></a>
+  </div>
+  <div class="vbody" id="vBody"><img id="vImg" alt=""></div>
 </dialog>
 
 <script>
@@ -312,6 +333,7 @@ const T = {
     loose: 'В записи есть и буква, и признаки — возможно, о разных буквах',
     none: 'Ничего не найдено. Снимите один из признаков или выберите другую букву.',
     more: n => `Показать ещё ${n}`, close: '← Назад', open: 'Открыть запись на сайте автора ↗',
+    forum: 'На форум ↗', zoomHint: 'нажмите на фото — крупнее',
     comments: n => `комментариев на сайте: ${n}`, photos: n => `фото: ${n}`, author: 'автор записи',
     side: 'сторона', topicSel: 'тема', textSel: 'текст',
     contact: 'Сделано софером для соферов. Замечания и пожелания:',
@@ -335,6 +357,7 @@ const T = {
     loose: 'ברשומה נזכרים גם האות וגם הסימנים — אולי על אותיות שונות',
     none: 'לא נמצאו רשומות. בטלו אחד הסימנים או בחרו אות אחרת.',
     more: n => `הצג עוד ${n}`, close: 'חזרה →', open: 'לרשומה המלאה באתר המחבר ↗',
+    forum: 'לפורום ↗', zoomHint: 'לחצו על התמונה להגדלה',
     comments: n => `תגובות באתר: ${n}`, photos: n => `תמונות: ${n}`, author: 'כותב הרשומה',
     side: 'צד', topicSel: 'נושא', textSel: 'טקסט',
     contact: 'נעשה על ידי סופר — בשביל סופרים. הערות ובקשות:',
@@ -359,6 +382,7 @@ T.en = {
   loose: 'The post mentions the letter and the signs — maybe about different letters',
   none: 'Nothing found. Remove one of the signs or choose another letter.',
   more: n => `Show ${n} more`, close: '← Back', open: "Open the post on the author's site ↗",
+  forum: 'To the forum ↗', zoomHint: 'tap the photo to enlarge',
   comments: n => `comments on the site: ${n}`, photos: n => `photos: ${n}`, author: 'post author',
   side: 'side', topicSel: 'topic', textSel: 'text',
   contact: 'Made by a sofer, for sofrim. Comments and wishes:',
@@ -373,10 +397,10 @@ const EN = {
   'פ': 'pei', 'ף': 'final pei', 'צ': 'tzadi', 'ץ': 'final tzadi', 'ק': 'kuf', 'ר': 'reish', 'ש': 'shin', 'ת': 'tav',
   rosh: 'head (rosh)', gag: 'roof (gag)', regel: 'leg (regel, yerech)', moshav: 'base (moshav)', ekev: 'heel (ekev)', zavit: 'corner (zavit)',
   yud: 'yud or dot inside the letter', tag: 'tagin, crowns', kotz: 'thorn (kotz, oketz)', tzavar: 'neck (tzavar)',
-  chalal: 'inner space (chalal)', chartom: 'nose (chartom)', chatoteret: 'hump of chet (chatoteret)', guf: 'body of the letter (guf)',
+  chalal: 'inner space (chalal)', chartom: 'nose of mem (chartom)', chatoteret: 'hump of chet (chatoteret)', guf: 'body of the letter (guf)',
   right: 'right', left: 'left',
   hefsek: 'break, letter split', dibuk: 'touching, joined', closed: 'closed up or opened', like: 'looks like another letter',
-  shinui: 'lost its form', kav: 'straight line instead of the form', long: 'too long, stretched', short: 'too short, small',
+  shinui: 'lost its form', kav: 'even stroke with no head', long: 'too long, stretched', short: 'too short, small',
   width: 'wide or narrow', thick: 'thick or thin line', crooked: 'crooked, slanted, bent', round: 'round or angular',
   missing: 'a part is missing', extra: 'extra part, protrusion', chalal_in: 'something enters inside the letter',
   mukaf: 'not surrounded by parchment (mukaf gvil)', hole: 'hole in the parchment', ink: 'ink blot, drop, dirt',
@@ -629,13 +653,16 @@ function snippet(p) {
   return p.x.slice(0, 260);
 }
 function card(p) {
-  const b = document.createElement('button');
-  b.type = 'button'; b.className = 'card';
+  const b = document.createElement('article');
+  b.className = 'card'; b.tabIndex = 0; b.setAttribute('role', 'button');
   const ph = p.i.length
     ? `<img loading="lazy" decoding="async" alt="" src="${esc(imgUrl(p.i[0], 400))}">` + (p.i.length > 1 ? `<span class="more">+${p.i.length - 1}</span>` : '')
     : `<span class="none">${p.L[0] || 'ס'}</span>`;
   b.innerHTML = `<div class="ph">${ph}</div><div class="body"><h3>${mark(p.t, sel.q)}</h3><p>${mark(snippet(p), sel.q)}</p>
-    <div class="meta"><span class="ls">${esc(p.L.slice(0, 8))}</span><span>${p.d.slice(0, 4)}</span>${p.c ? `<span>💬 ${p.c}</span>` : ''}</div></div>`;
+    <div class="meta"><span class="ls">${esc(p.L.slice(0, 8))}</span><span>${p.d.slice(0, 4)}</span>${p.c ? `<span>💬 ${p.c}</span>` : ''}
+    <a class="forum" href="${esc(D.blog + '/' + p.u)}" target="_blank" rel="noopener">${esc(tr('forum'))}</a></div></div>`;
+  b.querySelector('a.forum').onclick = e => e.stopPropagation();
+  b.onkeydown = e => { if (e.target === b && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openPost(p); } };
   const im = b.querySelector('img');
   if (im) im.onerror = () => {                       // сначала исходный размер, потом — буква вместо картинки
     im.onerror = () => { im.outerHTML = `<span class="none">${p.L[0] || 'ס'}</span>`; };
@@ -677,11 +704,13 @@ function openPost(p) {
   $('dTitle').textContent = p.t;
   const im = $('dImgs'); im.textContent = '';
   p.i.forEach(k => {
-    const a = document.createElement('a'); a.href = imgUrl(k, 1600); a.target = '_blank'; a.rel = 'noopener';
+    const a = document.createElement('button'); a.type = 'button';
     const img = document.createElement('img'); img.alt = ''; img.loading = 'lazy'; img.src = imgUrl(k, 800);
     img.onerror = () => { img.onerror = () => a.remove(); img.src = D.img + k; };
+    a.onclick = () => openImage(p, k);
     a.append(img); im.append(a);
   });
+  const top = $('dLinkTop'); top.href = D.blog + '/' + p.u; top.textContent = tr('forum');
   $('dText').innerHTML = mark(p.x, sel.q);
   const labs = $('dLabs'); labs.textContent = '';
   p.l.forEach(i => {
@@ -694,6 +723,18 @@ function openPost(p) {
   $('dClose').textContent = tr('close');
   $('dlg').showModal(); $('dlg').scrollTop = 0;
 }
+// фото крупно — в этом же окне, с кнопкой «на форум» (а не голая картинка в новой вкладке)
+function openImage(p, k) {
+  const img = $('vImg'), body = $('vBody');
+  body.classList.remove('zoom');
+  img.onerror = () => { img.onerror = null; img.src = D.img + k; };
+  img.src = imgUrl(k, 1600);
+  $('vClose').textContent = tr('close'); $('vHint').textContent = tr('zoomHint');
+  const l = $('vLink'); l.href = D.blog + '/' + p.u; l.textContent = tr('forum');
+  $('viewer').showModal();
+}
+$('vBody').onclick = () => $('vBody').classList.toggle('zoom');
+$('vClose').onclick = () => $('viewer').close();
 $('dClose').onclick = () => $('dlg').close();
 $('dlg').addEventListener('click', e => { if (e.target === $('dlg')) $('dlg').close(); });
 
