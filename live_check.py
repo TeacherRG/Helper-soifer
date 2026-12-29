@@ -21,6 +21,7 @@ import cv2
 import numpy as np
 
 import ktav_core as kc
+import light_check as lc
 
 # --- настройки (подбираются по реальной съёмке) -------------------------------------------------
 HOLD_SEC = 2.5        # столько буква должна быть видна и «не подходить», чтобы это стало окончательным
@@ -32,6 +33,7 @@ SKIP_BLOT = 0.40      # цена «это не буква, а пятно» пр�
 SKIP_LETTERLIKE = 0.60  # то же для знака, похожего на букву (пропускать такое дорого — это ошибка письма)
 SKIP_SEEN = 0.25      # цена пропуска буквы, которую уже подтвердила другая камера
 SKIP_UNSEEN = 0.50    # цена пропуска буквы, которую никто не видел
+LIGHT_REPEAT_SEC = 600.0  # голосом о свете — не чаще раза в десять минут на камеру, и только в начале строки
 
 LETTER_NAMES = {
     "א": "אָלֶף", "ב": "בֵּית", "ג": "גִּימֶל", "ד": "דָּלֶת", "ה": "הֵא", "ו": "וָו", "ז": "זַיִן", "ח": "חֵית",
@@ -97,6 +99,9 @@ class Session:
         self.say: List[dict] = []
         self.speaking = True
         self.ahead_since: Optional[float] = None   # с какого момента дальше курсора уже есть проверенные буквы
+        self.light: Dict[str, dict] = {}           # камера -> оценка света (light_check)
+        self.light_cue: Optional[dict] = None      # что сказать о свете в начале следующей строки
+        self.light_said: Dict[str, float] = {}
         self._announce()
 
     # --- служебное ----------------------------------------------------------------------------
@@ -112,6 +117,11 @@ class Session:
         say = list(extra or [])
         if self.stream and self.cursor < len(self.stream):
             s = self.stream[self.cursor]
+            if self.light_cue and s.get("line_start"):
+                # о свете — между строками, а не посреди буквы
+                say.append({"he": None, "ru": self.light_cue["ru"]})
+                self.light_said[self.light_cue["cam"]] = time.time()
+                self.light_cue = None
             prev = self.stream[self.cursor - 1] if self.cursor > 0 else None
             al = s.get("alert")
             new_amud = bool(prev) and s.get("line_start") and prev["amud"] != s["amud"]
@@ -198,6 +208,26 @@ class Session:
             if res["verdict"] == "ok" and index not in self.verified:
                 self.verified[index] = {"by": cam, "d": res["d_expected"]}
             self._advance(now)
+
+    def set_light(self, cam: str, rep: Optional[dict], now: float):
+        """Камера сообщает оценку света. Новая проблема — в журнал сразу, голосом — в начале следующей строки."""
+        if rep is None:
+            return
+        with self.lock:
+            old = self.light.get(cam)
+            self.light[cam] = rep
+            bad = rep.get("ok") is False
+            if not bad:
+                if self.light_cue and self.light_cue["cam"] == cam:
+                    self.light_cue = None
+                if old and old.get("ok") is False:
+                    self.note(f"[{cam}] свет: в порядке")
+                return
+            kinds = [p["kind"] for p in rep["problems"]]
+            if not old or [p["kind"] for p in old.get("problems", [])] != kinds:
+                self.note(f"[{cam}] свет: {rep['text']}")
+            if now - self.light_said.get(cam, -1e9) >= LIGHT_REPEAT_SEC:
+                self.light_cue = {"cam": cam, "ru": lc.voice(rep)}
 
     def sync_cam(self, cam: str, seen: Set[int], now: float):
         """Камера видит место письма чисто: её старые наблюдения, которых в кадре больше нет, устарели."""
@@ -316,7 +346,8 @@ class Session:
                 "line_start": s["line_start"], "context": ctx,
                 "alarm": self.alarm, "doubts": self.doubts[-8:], "speaking": self.speaking,
                 "say": self.say, "say_seq": self.say_seq,
-                "cams": {c: {"alive": now - t <= ALIVE_SEC, "status": self.cam_status.get(c, "")}
+                "cams": {c: {"alive": now - t <= ALIVE_SEC, "status": self.cam_status.get(c, ""),
+                             "light": self.light.get(c)}
                          for c, t in sorted(self.cam_seen.items())},
                 "log": list(self.log)[:12],
             }
@@ -330,9 +361,7 @@ SCALE = 4   # всё, что не требует деталей буквы (ру
 
 def background_normalize(gray: np.ndarray, g4: np.ndarray, body_h: float) -> np.ndarray:
     """Выравнивание освещённости: фон (пергамент) оценивается на уменьшенном кадре и делит полный."""
-    k = max(7, int(2.5 * body_h / SCALE)) | 1
-    bg = cv2.morphologyEx(g4, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_RECT, (k, k)))
-    bg = cv2.blur(cv2.blur(bg, (k, k)), (k, k))
+    bg = lc.paper_background(g4, max(7, int(2.5 * body_h / SCALE)) | 1)
     bg = cv2.resize(bg, (gray.shape[1], gray.shape[0]), interpolation=cv2.INTER_LINEAR)
     return cv2.divide(gray, bg, scale=255)
 
@@ -412,6 +441,7 @@ class CameraTracker:
         self.debug_src: Optional[tuple] = None
         self._lab: Optional[np.ndarray] = None
         self._lab_roi = (0, 0, 0, 0)
+        self.light = lc.LightWatch()      # свет на пергаменте: по спокойным кадрам и по тени руки
         self.lock = threading.Lock()
 
     # --- базовый кадр -------------------------------------------------------------------------
@@ -462,12 +492,14 @@ class CameraTracker:
         }
         if calibrate and enough and len(self.db):
             self.la_bias = self._calibrate_bias(norm, bw, body_h)
+        self.light.calm(lc.light_report(g4, body_h / SCALE))
         return base
 
     def _rebase(self, gray, g4, b4, index: int, calibrate: bool = False):
         self.base = self._make_base(gray, g4, b4, index, calibrate=calibrate)
         self.prev, self.assign, self.extras = [], [], []
         self.quiet = self.stale = self.still = 0
+        self.light.hand_gone()
 
     def _calibrate_bias(self, norm: np.ndarray, bw: np.ndarray, H: float) -> float:
         """
@@ -653,7 +685,25 @@ class CameraTracker:
     # --- основной вход ------------------------------------------------------------------------
     def process(self, bgr: np.ndarray, session: Session, now: Optional[float] = None) -> dict:
         with self.lock:
-            return self._process(bgr, session, now or time.time())
+            now = now or time.time()
+            res = self._process(bgr, session, now)
+            light = self.light.report
+            session.set_light(self.cam_id, light, now)
+            if light is not None:
+                res["light"] = light
+            return res
+
+    def _hand_shadow(self, g4: np.ndarray, b4: Optional[np.ndarray], ink4: np.ndarray) -> Optional[float]:
+        """Тень руки там, куда ложатся следующие буквы: окно в три буквы слева от последней принятой."""
+        b = self.base
+        box = b["last_box"]
+        if not box:
+            return None
+        H = b["body_h"]
+        gain = b["median"] / max(1.0, float(np.median(g4[::2, ::2])))
+        win = (int((box["x0"] - 3 * H) / SCALE), int((box["y0"] - 0.3 * H) / SCALE),
+               int(box["x0"] / SCALE), int((box["y1"] + 0.3 * H) / SCALE))
+        return lc.hand_shadow(g4, b["g4"], self._crcb(b4), b["crcb"], gain, ink4, win)
 
     def _process(self, bgr: np.ndarray, session: Session, now: float) -> dict:
         cam = self.cam_id
@@ -706,6 +756,8 @@ class CameraTracker:
         norm = background_normalize(gray, g4, b["body_h"])
         bw = cv2.threshold(norm, b["thr"] - 1, 255, cv2.THRESH_BINARY_INV)[1]
         occ, changed, ink4, stale = self._occluder(g4, b4, bw)
+        if cv2.countNonZero(occ):
+            self.light.hand(self._hand_shadow(g4, b4, ink4))
 
         # камера или пергамент уехали: старые буквы базового кадра больше не на своих местах
         if changed > 0.15 * b["body_h"] ** 2:

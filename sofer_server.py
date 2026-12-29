@@ -454,6 +454,8 @@ DASHBOARD = r"""<!doctype html>
   .cam .st { font-size:15px; margin-top:6px; color:var(--dim); min-height: 44px; }
   .dot { display:inline-block; width:10px; height:10px; border-radius:50%; background:#5d6772; margin-right:6px; }
   .dot.on { background:var(--ok); }
+  .cam .light { font-size:14px; margin-top:2px; color:var(--ok); }
+  .cam .light.bad { color:var(--warn); }
   h2 { font-size:15px; font-weight:600; color:var(--dim); margin:0 0 8px; text-transform:uppercase; letter-spacing:.04em; }
   ul { margin:0; padding-left:18px; color:var(--dim); font-size:15px; }
   li.w { color:var(--warn); }
@@ -721,6 +723,12 @@ function render(d) {
     for (const [id, c] of cams) {
       $('st_' + id).innerHTML = `<span class="dot ${c.alive ? 'on' : ''}"></span>`;
       $('st_' + id).append(`${id}: ${c.alive ? c.status : 'нет кадров'}`);
+      if (c.alive && c.light) {                    // свет на пергаменте: равномерность, тени, блики (не люксы)
+        const l = document.createElement('div');
+        l.className = 'light' + (c.light.ok === true ? '' : ' bad');
+        l.textContent = 'Свет: ' + c.light.text;
+        $('st_' + id).append(l);
+      }
       if (tick % 3 === 0) $('img_' + id).src = `/api/debug/${id}.jpg?t=${Date.now()}`;
     }
   }
@@ -1111,7 +1119,8 @@ function sendFrame(s, camId, info) {
     try {
       const fd = new FormData(); fd.append('cam_id', camId); fd.append('warp', s.warp || ''); fd.append('file', blob, 'frame.jpg');
       const j = await (await fetch('/upload_frame', { method: 'POST', body: fd })).json();
-      info(camId + ': ' + (j.status || j.reason || 'ok') + (s.warp ? ' · кадр выпрямляется' : ''));
+      info(camId + ': ' + (j.status || j.reason || 'ok') + (s.warp ? ' · кадр выпрямляется' : '')
+           + (j.light ? ' · свет: ' + j.light.text : ''));
     } catch (e) { info('Нет связи с сервером'); }
     s.busy = false;
   }, 'image/jpeg', 0.85);
