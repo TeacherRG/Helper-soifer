@@ -920,7 +920,8 @@
       $("previewNote").classList.toggle("hidden", !(preview && !isOwner));
       $("headApp").classList.toggle("hidden", !(preview && !isOwner));   // в управлении витриной ссылка уже есть строкой ниже шапки
       $("tabs").classList.toggle("hidden", !isOwner);
-      $("navStam").classList.toggle("hidden", isOwner);   // в управлении витриной навигатор не нужен
+      $("navStam").classList.toggle("hidden", isOwner);
+      document.querySelector(".sitelinks").classList.toggle("hidden", isOwner);   // внизу в управлении — только «Политика использования»   // в управлении витриной навигатор не нужен
       $("dash").classList.toggle("hidden", !isOwner);
       $("hero").classList.toggle("hidden", isOwner || currentTab !== "catalog");
       $("logoutBtn").classList.toggle("hidden", !(CENTRAL && owner));
