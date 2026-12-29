@@ -17,10 +17,10 @@ import * as photoCheck from './check.js';
 import * as ktavShare from './ktavshare.js';
 import { itemFromWork, keyFrom, markRequestsSeen, newRequests, photoDataUrl, portalDelete, loadPlaces, portalApply, portalKey, portalLoad, portalPlaces, portalSave, setPortalKey, SITE_URL, statusOf } from './portal.js';
 import { attention, clockMs, dropWorkSessions, durText, endSession, isRunning, isWriting, partsMs, pauseSession, resumeSession, sessionMs, settleSession, startSession, workMs, writtenMs } from './session.js';
-import { byLevel, findingText } from './checktext.js';
+import { byLevel, findingText, letterName } from './checktext.js';
 import { checkHelp, dir, LANGS, lang, localItem, localTheme, safety, setLang, soferTip, stopText, t } from './i18n.js';
 
-const VERSION = '2.25.6';
+const VERSION = '2.25.7';
 // номер релиза на GitHub (общий с программой для компьютера) — подставляется при сборке из файла VERSION
 const RELEASE = typeof __RELEASE__ !== 'undefined' ? __RELEASE__ : '';
 const REPO = 'TeacherRG/Helper-soifer';
@@ -1193,6 +1193,7 @@ function viewCheck() {
     const n = photoCheck.SETUP_N;
     h += `<section class="card">
       <h3>${esc(t('fc.setup.title'))}</h3>
+      <p>${esc(t('fc.setup.why'))}</p>
       <p class="muted">${esc(t('fc.setup.intro', { n }))}</p>
       <label>${esc(t('fc.ktav'))}<select data-ktav ${chk.busy || chk.setup > 0 ? 'disabled' : ''}><option value="">${esc(t('fc.ktav.pick'))}</option>${ktavShare.KTAVS.map((k) => `<option value="${k}" ${ktavShare.chosenKtav() === k ? 'selected' : ''}>${esc(t(`fc.ktav.${k}`))}</option>`).join('')}</select></label>
       <p class="muted small">${esc(t('fc.share.note'))}${chk.setup > 0 ? ` ${esc(t('fc.ktav.locked'))}` : ''}</p>
@@ -1221,12 +1222,27 @@ function viewCheck() {
       ${chk.outbox ? `<p class="muted small">${esc(t('fc.share.wait', { n: chk.outbox }))}</p>` : ''}
     </section>`;
   if (r && !setupLeft) {
-    const li = (level) => byLevel(r.found, level).map((f) => `<li>${esc(findingText(f, t))}</li>`).join('');
+    // буква с вопросом — строкой «название · картинка · что не так»: софер сразу видит саму букву, а не читает описание
+    const pool = [...r.doubtful];
+    const lang = document.documentElement.lang || 'ru';
+    const pic = (f) => {
+      if (!['wrong', 'unsure', 'large'].includes(f.code)) return null;
+      const k = pool.findIndex((d) => d.line === f.lines?.[0] && d.word === f.word && d.letter === f.letter);
+      return k < 0 ? null : pool.splice(k, 1)[0];
+    };
+    const li = (level) => byLevel(r.found, level).map((f) => {
+      const d = pic(f);
+      if (!d) return `<li>${esc(findingText(f, t))}</li>`;
+      return `<li class="chk-pic"><span class="cp-name"><b>${esc(letterName(d.letter, lang))}</b><i class="heb">${d.letter}</i></span><img src="${d.url}" alt="">
+        <span class="cp-what"><b>${esc(t(`fc.pic.${f.code}`))}</b><small>${esc(t('fc.line', { n: d.line }))}, «${esc(d.word)}»</small></span>
+        <button class="small" data-chklearn="${d.i}" ${chk.learned.has(d.i) || chk.busy ? 'disabled' : ''}>${esc(t(chk.learned.has(d.i) ? 'fc.remembered' : 'fc.right'))}</button></li>`;
+    }).join('');
     const block = (level, cls, title) => {
       const n = byLevel(r.found, level).length;
       return n ? `<section class="card ${cls}"><h3>${esc(t(title, { n }))}</h3><ul class="chk-list">${li(level)}</ul></section>` : '';
     };
     const nHard = byLevel(r.found, 'hard').length;
+    const blocks = `${block('hard', 'chk-hard', 'fc.hard')}${block('soft', 'chk-soft', 'fc.soft')}${block('layout', 'chk-soft', 'fc.layout')}${block('gap', '', 'fc.gap')}`;
     h += `<section class="card">
         <h3>${esc(r.kind === 'mezuzah' ? t('fc.res.mezuzah') : t('fc.res.amud', { n: r.amud }))}</h3>
         <p>${esc(t('fc.sum', { letters: r.letters, ok: r.ok, lines: r.lines }))}</p>
@@ -1234,11 +1250,11 @@ function viewCheck() {
         ${!nHard && !byLevel(r.found, 'soft').length && !r.poor ? `<p class="chk-ok">${esc(t('fc.allOk'))}</p>` : ''}
         <p class="muted small">${esc(t('fc.notKosher'))}</p>
       </section>
-      ${block('hard', 'chk-hard', 'fc.hard')}${block('soft', 'chk-soft', 'fc.soft')}${block('layout', 'chk-soft', 'fc.layout')}${block('gap', '', 'fc.gap')}
+      ${blocks}
       <section class="card"><h3>${esc(t('fc.marks'))}</h3><p class="muted small">${esc(t('fc.marksNote'))}</p>
         <figure class="viewer" id="chk-fig"><canvas id="chk-canvas"></canvas></figure></section>
       <section class="card"><h3>${esc(t('fc.learn'))}</h3><p class="muted">${esc(t('fc.learnNote'))}</p>
-        ${r.doubtful.length ? `<p>${esc(t('fc.doubt'))}</p><div class="doubt">${r.doubtful.map((d) => `<div><img src="${d.url}" alt=""><b class="heb">${d.letter}</b><small>${esc(t('fc.line', { n: d.line }))}, «${esc(d.word)}»${d.large ? `, ${esc(t('fc.large'))}` : ''}</small>
+        ${pool.length ? `<p>${esc(t('fc.doubt'))}</p><div class="doubt">${pool.map((d) => `<div><img src="${d.url}" alt=""><b class="heb">${d.letter}</b><small>${esc(t('fc.line', { n: d.line }))}, «${esc(d.word)}»${d.large ? `, ${esc(t('fc.large'))}` : ''}</small>
           <button data-chklearn="${d.i}" ${chk.learned.has(d.i) || chk.busy ? 'disabled' : ''}>${esc(t(chk.learned.has(d.i) ? 'fc.remembered' : 'fc.right'))}</button></div>`).join('')}</div>` : ''}
         <p>${esc(t('fc.addOk', { n: r.n_ok }))}</p>
         <div class="row"><button data-act="chk-addok" ${chk.addedAll || chk.busy ? 'disabled' : ''}>${esc(t('fc.addOkBtn'))}</button>

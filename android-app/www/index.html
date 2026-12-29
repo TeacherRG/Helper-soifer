@@ -240,6 +240,11 @@ label.btn.off { opacity: .5; pointer-events: none; }
 .cov span { border: 1px solid var(--line); border-radius: 8px; padding: 3px 8px; font-size: 13px; direction: ltr; }
 .cov b { font-size: 18px; margin-inline-end: 4px; }
 .cov .none, .cov .few { border-color: #D92D20; color: #D92D20; } .cov .some { border-color: #E08A00; color: #B36B00; } .cov .enough { border-color: #2E9E5B; }
+.chk-list li.chk-pic { list-style: none; display: grid; grid-template-columns: minmax(72px, auto) 76px 1fr; gap: 10px; align-items: center; margin: 0 0 10px; margin-inline-start: -18px; padding: 8px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
+.chk-pic .cp-name { display: flex; flex-direction: column; align-items: center; } .chk-pic .cp-name b { font-size: 15px; text-align: center; } .chk-pic .cp-name i { font-style: normal; font-size: 26px; line-height: 1.1; }
+.chk-pic img { width: 76px; height: 76px; object-fit: contain; background: #fff; border-radius: 8px; border: 1px solid var(--line); }
+.chk-pic .cp-what { display: flex; flex-direction: column; gap: 2px; } .chk-pic .cp-what small { color: var(--muted); }
+.chk-pic button { grid-column: 1 / -1; }
 .doubt { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; margin: 10px 0; }
 .doubt > div { border: 1px solid var(--line); border-radius: 12px; padding: 8px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 4px; }
 .doubt img { height: 72px; max-width: 100%; object-fit: contain; border-radius: 6px; background: #fff; }

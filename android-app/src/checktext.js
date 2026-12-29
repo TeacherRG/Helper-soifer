@@ -28,3 +28,12 @@ export const FINDING_KEYS = ['broken.less', 'broken.more', 'missing', 'extra', '
   'stuck', 'touch', 'close', 'wide', 'line_count', 'line_start', 'poor', 'amud_unsure', 'few_samples', 'extraText'].map((k) => `fc.f.${k}`);
 
 export const byLevel = (found, level) => found.filter((f) => f.level === level);
+
+/** название буквы словом — в отчёте рядом с её картинкой */
+const LETTERS = 'אבגדהוזחטיכךלמםנןסעפףצץקרשת';
+const NAMES = {
+  ru: ['Алеф', 'Бет', 'Гимель', 'Далет', 'Хей', 'Вав', 'Заин', 'Хет', 'Тет', 'Йуд', 'Каф', 'Каф софит', 'Ламед', 'Мем', 'Мем софит', 'Нун', 'Нун софит', 'Самех', 'Аин', 'Пей', 'Пей софит', 'Цади', 'Цади софит', 'Куф', 'Реш', 'Шин', 'Тав'],
+  he: ['אל״ף', 'בי״ת', 'גימ״ל', 'דל״ת', 'ה״א', 'וא״ו', 'זי״ן', 'חי״ת', 'טי״ת', 'יו״ד', 'כ״ף', 'כ״ף סופית', 'למ״ד', 'מ״ם', 'מ״ם סופית', 'נו״ן', 'נו״ן סופית', 'סמ״ך', 'עי״ן', 'פ״א', 'פ״א סופית', 'צד״י', 'צד״י סופית', 'קו״ף', 'רי״ש', 'שי״ן', 'תי״ו'],
+  en: ['Alef', 'Bet', 'Gimel', 'Dalet', 'He', 'Vav', 'Zayin', 'Chet', 'Tet', 'Yud', 'Kaf', 'Final Kaf', 'Lamed', 'Mem', 'Final Mem', 'Nun', 'Final Nun', 'Samech', 'Ayin', 'Pe', 'Final Pe', 'Tzadi', 'Final Tzadi', 'Kuf', 'Resh', 'Shin', 'Tav'],
+};
+export const letterName = (letter, lang) => (NAMES[lang] ?? NAMES.ru)[LETTERS.indexOf(letter)] ?? letter;

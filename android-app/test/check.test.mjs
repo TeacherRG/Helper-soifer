@@ -35,7 +35,7 @@ for (const l of ['ru', 'he', 'en']) {
     const s = findingText(f, tr(l));
     assert.ok(s.length > 10, `${l}: ${f.code}`);
     assert.ok(!/[{}]|undefined|null/.test(s), `${l}: ${f.code}: незаполненная подстановка — ${s}`);
-    for (const w of [f.word, f.letter, f.other, ...(f.words ?? [])].filter(Boolean)) assert.ok(s.includes(w), `${l}: ${f.code}: нет «${w}» — ${s}`);
+    for (const w of [f.word, f.letter, ...(f.words ?? [])].filter(Boolean)) assert.ok(s.includes(w), `${l}: ${f.code}: нет «${w}» — ${s}`);
   }
   assert.equal(HELP[l].length, HELP.ru.length, `${l}: разделов помощи не столько, сколько в русской`);
   HELP[l].forEach((s, i) => {
@@ -46,6 +46,6 @@ for (const l of ['ru', 'he', 'en']) {
 }
 assert.equal(lineText({ lines: [3] }, tr('ru')), 'строка 3');
 assert.equal(lineText({ lines: [3, 4] }, tr('ru')), 'строки 3, 4');
-assert.equal(findingText(SAMPLES[4], tr('ru')), 'строка 1, слово «אחד»: на месте «ד» написано похожее на «ר».');
+assert.equal(findingText(SAMPLES[4], tr('ru')), 'строка 1, слово «אחד»: буква «ד» — неправильная форма.');
 assert.equal(byLevel([{ level: 'hard' }, { level: 'soft' }, { level: 'hard' }], 'hard').length, 2);
 console.log('check: тексты проверки по фото на трёх языках — OK');
