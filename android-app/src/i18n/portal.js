@@ -1,6 +1,8 @@
 // Тексты связи с порталом изделий и переходов между страницами софера.
 export const PORTAL = {
   ru: {
+    'pt.soldNote': 'Работа продана — на портале её нет: проданное снимается с витрины само.',
+    'pt.soldHist': 'работа продана', 'pt.soldOff': 'Портал: проданные работы сняты с витрины — {n}',
     'pt.gone': 'С {date} этой работы на портале нет: карточку сняли на странице витрины или с другого устройства. Можно опубликовать заново.',
     'pt.goneHist': 'карточки на портале больше нет', 'pt.goneToast': 'Портал: работ больше нет на витрине — {n}. В учёте они отмечены как снятые.',
     'pt.delAlso': 'Работа опубликована на портале — её карточка тоже будет снята.',
@@ -26,6 +28,8 @@ export const PORTAL = {
     'h.portal': 'Опубликовано на портале', 'h.unportal': 'Снято с портала',
   },
   he: {
+    'pt.soldNote': 'העבודה נמכרה — היא אינה בפורטל: מה שנמכר יורד מהחנות מעצמו.',
+    'pt.soldHist': 'העבודה נמכרה', 'pt.soldOff': 'פורטל: עבודות שנמכרו הוסרו מהחנות — {n}',
     'pt.gone': 'מאז {date} העבודה הזו אינה בפורטל: הכרטיס הוסר בדף החנות או ממכשיר אחר. אפשר לפרסם מחדש.',
     'pt.goneHist': 'הכרטיס כבר אינו בפורטל', 'pt.goneToast': 'פורטל: עבודות שכבר אינן בחנות — {n}. ברישום הן סומנו כמוסרות.',
     'pt.delAlso': 'העבודה מפורסמת בפורטל — גם הכרטיס שלה יוסר.',
@@ -51,6 +55,8 @@ export const PORTAL = {
     'h.portal': 'פורסם בפורטל', 'h.unportal': 'הוסר מהפורטל',
   },
   en: {
+    'pt.soldNote': 'The work is sold — it is not on the portal: sold works leave the store by themselves.',
+    'pt.soldHist': 'the work is sold', 'pt.soldOff': 'Portal: sold works removed from the store — {n}',
     'pt.gone': 'Since {date} this work is not on the portal: its card was removed on the store page or from another device. You can publish it again.',
     'pt.goneHist': 'the card is no longer on the portal', 'pt.goneToast': 'Portal: works no longer in the store — {n}. They are marked as removed in your records.',
     'pt.delAlso': 'This work is published on the portal — its card will be removed too.',
