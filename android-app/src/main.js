@@ -20,7 +20,7 @@ import { attention, clockMs, dropWorkSessions, durText, endSession, isRunning, i
 import { byLevel, findingText } from './checktext.js';
 import { checkHelp, dir, LANGS, lang, localItem, localTheme, safety, setLang, soferTip, stopText, t } from './i18n.js';
 
-const VERSION = '2.25.1';
+const VERSION = '2.25.2';
 // номер релиза на GitHub (общий с программой для компьютера) — подставляется при сборке из файла VERSION
 const RELEASE = typeof __RELEASE__ !== 'undefined' ? __RELEASE__ : '';
 const REPO = 'TeacherRG/Helper-soifer';
@@ -2796,7 +2796,16 @@ document.addEventListener('click', async (e) => {
     }
   }
 });
-document.addEventListener('change', (e) => {
+// Выбор файла: пока открыта камера или галерея, приложение уходит в фон, а по возвращении экран перерисовывается —
+// кнопка, на которую нажали, уже не на странице, и её «change» до document не всплывает. Поэтому слушаем и саму кнопку.
+document.addEventListener('click', (e) => {
+  const i = e.target;
+  if (!i.matches?.('input[type=file]') || i.closest('dialog') || i.dataset.direct) return;
+  i.dataset.direct = '1';
+  i.addEventListener('change', (ev) => !i.isConnected && onChange(ev));
+}, true);
+document.addEventListener('change', onChange);
+function onChange(e) {
   if (e.target.closest('#onb')) return onbChange(e.target);
   if (e.target.matches('input[data-range]')) {
     if (!e.target.value) return;
@@ -2862,7 +2871,7 @@ document.addEventListener('change', (e) => {
     return addPhotos(files);
   }
   if (tab === 'settings') onSettingChange(e);
-});
+}
 document.addEventListener('input', (e) => {
   if (e.target.id !== 'wsearch') return;
   workQuery = e.target.value.trim();
