@@ -29,7 +29,7 @@ async function boot() {
 const OPS = {
   async init({ learned }) {
     if (!api) await boot();
-    return JSON.parse(api.init('/app/reference.json', '/app/ktav.npz', py.toPy(learned.map((s) => [s.letter, s.png]))));
+    return JSON.parse(api.init('/app/reference.json', '/app/ktav.npz', py.toPy(learned.map((s) => [s.letter, s.png, !!s.large]))));
   },
   coverage: () => JSON.parse(api.coverage()),
   setupFit: () => JSON.parse(api.setup_fit()),
@@ -56,7 +56,7 @@ const OPS = {
   },
   learn({ which, tag }) {
     const r = JSON.parse(api.learn(typeof which === 'string' ? which : JSON.stringify(which), tag));
-    r.files = r.files.map((f) => ({ letter: f.letter, png: py.FS.readFile(f.path) }));
+    r.files = r.files.map((f) => ({ letter: f.letter, large: !!f.large, png: py.FS.readFile(f.path) }));
     return { ...r, ...JSON.parse(api.coverage()) };
   },
 };

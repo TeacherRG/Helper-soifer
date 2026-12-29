@@ -1234,7 +1234,7 @@ function viewCheck() {
       const d = pic(f);
       if (!d) return `<li>${esc(findingText(f, t))}</li>`;
       return `<li class="chk-pic"><span class="cp-name"><b>${esc(letterName(d.letter, lang))}</b><i class="heb">${d.letter}</i></span><img src="${d.url}" alt="">
-        <span class="cp-what"><b>${esc(t(`fc.pic.${f.code}`))}</b><small>${esc(t('fc.line', { n: d.line }))}, «${esc(d.word)}»</small></span>
+        <span class="cp-what"><b>${esc(t(`fc.pic.${d.large ? 'large' : f.code}`))}</b><small>${esc(t('fc.line', { n: d.line }))}, «${esc(d.word)}»</small></span>
         <button class="small" data-chklearn="${d.i}" ${chk.learned.has(d.i) || chk.busy ? 'disabled' : ''}>${esc(t(chk.learned.has(d.i) ? 'fc.remembered' : 'fc.right'))}</button></li>`;
     }).join('');
     const block = (level, cls, title) => {
@@ -1339,7 +1339,7 @@ function rvRender() {
         <p class="muted">${esc(t('rv.written'))}</p>
         <img class="rv-img" src="${it.d.url}" alt="">
         <p class="rv-what">${esc(t('rv.ask', { name: letterName(it.d.letter, lang) }))}</p>
-        <p class="muted small">${esc(t(`fc.pic.${it.f.code}`))}</p>
+        <p class="muted small">${esc(t(`fc.pic.${it.d.large ? 'large' : it.f.code}`))}</p>
         ${it.d.box ? `<canvas class="rv-ctx" id="rv-ctx"></canvas><p class="muted small">${esc(t('rv.ctx'))}</p>` : ''}`
         : `<p class="rv-text">${esc(findingText(it.f, t))}</p>${it.f.lines?.length ? `<canvas class="rv-ctx" id="rv-ctx"></canvas>` : ''}`}
     </div>

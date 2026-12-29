@@ -243,6 +243,32 @@ def same_as_sample(db: kc.KtavDB, v, la, letter: str) -> bool:
     return own * SAME_RATIO < other
 
 
+LARGE_ABS = 0.12           # большая буква (ע в «שמע», ד в «אחד») узнаётся по своим, отдельно запомненным образцам
+
+
+def same_as_large(db: kc.KtavDB, v, la, letter: str) -> bool:
+    """
+    Большие буквы запоминаются отдельно (db.large): с обычными образцами они не сходятся из-за пропорций и тагов,
+    и без этого каждая проверка просила бы смотреть их глазами. Буква принята, если она близка к запомненной
+    большой букве софера и ближе к ней, чем к любому образцу другой буквы.
+    """
+    big = getattr(db, "large", {}).get(letter)
+    if not big:
+        return False
+    own = min(float(1.0 - bv @ v + kc.ALPHA * (bla - la) ** 2) for bv, bla in big)
+    if own > LARGE_ABS:
+        return False
+    other = min((float((1.0 - db.V[l] @ v + kc.ALPHA * (db.LA[l] - la) ** 2).min()) for l in db.V if l != letter),
+                default=1.0)
+    return own < other
+
+
+def add_large(db: kc.KtavDB, letter: str, v, la) -> None:
+    if not hasattr(db, "large"):
+        db.large = {}
+    db.large.setdefault(letter, []).append((np.asarray(v, np.float32), float(la)))
+
+
 def check(seg: dict, item: dict, db: kc.KtavDB) -> list:
     """Буква за буквой: глиф фото <-> буква эталона и вердикт базы почерка. -> записи в порядке письма."""
     counts = db.counts()
@@ -274,6 +300,8 @@ def check(seg: dict, item: dict, db: kc.KtavDB) -> list:
                     if ck2["verdict"] == "ok":
                         ck = ck2
                 if ck["verdict"] != "ok" and same_as_sample(db, v, la, s["letter"]):
+                    ck = dict(ck, verdict="ok")
+                if ck["verdict"] != "ok" and s["large"] and same_as_large(db, v, la, s["letter"]):
                     ck = dict(ck, verdict="ok")
                 r.update(ck)
                 r["few"] = counts.get(s["letter"], 0) < MIN_SAMPLES
@@ -560,10 +588,13 @@ def learn(res: dict, db: kc.KtavDB, ktav_dir, which, tag: str) -> int:
             continue
         png = _png(res, r)
         (root / letter).mkdir(parents=True, exist_ok=True)
-        (root / letter / f"t{tag}_{i:04d}.png").write_bytes(png)
+        big = bool(r["ref"].get("large"))                     # большая буква: имя файла с «L», образец — ещё и в db.large
+        (root / letter / f"t{tag}_{i:04d}{'L' if big else ''}.png").write_bytes(png)
         img = cv2.imdecode(np.frombuffer(png, np.uint8), cv2.IMREAD_GRAYSCALE)
         v, la = kc.descriptor(kc.ink_from_gray(img))          # как при чтении базы с диска
         db.add(letter, v, la)
+        if big:
+            add_large(db, letter, v, la)
         done.add(i)
         n += 1
     return n

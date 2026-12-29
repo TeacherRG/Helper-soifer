@@ -91,7 +91,7 @@ function boot() {
     worker = ready = null;
   };
 }
-const reinit = async () => call('init', { learned: (await learnedSamples()).map((s) => ({ letter: s.letter, png: s.png })) });
+const reinit = async () => call('init', { learned: (await learnedSamples()).map((s) => ({ letter: s.letter, png: s.png, large: !!s.large })) });
 
 /** есть ли в этой сборке проверка по фото (check/ собирается отдельно, см. tools/build_check.mjs) */
 export async function available() {
@@ -178,7 +178,7 @@ export async function setupPhoto(file, stage) {
 /** which: [номера букв] — софер подтвердил; 'ok' — все буквы, подтверждённые программой; 'aligned' — все, вставшие на место тикуна. -> { added, coverage, total } */
 export async function learn(which, tag) {
   const r = await call('learn', { which, tag });
-  if (r.files.length) await tx('readwrite', (s) => r.files.forEach((f) => s.add({ tag, letter: f.letter, png: f.png, at: Date.now() })));
+  if (r.files.length) await tx('readwrite', (s) => r.files.forEach((f) => s.add({ tag, letter: f.letter, png: f.png, large: !!f.large, at: Date.now() })));
   return r;
 }
 /** убрать образцы одной проверки (tag) или все свои (без tag); база почерка пересобирается */

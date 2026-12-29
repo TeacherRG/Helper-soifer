@@ -29,23 +29,26 @@ def _db(ktav_path: str, learned) -> kc.KtavDB:
             raise RuntimeError("база почерка собрана другой версией программы")
         letters, V, LA = z["letters"].tolist(), z["V"].astype(np.float32), z["LA"].astype(np.float32)
     db = kc.KtavDB.from_samples(list(zip(letters, V, LA)))
-    for letter, png in learned:
+    for letter, png, *rest in learned:
         img = cv2.imdecode(np.frombuffer(bytes(png), np.uint8), cv2.IMREAD_GRAYSCALE)
         if img is not None and letter in kc.HEBREW_LETTERS:
-            db.add(letter, *kc.descriptor(kc.ink_from_gray(img)))
+            v, la = kc.descriptor(kc.ink_from_gray(img))
+            db.add(letter, v, la)
+            if rest and rest[0]:           # большая буква — запоминается ещё и отдельно
+                cp.add_large(db, letter, v, la)
     return db
 
 
 def init(ref_path: str, ktav_path: str, learned=()) -> str:
     """
-    learned: [(буква, PNG)] — образцы, добавленные софером в приложении (хранятся в телефоне, IndexedDB).
+    learned: [(буква, PNG)] или [(буква, PNG, большая?)] — образцы, добавленные софером в приложении (хранятся в телефоне, IndexedDB).
     Файлы в LEARN_DIR — только перевалочные: после перечитывания базы их не остаётся, иначе повторное обучение
     тем же снимком (та же метка, те же имена файлов) не дало бы «новых» файлов. Последний разбор (res) остаётся
     на экране, но его буквы снова можно добавить.
     """
     if S["torah"] is None:
         S["torah"] = load_reference(ref_path)
-    S["db"] = _db(ktav_path, [(l, p) for l, p in learned])
+    S["db"] = _db(ktav_path, [tuple(x) for x in learned])
     shutil.rmtree(LEARN_DIR, ignore_errors=True)
     os.makedirs(LEARN_DIR, exist_ok=True)
     if S["res"] is not None:
@@ -216,5 +219,5 @@ def learn(which, tag: str) -> str:
     before = {os.path.join(d, f) for d, _, fs in os.walk(LEARN_DIR) for f in fs}
     n = cp.learn(S["res"], S["db"], LEARN_DIR, which, tag)
     new = sorted({os.path.join(d, f) for d, _, fs in os.walk(LEARN_DIR) for f in fs} - before)
-    return json.dumps({"added": n, "files": [{"letter": os.path.basename(os.path.dirname(p)), "path": p}
-                                             for p in new]}, ensure_ascii=False)
+    return json.dumps({"added": n, "files": [{"letter": os.path.basename(os.path.dirname(p)), "path": p,
+                                              "large": p.endswith("L.png")} for p in new]}, ensure_ascii=False)
