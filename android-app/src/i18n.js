@@ -12,6 +12,7 @@ import { LIGHT } from './i18n/light.js';
 import { LIFE } from './i18n/life.js';
 import { DOCS } from './i18n/docs.js';
 import { HOME } from './i18n/home.js';
+import { CHECKLOG } from './i18n/checklog.js';
 
 export const LANGS = {
   ru: { name: 'Русский', locale: 'ru', dir: 'ltr' },
@@ -630,6 +631,7 @@ for (const l of Object.keys(LIGHT)) Object.assign(D[l], LIGHT[l]);
 for (const l of Object.keys(LIFE)) Object.assign(D[l], LIFE[l]);
 for (const l of Object.keys(DOCS)) Object.assign(D[l], DOCS[l]);
 for (const l of Object.keys(HOME)) Object.assign(D[l], HOME[l]);
+for (const l of Object.keys(CHECKLOG)) Object.assign(D[l], CHECKLOG[l]);
 /** ключи словаря языка — для проверки полноты переводов (test/i18n.test.mjs) */
 export const keysOf = (l) => Object.keys(D[l] ?? {});
 export const checkHelp = () => CHECK_HELP[cur] ?? CHECK_HELP.ru;

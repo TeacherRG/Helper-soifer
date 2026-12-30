@@ -21,6 +21,7 @@ import { itemFromWork, keyFrom, lostOnPortal, markRequestsSeen, newRequests, pho
 import { PROD, SALE_COLOR, addPayment, changeDate, changeField, clearPaidFlag, handOf, handOver, isFinished, livePayments, markAt, markOn, markProd, payOf, priceNum, prodAt, prodNext, prodOf, receivedIn, reserve, saleOf, sell, undoMark, voidPayment } from './lifecycle.js';
 import { DOC_TYPES, docSpec, issueDoc } from './docs.js';
 import { dayReport, dayStats, pastDays, planFor } from './daylog.js';
+import { MAGIAH, addCheck, autoVerdict, newCheck, setMagiah, setSofer } from './checklog.js';
 import { renderPdf } from './docrender.js';
 import { attention, owes, clockMs, dropWorkSessions, durText, endSession, isRunning, isWriting, partsMs, pauseSession, resumeSession, sessionMs, settleSession, startSession, workMs, writtenMs } from './session.js';
 import { byLevel, findingText, letterName } from './checktext.js';
@@ -1552,7 +1553,9 @@ function viewCheck() {
       ${chk.what === 'amud' ? `<input type="number" inputmode="numeric" min="1" max="245" data-chkamud value="${esc(chk.amud)}" placeholder="1–245">` : ''}
       <div class="row"><label class="btn primary ${chk.busy ? 'off' : ''}">${esc(t(r ? 'fc.again' : 'fc.pick'))}<input type="file" accept="image/*" data-checkphoto hidden ${chk.busy ? 'disabled' : ''}></label></div>
       ${chk.busy ? `<p class="chk-wait"><i class="spin"></i> ${esc(t(`fc.stage.${chk.stage || 'python'}`))}</p>` : ''}
+      ${chk.failed && !chk.busy ? autoBanner(null) : ''}
       ${chk.error ? `<p class="warn-t">${esc(chk.error)}</p>` : ''}
+      ${chk.failed && !chk.busy && chk.file ? `<div class="row"><button data-act="chk-retry">${esc(t('ac.retry'))}</button></div>` : ''}
       ${!r && chk.msg ? `<p class="chk-ok">${esc(chk.msg)}</p>` : ''}
       ${chk.outbox ? `<p class="muted small">${esc(t('fc.share.wait', { n: chk.outbox }))}</p>` : ''}
     </section>`;
@@ -1576,17 +1579,20 @@ function viewCheck() {
       const n = byLevel(r.found, level).length;
       return n ? `<section class="card ${cls}"><h3>${esc(t(title, { n }))}</h3><ul class="chk-list">${li(level)}</ul></section>` : '';
     };
-    const nHard = byLevel(r.found, 'hard').length;
     const blocks = `${block('hard', 'chk-hard', 'fc.hard')}${block('soft', 'chk-soft', 'fc.soft')}${block('layout', 'chk-soft', 'fc.layout')}${block('gap', '', 'fc.gap')}`;
     h += `<section class="card">
         <h3>${esc(r.kind === 'mezuzah' ? t('fc.res.mezuzah') : t('fc.res.amud', { n: r.amud }))}</h3>
         <p>${esc(t('fc.sum', { letters: r.letters, ok: r.ok, lines: r.lines }))}</p>
         ${byLevel(r.found, 'warning').map((f) => `<p class="warn-t">${esc(findingText(f, t))}</p>`).join('')}
-        ${!nHard && !byLevel(r.found, 'soft').length && !r.poor ? `<p class="chk-ok">${esc(t('fc.allOk'))}</p>` : ''}
+        ${autoBanner(r)}
         <p class="muted small">${esc(t('fc.notKosher'))}</p>
-        ${verdictHtml()}
-        <div class="row">${reviewItems().length ? `<button class="${chk.verdict ? '' : 'primary'}" data-act="rv-open" ${chk.busy ? 'disabled' : ''}>${esc(t(chk.verdict ? 'rv.again' : 'rv.open', { n: reviewItems().length }))}</button>` : chk.verdict ? '' : `<button class="primary" data-act="rv-confirm" ${chk.busy ? 'disabled' : ''}>${esc(t('rv.confirmClean'))}</button>`}
-          ${chk.full ? '' : `<button data-act="chk-full" ${chk.busy ? 'disabled' : ''}>📄 ${esc(t('fc.full.btn'))}</button>`}</div>
+        ${chk.full ? '' : `<div class="row"><button data-act="chk-full" ${chk.busy ? 'disabled' : ''}>📄 ${esc(t('fc.full.btn'))}</button></div>`}
+        <h4>${esc(t('sc.title'))}</h4>
+        ${verdictHtml() || `<p class="muted">${esc(t(reviewItems().length ? 'sc.none' : 'sc.noneClean'))}</p>`}
+        <div class="row">${reviewItems().length ? `<button class="${chk.verdict ? '' : 'primary'}" data-act="rv-open" ${chk.busy ? 'disabled' : ''}>${esc(t(chk.verdict ? 'rv.again' : 'rv.open', { n: reviewItems().length }))}</button>` : chk.verdict || r.poor ? '' : `<button class="primary" data-act="rv-confirm" ${chk.busy ? 'disabled' : ''}>${esc(t('rv.confirmClean'))}</button>`}</div>
+        <h4>${esc(t('mc.title'))}</h4>
+        <p class="muted small">${esc(t('mc.where'))}</p>
+        ${recordHtml()}
       </section>
       ${blocks}
       ${chk.full ? fullReportHtml(lang) : ''}
@@ -1722,50 +1728,118 @@ function rvAnswer(a) {
   rv.pos++;
   rvRender();
 }
-/** просмотр окончен: итог запоминается, буквы «всё в порядке» становятся образцами почерка */
-async function rvDone() {
+/** итог автоматического разбора — одной из четырёх плашек; res = null — разбор не получился */
+function autoBanner(res) {
+  const v = autoVerdict(res, chk.quality ?? []);
+  const q = (chk.quality ?? []).map((x) => t(`pq.${x}`)).join(', ');
+  const n = v.why === 'hard' ? v.hard : v.why === 'soft' ? v.soft || v.doubtful : v.layout;
+  return `<div class="auto-v ${v.level}" id="chk-auto"><small>${esc(t('ac.title'))}</small><b>${esc(t(`ac.${v.level}`))}</b>
+    <p>${esc(t(`ac.note.${v.why || 'green'}`, { n }))}</p>${q ? `<p class="small">${esc(t('pq.is', { q }))}</p>` : ''}</div>`;
+}
+/** просмотр окончен: итог запоминается. Буквы образцами почерка сами не становятся — только по отдельной кнопке */
+function rvDone() {
   const items = reviewItems();
   const ans = items.map((_, i) => rv.ans[i] ?? 'ok');
-  chk.verdict = { at: Date.now(), ans, errors: ans.filter((a) => a === 'err').length, total: items.length, marked: chk.verdict?.marked ?? null };
-  const good = items.filter((it, i) => ans[i] === 'ok' && it.d && !chk.learned.has(it.d.i)).map((it) => it.d.i);
+  chk.verdict = { at: Date.now(), ans, errors: ans.filter((a) => a === 'err').length, total: items.length };
   rvClose();
-  if (good.length) await chkLearn(good);
+  const w = chk.rec && S.works.find((x) => x.id === chk.rec.workId);
+  if (w && setSofer(w, chk.rec.id, chk.verdict)) {
+    logEvent(w, 'photocheck', { n: chk.verdict.errors });
+    w.updated = Date.now();
+    commit();
+  }
   chk.msg = '';
   render();
   $('#chk-verdict')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
-/** итог проверки, подтверждённый софером, — в карточке результата */
+/** буквы, которые софер при просмотре назвал правильными и которые ещё не добавлены в образцы */
+const rvGood = () => (chk.verdict ? reviewItems().filter((it, i) => chk.verdict.ans[i] === 'ok' && it.d && !chk.learned.has(it.d.i)).map((it) => it.d.i) : []);
+/** просмотр софера — в карточке результата, отдельно от итога программы */
 function verdictHtml() {
   const v = chk.verdict;
   if (!v) return '';
   const lang = document.documentElement.lang || 'ru';
   const errs = reviewItems().filter((_, i) => v.ans[i] === 'err');
-  const w = v.marked && S.works.find((x) => x.id === v.marked);
+  const good = rvGood();
   return `<div class="verdict ${v.errors ? 'bad' : 'good'}" id="chk-verdict">
     <p class="rv-big ${v.errors ? 'bad' : 'good'}">${esc(v.errors ? t('rv.sumErr', { n: v.errors }) : t('rv.sumOk'))}</p>
     <p class="muted small">${esc(t('rv.by', { date: shortDate(v.at) }))}</p>
     ${errs.length ? `<ul class="chk-list">${errs.map((it) => rvLine(it, lang)).join('')}</ul>` : ''}
-    ${w ? `<p class="chk-ok">${esc(t('rv.marked', { work: workLabel(w) }))}</p>` : `<div class="row"><button class="primary" data-act="rv-mark">${esc(t('rv.mark'))}</button></div>`}
+    ${good.length ? `<div class="row"><button class="small" data-act="rv-learn" ${chk.busy ? 'disabled' : ''}>${esc(t('sc.learn', { n: good.length }))}</button></div><p class="muted small">${esc(t('sc.learnNote'))}</p>` : ''}
   </div>`;
 }
-/** отметка в работе: «проверена по фото» — запись в истории и значок; этап «проверено магиа» не трогается */
+/** запись проверки в изделие: кнопка или отметка, что уже записано */
+function recordHtml() {
+  const w = chk.rec && S.works.find((x) => x.id === chk.rec.workId);
+  return w ? `<p class="chk-ok">${esc(t('ck.recorded', { work: workLabel(w) }))} <button class="link" data-open="${w.id}">${esc(t('ses.card'))} →</button></p>`
+    : `<div class="row"><button class="${chk.verdict ? 'primary' : ''}" data-act="rv-mark" ${chk.busy ? 'disabled' : ''}>${esc(t('ck.rec'))}</button></div>`;
+}
+/**
+ * Запись проверки в изделие: всегда новая запись истории — итог программы, версия, ктав. Просмотр софера
+ * дописывается в эту же запись, заключение магиа — в карточке изделия. Этап «проверено магиа» не трогается.
+ */
 async function rvMark() {
-  const v = chk.verdict;
-  if (!v) return;
-  const kind = chk.res?.kind === 'mezuzah' ? 'mezuzah' : null;
-  const list = S.works.filter((w) => !w.stages.sold && !w.stages.given && (!kind || w.kind === kind));
+  if (!chk.res || chk.rec) return;
+  const kind = chk.res.kind === 'mezuzah' ? 'mezuzah' : null;
+  const list = S.works.filter((w) => !w.stages.given && !w.cancelled && (!kind || w.kind === kind));
   if (!list.length) return toast(t('rv.noWorks'));
-  const r = await dialog(`<h3>${esc(t('rv.markQ'))}</h3><label><select name="w">${list.map((w) => `<option value="${w.id}">${esc(workLabel(w))}</option>`).join('')}</select></label><p class="muted small">${esc(t('rv.markNote'))}</p>${btns(t('rv.mark'))}`);
+  const r = await dialog(`<h3>${esc(t('ck.recQ'))}</h3><label><select name="w">${list.map((w) => `<option value="${w.id}">${esc(workLabel(w))}</option>`).join('')}</select></label><p class="muted small">${esc(t('ck.recNote'))}</p>${btns(t('ck.rec'))}`);
   if (r.v !== 'ok') return;
   const w = S.works.find((x) => x.id === r.form.w.value);
   if (!w) return;
-  w.photoCheck = { at: v.at, errors: v.errors };
-  logEvent(w, 'photocheck', { n: v.errors });
+  const rec = addCheck(w, newCheck(chk.res, { algo: VERSION, ktav: ktavShare.chosenKtav(), quality: chk.quality ?? [] }));
+  logEvent(w, 'autocheck', { res: rec.auto.level });
+  if (chk.verdict && setSofer(w, rec.id, chk.verdict)) logEvent(w, 'photocheck', { n: chk.verdict.errors });
   w.updated = Date.now();
-  v.marked = w.id;
+  chk.rec = { workId: w.id, id: rec.id };
   commit();
   render();
-  toast(t('rv.markedToast'));
+  toast(t('ck.toast'));
+}
+/** история проверок по фото в карточке изделия: программа, софер и магиа — тремя раздельными строками */
+function checkRow(c, n, w) {
+  const a = c.auto;
+  const meta = [shortDate(c.at), c.prev ? t('ck.re') : '', c.algo ? t('ck.algo', { v: c.algo }) : '', c.ktav ? t(`fc.ktav.${c.ktav}`) : ''].filter(Boolean).join(' · ');
+  const q = a?.quality?.length ? ` · ${t('pq.is', { q: a.quality.map((x) => t(`pq.${x}`)).join(', ') })}` : '';
+  const mg = c.magiah;
+  return `<div class="ck" data-check="${c.id}">
+    <p class="ck-h"><b>${esc(t('ck.n', { n }))}</b> <small>${esc(meta)}</small></p>
+    <table class="kv">
+      <tr><td>${esc(t('ck.auto'))}</td><td>${a ? `<i class="dot ${a.level}"></i>${esc(t(`ac.${a.level}`))}${a.level === 'red' || a.level === 'orange' ? `<br><small>${esc(t('ck.counts', { hard: a.hard, soft: a.soft || (a.hard ? 0 : a.doubtful) }))}${esc(q)}</small>` : q ? `<br><small>${esc(q.slice(3))}</small>` : ''}` : `<span class="muted">${esc(t('ck.autoNone'))}</span>`}</td></tr>
+      <tr><td>${esc(t('ck.sofer'))}</td><td>${c.sofer ? `${esc(c.sofer.errors ? t('ck.soferErr', { n: c.sofer.errors }) : t('ck.soferOk'))}<br><small>${esc(shortDate(c.sofer.at))}</small>` : `<span class="muted">${esc(t('ck.soferNone'))}</span>`}</td></tr>
+      <tr><td>${esc(t('ck.magiah'))}</td><td>${mg ? `${esc(t(`mc.r.${mg.result}`))}<br><small>${esc([mg.by, shortDate(mg.at)].filter(Boolean).join(' · '))}${mg.note ? ` — ${esc(mg.note)}` : ''}</small>` : `<span class="muted">${esc(t('mc.none'))}</span>`}</td></tr>
+    </table>
+    <div class="row"><button class="small" data-magiah="${c.id}">${esc(t(mg ? 'mc.change' : 'mc.add'))}</button></div></div>`;
+}
+function checksCard(w) {
+  const list = w.checks ?? [];
+  if (!list.length) return '';
+  const rows = list.map((c, i) => checkRow(c, i + 1, w)).reverse();
+  return `<section class="card checks"><h3>🔍 ${esc(t('ck.title'))}</h3>
+    ${rows[0]}
+    ${rows.length > 1 ? `<details><summary>${esc(t('ck.older', { n: rows.length - 1 }))}</summary>${rows.slice(1).join('')}</details>` : ''}
+    <p class="muted small">${esc(t('fc.notKosher'))}</p></section>`;
+}
+async function magiahDialog(workId, checkId) {
+  const w = S.works.find((x) => x.id === workId);
+  const c = w?.checks?.find((x) => x.id === checkId);
+  if (!c) return;
+  const m = c.magiah;
+  const iso = (ms) => { const d = new Date(ms); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+  const r = await dialog(`<h3>${esc(t('mc.title'))}</h3>
+    <label>${esc(t('mc.result'))}<select name="result">${MAGIAH.map((x) => `<option value="${x}" ${m?.result === x ? 'selected' : ''}>${esc(t(`mc.r.${x}`))}</option>`).join('')}</select></label>
+    <label>${esc(t('mc.by'))}<input name="by" value="${esc(m?.by ?? w.magiah ?? '')}"></label>
+    <label>${esc(t('mc.date'))}<input type="date" name="on" value="${iso(m?.at ?? Date.now())}" max="${iso(Date.now())}"></label>
+    <label>${esc(t('mc.note'))}<textarea name="note" rows="2">${esc(m?.note ?? '')}</textarea></label>
+    <p class="muted small">${esc(t('mc.hint'))}</p>${btns(t('save'))}`);
+  if (r.v !== 'ok') return;
+  const f = r.form;
+  const at = f.on.value ? noonOf(f.on.value) : Date.now();
+  if (!setMagiah(w, c.id, { at, by: f.by.value, result: f.result.value, note: f.note.value })) return;
+  logEvent(w, 'magiahcheck', { res: f.result.value, ...(f.by.value.trim() ? { info: f.by.value.trim() } : {}) });
+  w.updated = Date.now();
+  commit();
+  render();
 }
 /** полный отчёт: каждая буква алфавита — названием и листом всех её вырезок, чтобы софер увидел разбор глазами */
 // готовый HTML: буква — в <bdi>, иначе число после неё встаёт не на своё место
@@ -1900,9 +1974,15 @@ function runCheck(file) {
     chk.res.doubtful.forEach((d) => URL.revokeObjectURL(d.url));
   }
   dropFull();
-  Object.assign(chk, { res: null, msg: '', learned: new Set(), addedAll: false, verdict: null });
+  Object.assign(chk, { res: null, msg: '', learned: new Set(), addedAll: false, verdict: null, rec: null, quality: [], failed: false, file });
   return chkBusy(async (stage) => {
-    chk.res = await photoCheck.checkPhoto(file, what, stage);
+    chk.quality = await photoCheck.quality(file).catch(() => []);
+    try {
+      chk.res = await photoCheck.checkPhoto(file, what, stage);
+    } catch (e) {
+      chk.failed = true; // разбор не получился: серый итог и предложение повторить
+      throw e;
+    }
     chk.cov = await photoCheck.start();
     chk.cov = { ...chk.cov, ...(await photoCheck.coverageNow()) };
   });
@@ -2190,6 +2270,8 @@ function histText(h) {
     case 'doc': return t('h.doc', { name: t(`doc.${h.doc}`), num: h.num, n: h.ver });
     case 'photo': return t('h.photo', { n: h.n ?? 1 });
     case 'photocheck': return t(h.n ? 'h.photocheckErr' : 'h.photocheckOk', { n: h.n });
+    case 'autocheck': return t('h.autocheck', { res: t(`ac.${h.res}`) });
+    case 'magiahcheck': return `${t('h.magiahcheck', { res: t(`mc.r.${h.res}`) })}${info}`;
     case 'session': return `${t('h.session', { time: dur(h.ms ?? 0) })}${h.part ? ` — ${partLabel(h.part)}` : ''}${info}`;
     default: return `${t(`h.${h.type}`)}${h.type === 'unportal' ? info : ''}`;
   }
@@ -2370,6 +2452,7 @@ function viewWorkPage(id) {
       <div class="row"><button data-qr="${w.id}">${esc(t('qr.btn'))}</button><button class="ghost" data-edit="${w.id}">${esc(t('w.edit'))}</button></div>
       ${(w.stages.given || w.stages.sold) && ['mezuzah', 'tefillin'].includes(w.kind) ? `<div class="row"><button data-act="rechecked">✓ ${esc(t('rc.done'))}</button><button data-act="rc-msg">💬 ${esc(t('rc.msg'))}</button></div>` : ''}
     </section>
+    ${checksCard(w)}
     ${docsCard(w)}
     ${portalWorkCard(w)}
     <section class="card">
@@ -2396,6 +2479,7 @@ async function fillWorkPage(id) {
 }
 function openWork(id) {
   workPage = id;
+  checkOpen = false; // из «Проверки по фото» — в карточку изделия
   tab = 'works';
   document.querySelectorAll('nav.tabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === 'works'));
   render();
@@ -3456,6 +3540,7 @@ document.addEventListener('click', async (e) => {
   if (d.advance) return lifeProd(d.advance);
   if (d.life) return lifeAct(d.life, d.id || workPage, d.arg);
   if (d.doc) return makeDoc(workPage, d.doc);
+  if (d.magiah) return magiahDialog(workPage, d.magiah);
   if (d.edit) return editWork(d.edit);
   if (d.mode) {
     studyMode = d.mode;
@@ -3664,6 +3749,8 @@ document.addEventListener('click', async (e) => {
     case 'rv-done': return rvDone();
     case 'rv-confirm': rv.ans = []; return rvDone();
     case 'rv-mark': return rvMark();
+    case 'rv-learn': { const good = rvGood(); return good.length ? chkLearn(good) : null; }
+    case 'chk-retry': return chk.file && runCheck(chk.file);
     case 'chk-addok': return chkLearn('ok');
     case 'chk-forget': return chkForget(chk.res.tag);
     case 'chk-base': return chkBusy(async (stage) => (chk.cov = await photoCheck.start(stage)));

@@ -2,6 +2,7 @@
 // Формат v:1. Новые версии только ДОБАВЛЯЮТ поля (health, micro, settings.lang, microOn…): старые записи и копии
 // читаются как есть, а старая версия приложения просто не видит новых полей — миграция обратима.
 import { ensurePayments } from './lifecycle.js';
+import { upgradeChecks } from './checklog.js';
 
 const KEY = 'sofer_day_v1';
 const PREV = 'sofer_day_v1_prev'; // копия перед последним сохранением — на случай сбоя записи
@@ -165,6 +166,7 @@ function upgradeWork(w) {
   if (w.payments !== undefined && !Array.isArray(w.payments)) delete w.payments;
   if (Array.isArray(w.payments)) w.payments = w.payments.filter((p) => p && Number.isFinite(p.sum) && Number.isFinite(p.at));
   if (!Array.isArray(w.docs)) delete w.docs; // выпущенные документы: [{ num, type, at, ver }]
+  upgradeChecks(w); // история проверок по фото; прежняя отметка без истории — первой записью
   ensurePayments(w); // прежняя отметка «Оплачено» с ценой — один платёж на всю сумму; поле paid остаётся
   w.stages ??= {};
   w.info ??= {};

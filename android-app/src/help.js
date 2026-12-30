@@ -24,6 +24,7 @@ export const HELP = {
       ]],
       ['🧰 Инструменты', [
         '«Проверка по фото» сверяет готовую мезузу с тикуном прямо в телефоне. Сначала — один раз — 4 мезузы своего письма и выбор ктава (подробно — в разделе «Проверка по фото» ниже).',
+        'У проверки три раздельных результата. Итог программы — один из четырёх: зелёный «Расхождений не найдено» (не заключение о кашерности), оранжевый «Нужна проверка глазами», красный «Возможное расхождение», серый «Проверка не закончена» — результата нет, нужно повторить. «Просмотр софера» — вы сами смотрите замечания. «Заключение магиа» записывается в карточке изделия. «Записать проверку в изделие» добавляет новую запись в историю проверок; повторная проверка прошлую не заменяет. Буквы становятся образцами почерка только по кнопке.',
         '«Сетка и линейка» — сетка в ширину буквы на снимке: измерить пробел и шиур букв. «Свет на столе» — хватает ли света для письма (по датчику телефона). «Светящийся экран» — посмотреть пергамент или тфилин на просвет.',
         '«Сканировать QR» открывает работу по наклейке на футляре.',
         '«Лист наклеек» печатает QR-наклейки для работ. «Форум: навигатор по буквам» — разборы сомнительных букв. Здесь же — «Учёба» и «Статистика».',
@@ -107,6 +108,7 @@ export const HELP = {
       ]],
       ['🧰 כלים', [
         '״בדיקה בתמונה״ משווה מזוזה גמורה לתיקון ישירות בטלפון. קודם — פעם אחת — 4 מזוזות בכתב ידכם ובחירת הכתב (בפירוט — בפרק ״בדיקה בתמונה״ למטה).',
+        'לבדיקה שלוש תוצאות נפרדות. תוצאת התוכנה — אחת מארבע: ירוק ״לא נמצאו אי־התאמות״ (אין זו קביעה על כשרות), כתום ״נדרשת בדיקה בעין״, אדום ״חשש לאי־התאמה״, אפור ״הבדיקה לא הושלמה״ — אין תוצאה ויש לחזור. ״מעבר הסופר״ — אתם עוברים בעצמכם על ההערות. ״מסקנת המגיה״ נרשמת בכרטיס המוצר. ״לרשום את הבדיקה במוצר״ מוסיף רשומה חדשה להיסטוריית הבדיקות; בדיקה חוזרת אינה מחליפה את הקודמת. אותיות הופכות לדוגמאות כתב רק בלחיצה על כפתור.',
         '״רשת וסרגל״ — רשת ברוחב אות על התמונה: למדוד רווח ושיעור אותיות. ״תאורה על השולחן״ — האם יש די אור לכתיבה (לפי חיישן הטלפון). ״מסך מאיר״ — להסתכל על הקלף או התפילין מול האור.',
         '״סריקת QR״ פותחת את העבודה לפי המדבקה על הנרתיק.',
         '״דף מדבקות״ מדפיס מדבקות QR לעבודות. ״פורום: מנווט האותיות״ — דיונים באותיות מסופקות. כאן גם ״לימוד״ ו״סטטיסטיקה״.',
@@ -190,6 +192,7 @@ export const HELP = {
       ]],
       ['🧰 Tools', [
         '“Photo check” compares a finished mezuzah with the tikkun right on the phone. First, once — 4 mezuzot in your own hand and your ktav (see “Photo check” below).',
+        'A check has three separate results. The program’s result is one of four: green “No discrepancies found” (not a ruling on kashrut), orange “Needs a visual check”, red “Possible discrepancy”, grey “Check not completed” — no result, repeat it. “Sofer’s review” is you looking through the remarks yourself. “Magiah’s conclusion” is recorded in the item card. “Record the check in an item” adds a new entry to the check history; a repeat check does not replace the earlier one. Letters become handwriting samples only when you press the button.',
         '“Grid & ruler” — a letter-wide grid over the photo: measure gaps and letter size. “Light on the desk” — is there enough light to write (phone sensor). “Light screen” — look at the parchment or tefillin against the light.',
         '“Scan QR” opens a work from the sticker on its case.',
         '“Label sheet” prints QR stickers for the works. “Forum: letter navigator” — rulings on questionable letters. “Study” and “Stats” are here too.',
