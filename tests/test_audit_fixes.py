@@ -59,6 +59,13 @@ class LocalPortalRemove(unittest.TestCase):
             with self.assertRaises(PortalError):
                 p.remove_item(item["id"])
 
+    def test_reserved_status(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = Portal(Path(d))
+            item = p.save_item({"title": "Тфилин", "type": "Тфилин", "status": "reserved"})
+            self.assertEqual(item["status"], "reserved")
+            self.assertEqual(p.save_item({"title": "X", "type": "Мезуза", "status": "что-то"})["status"], "magia")
+
 
 class ReportInWords(unittest.TestCase):
     def test_codes_are_translated(self):

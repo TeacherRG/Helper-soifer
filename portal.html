@@ -152,7 +152,7 @@
     .pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
     .pic .ph { font: 700 76px/1 var(--he); color: #8A5A2B; opacity: .55; }
     .st { font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px; white-space: nowrap; }
-    .st.ready { background: var(--ok-bg); color: var(--ok); } .st.magia { background: var(--wait-bg); color: var(--wait); } .st.sold { background: var(--sold-bg); color: var(--sold); }
+    .st.ready { background: var(--ok-bg); color: var(--ok); } .st.magia { background: var(--wait-bg); color: var(--wait); } .st.sold { background: var(--sold-bg); color: var(--sold); } .st.reserved { background: var(--wait-bg); color: var(--wait); }
     .pic .st { position: absolute; top: 10px; inset-inline-start: 10px; box-shadow: 0 1px 4px rgba(0,0,0,.15); }
     .item .body { padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 4px; flex: 1; }
     .item h3 { font-size: 17px; line-height: 1.25; overflow-wrap: anywhere; }
@@ -301,7 +301,7 @@
     body.shop .pic .ph { font: 500 clamp(96px, 16vw, 150px)/1 'Frank Ruhl Libre', var(--serif); color: var(--gold); opacity: .5; }
     body.shop .st { background: none !important; padding: 0; border-radius: 0; font-size: 10.5px; font-weight: 600; letter-spacing: .2em; text-transform: uppercase; color: var(--muted); box-shadow: none; }
     body.shop .st::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: currentColor; margin-inline-end: 8px; vertical-align: 1px; }
-    body.shop .st.ready { color: #4F7A5E; } body.shop .st.magia { color: var(--gold); } body.shop .st.sold { color: var(--muted); }
+    body.shop .st.ready { color: #4F7A5E; } body.shop .st.magia { color: var(--gold); } body.shop .st.sold { color: var(--muted); } body.shop .st.reserved { color: var(--gold); }
     body.shop .pic .st { top: 14px; inset-inline-start: 14px; background: color-mix(in srgb, var(--card) 86%, transparent) !important; padding: 6px 10px; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); box-shadow: none; }
     body.shop .item.is-sold .pic img { filter: grayscale(.85) opacity(.72); }
     body.shop .item .body { padding: 18px 0 0; gap: 6px; }
@@ -465,6 +465,7 @@
           <select id="itemStatus">
             <option value="magia">На проверке מגיה</option>
             <option value="ready">Готово к продаже</option>
+            <option value="reserved">Зарезервировано</option>
             <option value="sold">Передано / Продано</option>
           </select></label>
         <label>Цена или условия
@@ -661,6 +662,7 @@
       "На проверке מגיה": ["בהגהה", "Being checked by a magiah"],
       "Готово к продаже": ["מוכן למכירה", "Ready for sale"],
       "Передано / Продано": ["נמסר / נמכר", "Delivered / Sold"],
+      "Зарезервировано": ["שמור לקונה", "Reserved"],
       "Все": ["הכול", "All"],
       "Цена или условия": ["מחיר או תנאים", "Price or terms"],
       "Пергамент": ["קלף", "Parchment"],
@@ -873,6 +875,7 @@
     const STATUS_META = {
       ready: { label: "Готово к продаже", cls: "bg-emerald-100 text-emerald-800" },
       magia: { label: "На проверке מגיה", cls: "bg-amber-100 text-amber-800" },
+      reserved: { label: "Зарезервировано", cls: "bg-amber-100 text-amber-800" },
       sold: { label: "Передано / Продано", cls: "bg-slate-200 text-slate-700" }
     };
 
@@ -1025,7 +1028,7 @@
       for (const id of ["navStam", "footStam"]) { $(id).href = SITE + "stam/"; $(id).target = "_blank"; $(id).rel = "noopener"; }
     })();
 
-    const STATUS_RU = { ready: "Готово к продаже", magia: "На проверке מגיה", sold: "Передано / Продано" };
+    const STATUS_RU = { ready: "Готово к продаже", magia: "На проверке מגיה", reserved: "Зарезервировано", sold: "Передано / Продано" };
     const stLabel = s => T(STATUS_RU[s] || STATUS_RU.magia);
     const priceOf = i => (!i.price || i.price === "По запросу" ? T("По запросу") : i.price);
     const stBadge = s => `<span class="st ${STATUS_RU[s] ? s : "magia"}">${stLabel(s)}</span>`;
@@ -1212,7 +1215,7 @@
 
     function renderCatalog() {
       const count = s => (s === "all" ? items.length : items.filter(i => i.status === s).length);
-      $("statusChips").innerHTML = ["all", "ready", "magia", "sold"].filter(s => s === "all" || count(s)).map(s =>
+      $("statusChips").innerHTML = ["all", "ready", "magia", "reserved", "sold"].filter(s => s === "all" || count(s)).map(s =>
         `<button type="button" data-status="${s}" class="${statusFilter === s ? "on" : ""}">${s === "all" ? T("Все") : stLabel(s)} <small>${count(s)}</small></button>`).join("");
       $("search").classList.toggle("hidden", items.length < 4);
       const q = query.trim().toLowerCase();

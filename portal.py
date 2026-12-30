@@ -27,7 +27,7 @@ import threading
 import time
 from pathlib import Path
 
-STATUSES = ("ready", "magia", "sold")
+STATUSES = ("ready", "magia", "reserved", "sold")
 MAX_PHOTO = 1_500_000            # символов в data-URL (около 1 МБ картинки)
 MAX_ITEMS, MAX_REQUESTS = 500, 2000
 _PHOTO = re.compile(r"data:image/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+")

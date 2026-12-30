@@ -1,6 +1,8 @@
 // Всё хранится в телефоне (localStorage WebView). Резервная копия — текстом (Настройки → Резерв).
 // Формат v:1. Новые версии только ДОБАВЛЯЮТ поля (health, micro, settings.lang, microOn…): старые записи и копии
 // читаются как есть, а старая версия приложения просто не видит новых полей — миграция обратима.
+import { ensurePayments } from './lifecycle.js';
+
 const KEY = 'sofer_day_v1';
 const PREV = 'sofer_day_v1_prev'; // копия перед последним сохранением — на случай сбоя записи
 
@@ -141,7 +143,7 @@ export function newWork(state, { kind, size, title, client, note }) {
     id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
     kind, size: size || '', num: n,
     title: title || '', client: client || '', note: note || '',
-    buyer: '', magiah: '', price: '', paid: 0, klaf: '', ink: '', due: '',
+    buyer: '', magiah: '', price: '', paid: 0, klaf: '', ink: '', due: '', writtenAt: 0, sentAt: 0, readyAt: 0,
     stages: { started: Date.now() }, info: {}, history: [], updated: Date.now(),
   };
   logEvent(w, 'started');
@@ -152,6 +154,12 @@ export function newWork(state, { kind, size, title, client, note }) {
 function upgradeWork(w) {
   for (const k of ['buyer', 'magiah', 'price', 'klaf', 'ink', 'due', 'title', 'client', 'note', 'size', 'phone', 'recheck', 'checkDue']) if (typeof w[k] !== 'string') w[k] = w[k] == null ? '' : String(w[k]);
   w.paid = Number(w.paid) || 0;
+  // жизненный цикл 2.30 (lifecycle.js): шаги производства, резерв, отмена, платежи — только новые поля
+  for (const k of ['writtenAt', 'sentAt', 'readyAt']) w[k] = Number(w[k]) || 0;
+  for (const k of ['reserved', 'cancelled']) if (!w[k] || typeof w[k] !== 'object' || !Number.isFinite(w[k].at)) delete w[k];
+  if (w.payments !== undefined && !Array.isArray(w.payments)) delete w.payments;
+  if (Array.isArray(w.payments)) w.payments = w.payments.filter((p) => p && Number.isFinite(p.sum) && Number.isFinite(p.at));
+  ensurePayments(w); // прежняя отметка «Оплачено» с ценой — один платёж на всю сумму; поле paid остаётся
   w.stages ??= {};
   w.info ??= {};
   if (!w.magiah && w.info.checked) w.magiah = w.info.checked;

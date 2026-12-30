@@ -9,6 +9,7 @@ import { REVACHIM } from './i18n/revachim.js';
 import { DAY } from './i18n/day.js';
 import { PORTAL } from './i18n/portal.js';
 import { LIGHT } from './i18n/light.js';
+import { LIFE } from './i18n/life.js';
 
 export const LANGS = {
   ru: { name: 'Русский', locale: 'ru', dir: 'ltr' },
@@ -624,6 +625,7 @@ for (const l of Object.keys(DAY)) Object.assign(D[l], DAY[l]);
 for (const l of Object.keys(REVACHIM)) Object.assign(D[l], REVACHIM[l]);
 for (const l of Object.keys(PORTAL)) Object.assign(D[l], PORTAL[l]);
 for (const l of Object.keys(LIGHT)) Object.assign(D[l], LIGHT[l]);
+for (const l of Object.keys(LIFE)) Object.assign(D[l], LIFE[l]);
 /** ключи словаря языка — для проверки полноты переводов (test/i18n.test.mjs) */
 export const keysOf = (l) => Object.keys(D[l] ?? {});
 export const checkHelp = () => CHECK_HELP[cur] ?? CHECK_HELP.ru;

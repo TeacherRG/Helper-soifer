@@ -28,7 +28,7 @@
 // Заявки — чужие имена и телефоны: каждый софер видит только заявки на свои изделия.
 // Ключи хранятся только в виде SHA-256.
 
-const STATUSES = ["ready", "magia", "sold"];
+const STATUSES = ["ready", "magia", "reserved", "sold"];
 const MAX_PHOTO = 1_500_000;          // символов в data-URL (около 1 МБ картинки)
 const MAX_ITEMS_PER_SOFER = 500;
 const MAX_REQUESTS_PER_IP_HOUR = 10;

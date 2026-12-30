@@ -26,10 +26,17 @@ const tabs = [...main.match(/const TABS = \[(.+?)\];/)[1].matchAll(/\['(\w+)'/g)
 assert.deepEqual(tabs, ['home', 'day', 'works', 'tools', 'settings']);
 const sections = [...main.match(/const SECTIONS = \[([\s\S]+?)\n\];/)[1].matchAll(/id: '(\w+)'/g)].map((m) => m[1]);
 const stages = ['started', 'checked', 'given', 'sold'];
+// состояние изделия: ключи собираются из названий шагов и состояний (lifecycle.js)
+const { PROD, SALE, PAY_HOW } = await import('../src/lifecycle.js');
+const life = [...PROD.map((x) => `prod.${x.id}`), ...PROD.filter((x) => x.ask).map((x) => `ask.${x.id}`), ...SALE.map((x) => `sale.${x}`), ...PAY_HOW.map((x) => `pay.how.${x}`),
+  ...['none', 'unpaid', 'part', 'paid'].map((x) => `pay.${x}`), 'hand.not', 'hand.given', ...['prod', 'sale', 'pay', 'hand'].map((x) => `life.${x}`),
+  ...['id', 'materials', 'prod', 'check', 'sale', 'pay', 'hand', 'service'].map((x) => `ps.${x}`), ...['overdue', 'due', 'dueToday', 'unpaid', 'hand', 'check', 'give', 'magiah', 'sell'].map((x) => `att.${x}`),
+  ...['ready', 'magia', 'reserved', 'sold'].map((x) => `pt.st.${x}`), ...['price', 'buyer', 'client', 'magiah', 'due'].map((x) => `w.${x}`)];
 for (const l of langs) {
   for (const id of tabs) for (const k of [`tab.${id}`, `onb.t.${id}`]) assert.ok(dict[l].has(k), `${l}: нет подписи ${k}`);
   for (const id of sections) assert.ok(dict[l].has(`sec.${id}`), `${l}: нет раздела настроек sec.${id}`);
   for (const id of stages) assert.ok(dict[l].has(`stage.${id}`), `${l}: нет этапа stage.${id}`);
+  for (const k of life) assert.ok(dict[l].has(k), `${l}: нет подписи состояния ${k}`);
 }
 console.log('✓ вкладки, знакомство, разделы настроек и этапы подписаны на всех языках');
 

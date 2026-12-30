@@ -24,7 +24,7 @@ export const PORTAL = {
     'pt.published': 'На портале с {date} · {status}', 'pt.pubTitle': 'Что увидит покупатель', 'pt.fTitle': 'Название', 'pt.fType': 'Вид', 'pt.fPrice': 'Цена или условия', 'pt.pricePh': 'По запросу',
     'pt.fSummary': 'Проверка — коротко', 'pt.summaryPh': 'Проверено полностью, без замечаний', 'pt.checkedBy': 'Проверил: {name}', 'pt.fPhoto': 'Приложить фото работы', 'pt.photoPick': 'Выбрать фото', 'pt.photoOther': 'Другое фото', 'pt.doneNoPhoto': 'Опубликовано, но фото не прочиталось — выберите другой снимок', 'pt.statusNow': 'Статус на портале: {status}. Он меняется сам, когда вы отмечаете этап работы.',
     'pt.privacy': 'Заказчик, заметки и цена из паспорта работы на портал не уходят — только то, что в этой форме.', 'pt.sending': 'Отправляю на портал…', 'pt.done': 'Опубликовано на портале', 'pt.fail': 'Портал: не получилось — {why}', 'pt.synced': 'Статус на портале обновлён', 'pt.photoSynced': 'Фото отправлено на витрину',
-    'pt.st.ready': 'готово к продаже', 'pt.st.magia': 'на проверке', 'pt.st.sold': 'передано',
+    'pt.st.ready': 'готово к продаже', 'pt.st.magia': 'на проверке', 'pt.st.sold': 'передано', 'pt.st.reserved': 'зарезервировано',
     'h.portal': 'Опубликовано на портале', 'h.unportal': 'Снято с портала',
   },
   he: {
@@ -51,7 +51,7 @@ export const PORTAL = {
     'pt.published': 'בפורטל מאז {date} · {status}', 'pt.pubTitle': 'מה יראה הקונה', 'pt.fTitle': 'שם', 'pt.fType': 'סוג', 'pt.fPrice': 'מחיר או תנאים', 'pt.pricePh': 'לפי פנייה',
     'pt.fSummary': 'הגהה — בקצרה', 'pt.summaryPh': 'נבדק במלואו, ללא הערות', 'pt.checkedBy': 'הגיה: {name}', 'pt.fPhoto': 'לצרף תמונה של העבודה', 'pt.photoPick': 'לבחור תמונה', 'pt.photoOther': 'תמונה אחרת', 'pt.doneNoPhoto': 'פורסם, אך התמונה לא נקראה — בחרו תמונה אחרת', 'pt.statusNow': 'הסטטוס בפורטל: {status}. הוא מתעדכן לבד כשאתה מסמן שלב בעבודה.',
     'pt.privacy': 'הלקוח, ההערות והמחיר מכרטיס העבודה אינם נשלחים לפורטל — רק מה שבטופס הזה.', 'pt.sending': 'שולח לפורטל…', 'pt.done': 'פורסם בפורטל', 'pt.fail': 'פורטל: לא הצליח — {why}', 'pt.synced': 'הסטטוס בפורטל עודכן', 'pt.photoSynced': 'התמונה נשלחה לחלון הראווה',
-    'pt.st.ready': 'מוכן למכירה', 'pt.st.magia': 'בהגהה', 'pt.st.sold': 'נמסר',
+    'pt.st.ready': 'מוכן למכירה', 'pt.st.magia': 'בהגהה', 'pt.st.sold': 'נמסר', 'pt.st.reserved': 'שמור לקונה',
     'h.portal': 'פורסם בפורטל', 'h.unportal': 'הוסר מהפורטל',
   },
   en: {
@@ -78,7 +78,7 @@ export const PORTAL = {
     'pt.published': 'On the portal since {date} · {status}', 'pt.pubTitle': 'What the buyer will see', 'pt.fTitle': 'Title', 'pt.fType': 'Kind', 'pt.fPrice': 'Price or terms', 'pt.pricePh': 'On request',
     'pt.fSummary': 'Check — in brief', 'pt.summaryPh': 'Fully checked, no remarks', 'pt.checkedBy': 'Checked by: {name}', 'pt.fPhoto': 'Attach a photo of the work', 'pt.photoPick': 'Choose a photo', 'pt.photoOther': 'Another photo', 'pt.doneNoPhoto': 'Published, but the photo could not be read — choose another picture', 'pt.statusNow': 'Status on the portal: {status}. It changes by itself when you mark a stage of the work.',
     'pt.privacy': 'The client, notes and price from the work passport are not sent to the portal — only what is in this form.', 'pt.sending': 'Sending to the portal…', 'pt.done': 'Published on the portal', 'pt.fail': 'Portal: failed — {why}', 'pt.synced': 'Portal status updated', 'pt.photoSynced': 'Photo sent to the storefront',
-    'pt.st.ready': 'ready for sale', 'pt.st.magia': 'being checked', 'pt.st.sold': 'delivered',
+    'pt.st.ready': 'ready for sale', 'pt.st.magia': 'being checked', 'pt.st.sold': 'delivered', 'pt.st.reserved': 'reserved',
     'h.portal': 'Published on the portal', 'h.unportal': 'Removed from the portal',
   },
 };

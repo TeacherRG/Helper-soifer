@@ -84,8 +84,11 @@ async function call(path, method, body) {
 export const portalSave = (item) => call('/api/portal/items', 'POST', item);
 export const portalDelete = (id) => call(`/api/portal/items/${encodeURIComponent(id)}`, 'DELETE');
 
-/** этап работы -> статус на портале: отдано или продано — «передано», проверено — «готово», иначе — «на проверке» */
-export const statusOf = (w) => (w.stages?.sold || w.stages?.given ? 'sold' : w.stages?.checked ? 'ready' : 'magia');
+/**
+ * состояние изделия -> статус на портале: продано или передано — «передано», отложено покупателю — «зарезервировано»,
+ * проверено или готово — «готово», иначе — «на проверке»
+ */
+export const statusOf = (w) => (w.stages?.sold || w.stages?.given ? 'sold' : w.reserved?.at ? 'reserved' : w.stages?.checked || w.readyAt ? 'ready' : 'magia');
 /** карточка для портала из работы и того, что софер ввёл при публикации (w.portal) */
 export function itemFromWork(w, p = w.portal ?? {}) {
   const item = {

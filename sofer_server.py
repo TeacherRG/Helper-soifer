@@ -582,7 +582,7 @@ DASHBOARD = r"""<!doctype html>
       <label>Партия клафа<input id="pKlaf"></label><label>Партия дьо<input id="pDio"></label>
       <label>Цена или условия<input id="pPrice"></label>
       <label>Статус<select id="pStatus"><option value="magia">На проверке מגיה</option>
-        <option value="ready">Готово к продаже</option><option value="sold">Передано / Продано</option></select></label>
+        <option value="ready">Готово к продаже</option><option value="reserved">Зарезервировано</option><option value="sold">Передано / Продано</option></select></label>
       <label>Сводка для покупателя<textarea id="pSummary" rows="2"></textarea></label>
       <button class="sec" onclick="fillProgress()">Подставить ход письма</button>
       <div class="meta">На портал уйдёт только то, что в этих полях. Журнал дня, заметки и записи для магиа остаются у вас.</div>

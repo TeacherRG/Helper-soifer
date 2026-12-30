@@ -18,6 +18,7 @@ import * as ktavShare from './ktavshare.js';
 import * as revachim from './revachim.js';
 import * as light from './light.js';
 import { itemFromWork, keyFrom, lostOnPortal, markRequestsSeen, newRequests, photoDataUrl, portalDelete, loadPlaces, portalApply, portalKey, portalLoad, portalPlaces, portalSave, setPortalKey, SITE_URL, statusOf } from './portal.js';
+import { PROD, SALE_COLOR, addPayment, changeDate, changeField, clearPaidFlag, handOf, handOver, isFinished, livePayments, markAt, markOn, markProd, payOf, priceNum, prodAt, prodNext, prodOf, receivedIn, reserve, saleOf, sell, undoMark, voidPayment } from './lifecycle.js';
 import { attention, owes, clockMs, dropWorkSessions, durText, endSession, isRunning, isWriting, partsMs, pauseSession, resumeSession, sessionMs, settleSession, startSession, workMs, writtenMs } from './session.js';
 import { byLevel, findingText, letterName } from './checktext.js';
 import { checkHelp, dir, LANGS, lang, localItem, localTheme, safety, setLang, soferTip, stopText, t } from './i18n.js';
@@ -286,9 +287,8 @@ function viewHome() {
     : t('home.daySub');
   // по текущему этапу: «в работе» — ещё не проверены; «ждут передачи» — проверены и лежат у софера
   // (отданные и проданные сюда не входят, иначе число росло бы вечно); долг — ушло, цена есть, оплаты нет
-  const stageId = (w) => stageOf(w)?.id ?? 'started';
-  const inWork = S.works.filter((w) => stageId(w) === 'started').length;
-  const ready = S.works.filter((w) => stageId(w) === 'checked').length;
+  const inWork = S.works.filter((w) => !isFinished(w) && !w.stages.sold && !w.stages.given).length;
+  const ready = S.works.filter((w) => (isFinished(w) || w.stages.sold) && !w.stages.given).length; // готово или продано, но ещё у софера
   const owed = S.works.filter(owes).length;
   const d = portal.data;
   const fresh = d ? newRequests(d.requests).length : 0;
@@ -355,10 +355,6 @@ function stageEvents(from, to) {
   for (const w of S.works) for (const st of STAGES) if (inRange(w.stages?.[st.id], from, to)) c[st.id]++;
   return c;
 }
-const priceNum = (v) => {
-  const n = parseFloat(String(v ?? '').replace(/\s/g, '').replace(/[^\d.,-]/g, '').replace(',', '.'));
-  return Number.isFinite(n) ? n : 0;
-};
 const money = (n) => (Math.round(n * 100) / 100).toLocaleString(LANGS[lang()]?.locale);
 const byUpdated = (a, b) => (b.updated ?? 0) - (a.updated ?? 0);
 function thumb(w, cls = 'thumb') {
@@ -548,8 +544,8 @@ function checklistLine(day) {
   return `<p class="chk-line">${day.check ? `✅ ${esc(t('chk.doneAt', { time: clock(day.check.at), n: day.check.n, m: day.check.of }))} <button class="link" data-act="checklist">${esc(t('chk.again'))}</button>` : `<button class="link" data-act="checklist">📋 ${esc(t('chk.title'))} →</button>`}</p>`;
 }
 function workHead(w, sub) {
-  const st = stageOf(w) ?? STAGES[0];
-  return `<div class="work-h cur" data-open="${w.id}">${thumb(w, 'thumb big')}<span class="wl-t"><b>${esc(workLabel(w))}</b><small>${esc(sub)}</small></span><em style="--c:${st.color}">${esc(t(w.writtenAt && st.id === 'started' ? 'ses.written' : `stage.${st.id}`))}</em></div>`;
+  const st = prodOf(w);
+  return `<div class="work-h cur" data-open="${w.id}">${thumb(w, 'thumb big')}<span class="wl-t"><b>${esc(workLabel(w))}</b><small>${esc(sub)}</small></span><em style="--c:${st.color}">${esc(t(`prod.${st.id}`))}</em></div>`;
 }
 const otherWorks = (list) => `<ul class="wlist">${list.map((w) => `<li>${thumb(w)}<span class="wl-t" data-open="${w.id}"><b>${esc(workLabel(w))}</b></span><button class="small" data-sess="${w.id}">${esc(t('ses.write'))}</button></li>`).join('')}</ul>`;
 function dayWorkCard(iso, rest, day) {
@@ -851,6 +847,7 @@ async function portalPublish() {
     if (picked && !photoBad) await addPhoto(w.id, picked, 'done').then(refreshPhotos).catch(() => {});
     w.portal = { ...np, id: saved.id, at: Date.now() };
     delete w.portal.gone;
+    delete w.cancelled; // снова выставлено — «Отменено» больше не показываем (запись об отмене осталась в истории)
     if (!p.id) logEvent(w, 'portal');
     w.updated = Date.now();
     commit();
@@ -936,16 +933,8 @@ async function portalSync(w) {
   }
 }
 
-function unwritten() {
+
   const w = S.works.find((x) => x.id === workPage);
-  if (!w?.writtenAt) return;
-  delete w.writtenAt;
-  logEvent(w, 'unwritten');
-  w.updated = Date.now();
-  commit();
-  render();
-  toast(t('saved'));
-}
 // --- что именно пишется: амуд Сефер Торы, часть тфилина ---------------------------------------
 const TEF_PARTS = ['yad', 'r1', 'r2', 'r3', 'r4']; // шель яд; шель рош — 4 паршиот по порядку
 const TORAH_AMUDIM = 245;
@@ -1367,11 +1356,22 @@ function matches(w, q) {
   const hay = fold([workLabel(w), w.num, w.size, kindName(w.kind), w.title, w.client, w.buyer, w.magiah, w.note, w.klaf, w.ink, w.price, ...Object.values(w.info ?? {})].join(' '));
   return fold(q).split(/\s+/).filter(Boolean).every((part) => hay.includes(part.replace(/^№/, '')));
 }
+// Отбор в списке — по состоянию изделия: производство, продажа и долг считаются отдельно, поэтому одна работа
+// может попасть в «Продано» и в «Долг» сразу.
+const atSofer = (w) => !w.stages.sold && !w.stages.given;
+const WORK_FILTERS = {
+  active: (w) => !w.stages.sold,
+  writing: (w) => atSofer(w) && !isFinished(w) && !w.sentAt,
+  oncheck: (w) => atSofer(w) && !isFinished(w) && !!w.sentAt,
+  ready: (w) => atSofer(w) && isFinished(w),
+  sold: (w) => !!w.stages.sold,
+  debt: owes,
+  all: () => true,
+};
+const FILTER_NAME = { active: 'w.notSold', writing: 'w.fWriting', oncheck: 'w.fCheck', ready: 'w.fReady', sold: 'w.fSold', debt: 'w.fDebt', all: 'w.all' };
 function worksList() {
-  const shown = S.works.filter((w) => {
-    const st = stageOf(w)?.id ?? 'started';
-    return (workQuery || workFilter === 'all' || (workFilter === 'active' ? st !== 'sold' : st === workFilter)) && matches(w, workQuery);
-  });
+  const pick = WORK_FILTERS[workFilter] ?? WORK_FILTERS.active;
+  const shown = S.works.filter((w) => (workQuery || pick(w)) && matches(w, workQuery));
   return (workQuery ? `<p class="muted">${esc(t('w.found', { n: shown.length }))}</p>` : '') +
     (shown.length ? shown.map(workCard).join('') : `<p class="muted center">${esc(t(workQuery ? 'w.nothing' : 'w.empty'))}</p>`);
 }
@@ -1379,14 +1379,10 @@ function viewWorks() {
   if (checkOpen) return viewCheck();
   if (workPage && S.works.some((w) => w.id === workPage)) return viewWorkPage(workPage);
   workPage = null;
-  const counts = { all: S.works.length, active: 0 };
-  for (const st of STAGES) counts[st.id] = 0;
-  for (const w of S.works) {
-    const st = stageOf(w)?.id ?? 'started';
-    counts[st]++;
-    if (st !== 'sold') counts.active++;
-  }
-  const filters = [['active', t('w.notSold')], ...STAGES.map((s) => [s.id, t(`stage.${s.id}`)]), ['all', t('w.all')]];
+  if (!WORK_FILTERS[workFilter]) workFilter = 'active';
+  const counts = Object.fromEntries(Object.entries(WORK_FILTERS).map(([id, f]) => [id, S.works.filter(f).length]));
+  // пустые отборы не показываем (кроме выбранного, «Не продано» и «Все») — полоса не растягивается впустую
+  const filters = Object.keys(WORK_FILTERS).filter((id) => counts[id] || id === workFilter || id === 'active' || id === 'all').map((id) => [id, t(FILTER_NAME[id])]);
   const seg = `<div class="seg">${[['list', t('w.modeList')], ['cal', t('w.modeCal')]].map(([id, name]) => `<button class="${workMode === id ? 'on' : ''}" data-wmode="${id}">${esc(name)}</button>`).join('')}</div>`;
   if (workMode === 'cal') return seg + viewCalendar();
   return seg + `
@@ -1857,18 +1853,29 @@ const chkForget = (tag) => chkBusy(async (stage) => {
 });
 
 const overdue = (w) => w.due && !w.stages.sold && !w.stages.given && w.due < today();
+/** плашки состояния: производство всегда, продажа, оплата и передача — когда есть что показать */
+function lifeChips(w) {
+  const pr = prodOf(w);
+  const sale = saleOf(w);
+  const pay = payOf(w);
+  const chip = (text, color, cls = '') => `<i class="lchip ${cls}" style="--c:${color}">${esc(text)}</i>`;
+  return `<div class="lchips">${chip(t(`prod.${pr.id}`), pr.color)}${sale !== 'none' ? chip(t(`sale.${sale}`), SALE_COLOR[sale]) : ''}${
+    pay.state === 'paid' || pay.state === 'part' || owes(w) ? chip(pay.state === 'part' ? `${t('pay.part')} · ${t('pay.left', { n: money(pay.left) })}` : t(`pay.${pay.state}`), pay.state === 'paid' ? '#2E7D32' : '#B4530A', pay.state === 'paid' ? '' : 'hollow') : ''}${
+    handOf(w) === 'given' ? chip(t('hand.given'), '#6B4BB0') : ''}</div>`;
+}
 function workCard(w) {
-  const nx = nextStage(w);
+  const nx = atSofer(w) ? prodNext(w) : null;
   const ps = photoSum[w.id];
   const meta = [w.client && `${t('w.client')}: ${w.client}`, w.due && `${t('w.due')}: ${shortDate(at(w.due, 12).getTime())}`].filter(Boolean);
   return `
     <section class="card work">
       <div class="work-h" data-open="${w.id}">${thumb(w)}<span class="wl-t"><b>${esc(workLabel(w))}</b>${meta.length ? `<small>${esc(meta.join(' · '))}</small>` : ''}</span>
-        <span class="badges">${ps ? `<i class="badge">${esc(t('w.photoN', { n: ps.n }))}</i>` : ''}${w.photoCheck ? `<i class="badge ${w.photoCheck.errors ? 'late' : 'paid'}">${esc(t(w.photoCheck.errors ? 'w.pcErr' : 'w.pcOk', { n: w.photoCheck.errors }))}</i>` : ''}${w.price ? `<i class="badge ${w.paid ? 'paid' : 'unpaid'}">${esc(t(w.paid ? 'w.paid' : 'w.unpaid'))}</i>` : ''}${overdue(w) ? `<i class="badge late">${esc(t('w.overdue'))}</i>` : ''}</span></div>
-      <ol class="line">${STAGES.map((st) => `<li class="${w.stages[st.id] ? 'on' : ''}" style="--c:${st.color}"><span>${esc(t(`stage.${st.id}`))}</span><small>${w.stages[st.id] ? shortDate(w.stages[st.id]) : '—'}</small>${w.info?.[st.id] ? `<small class="info">${esc(w.info[st.id])}</small>` : ''}</li>`).join('')}</ol>
+        <span class="badges">${ps ? `<i class="badge">${esc(t('w.photoN', { n: ps.n }))}</i>` : ''}${w.photoCheck ? `<i class="badge ${w.photoCheck.errors ? 'late' : 'paid'}">${esc(t(w.photoCheck.errors ? 'w.pcErr' : 'w.pcOk', { n: w.photoCheck.errors }))}</i>` : ''}${overdue(w) ? `<i class="badge late">${esc(t('w.overdue'))}</i>` : ''}</span></div>
+      ${lifeChips(w)}
       ${w.note ? `<p class="muted">${esc(w.note)}</p>` : ''}
       <div class="row">
-        ${nx ? `<button class="primary" style="background:${nx.color}" data-advance="${w.id}">✓ ${esc(t(`stage.${nx.id}`))}</button>` : `<span class="muted">${esc(t('w.doneSold'))}</span>`}
+        ${nx ? `<button class="primary" style="background:${nx.color}" data-advance="${w.id}">✓ ${esc(t(`prod.${nx.id}`))}</button>` : ''}
+        ${owes(w) ? `<button data-life="pay" data-id="${w.id}">${esc(t('life.payAdd'))}</button>` : ''}
         <button class="ghost" data-open="${w.id}">${esc(t('w.open'))}</button>
       </div>
     </section>`;
@@ -1919,7 +1926,7 @@ function viewCalendar() {
   const late = dues.filter((w) => w.due < iso);
   const soon = dues.filter((w) => w.due >= iso && w.due <= addDays(iso, 30));
   const toCheck = S.works.filter((w) => !w.stages.checked && !w.stages.given && !w.stages.sold);
-  const toGive = S.works.filter((w) => w.stages.checked && !w.stages.given && !w.stages.sold);
+  const toGive = S.works.filter((w) => (isFinished(w) || w.stages.sold) && !w.stages.given);
   const checks = S.settings.recheckOn === false ? [] : S.works.map((w) => ({ w, d: nextCheck(w) })).filter((x) => x.d && x.d <= addDays(iso, 60)).sort((a, b) => (a.d < b.d ? -1 : 1));
   const h = hebrewParts(iso);
   const elul = S.settings.elulOn !== false && h.month === 'Elul' ? clientItems(S.works, at(addDays(iso, 1 - h.day), 0).getTime()) : [];
@@ -1940,7 +1947,7 @@ function viewCalendar() {
       ${block(t('cal.lateT'), late, (w) => agendaRow(w, dueText(w), 'late'))}
       ${block(t('cal.soonT'), soon, (w) => agendaRow(w, dueText(w), w.due <= addDays(iso, 2) ? 'near' : ''))}
       ${block(t('cal.toCheck'), toCheck, (w) => agendaRow(w, t('cal.since', { n: dayDiff(iso, isoOf(w.stages.started)) })))}
-      ${block(t('cal.toGive'), toGive, (w) => agendaRow(w, t('cal.since', { n: dayDiff(iso, isoOf(w.stages.checked)) })))}
+      ${block(t('cal.toGive'), toGive, (w) => agendaRow(w, t('cal.since', { n: dayDiff(iso, isoOf(w.stages.sold || w.stages.checked || w.readyAt)) })))}
       ${elul.length ? `<h4>🕯 ${esc(t('rc.elulT'))} <span class="muted">${elul.length}</span></h4><p class="muted small">${esc(t('rc.elulNote'))}</p><ul class="wlist">${elul.map((w) => agendaRow(w, String(new Date(w.stages.given || w.stages.sold).getFullYear()))).join('')}</ul>` : ''}
       ${checks.length ? `<h4>${esc(t('rc.calT'))} <span class="muted">${checks.length}</span></h4><ul class="wlist">${checks.slice(0, 12).map(({ w, d }) => agendaRow(w, d < iso ? t('cal.late', { n: dayDiff(iso, d) }) : yearDate(d), d < iso ? 'late' : '')).join('')}</ul>` : ''}
       ${late.length + soon.length + toCheck.length + toGive.length + checks.length + elul.length ? '' : `<p class="muted">${esc(t('cal.empty'))}</p>`}
@@ -2040,26 +2047,108 @@ async function scanPhoto(file) {
   else toast(t('qr.notFound'));
 }
 const defaultCat = (w) => (w.stages.sold || w.stages.given ? 'done' : w.stages.checked ? 'check' : photoSum[w.id] ? 'process' : 'start');
+const MARKS = [...PROD.map((x) => x.id), 'sold', 'given'];
+const markName = (what) => t(PROD.some((x) => x.id === what) ? `prod.${what}` : what === 'given' ? 'hand.given' : `sale.${what}`);
+function histText(h) {
+  const why = h.why ? ` — ${t('h.why', { why: h.why })}` : '';
+  const info = h.info ? ` — ${h.info}` : '';
+  const on = h.on ? ` (${shortDate(h.on)})` : '';
+  switch (h.type) {
+    case 'started': case 'written': case 'sent': case 'checked': case 'ready': case 'sold': case 'reserved': case 'given':
+      return `${markName(h.type)}${info}${on}`;
+    case 'payment':
+      return h.sum ? `${t('h.payment', { n: money(h.sum) })}${h.how ? ` · ${t(`pay.how.${h.how}`)}` : ''}${info}${h.on ? ` · ${t('h.on', { date: shortDate(h.on) })}` : ''}` : t('h.paymentFlag');
+    case 'payvoid': return `${h.sum ? t('h.payvoid', { n: money(h.sum) }) : t('h.payvoidFlag')}${why}`;
+    case 'undo': return `${t('h.undo', { what: markName(h.what), date: shortDate(h.was) })}${info}${why}`;
+    case 'date': return t('h.date', { what: markName(h.what), from: shortDate(h.was), to: shortDate(h.to) });
+    case 'field': {
+      const show = (v) => (!v ? '—' : h.what === 'due' ? shortDate(at(v, 12).getTime()) : v);
+      return t('h.field', { what: t(`w.${h.what}`), from: show(h.from), to: show(h.to) });
+    }
+    case 'photo': return t('h.photo', { n: h.n ?? 1 });
+    case 'photocheck': return t(h.n ? 'h.photocheckErr' : 'h.photocheckOk', { n: h.n });
+    case 'session': return `${t('h.session', { time: dur(h.ms ?? 0) })}${h.part ? ` — ${partLabel(h.part)}` : ''}${info}`;
+    default: return `${t(`h.${h.type}`)}${h.type === 'unportal' ? info : ''}`;
+  }
+}
+/**
+ * «Состояние изделия»: производство, продажа, оплата и передача — четыре строки, у каждой своё состояние и свои
+ * действия. Продать можно и неоплаченное, и непереданное; отмена спрашивает причину и остаётся в истории.
+ */
+function lifeBlock(w) {
+  const pr = prodOf(w);
+  const nx = prodNext(w);
+  const sale = saleOf(w);
+  const pay = payOf(w);
+  const given = w.stages.given;
+  const btn = (act, text, cls = '', arg = '') => `<button class="${cls}" data-life="${act}" data-id="${w.id}"${arg ? ` data-arg="${arg}"` : ''}>${esc(text)}</button>`;
+  const undo = (what) => btn('undo', t('life.undo'), 'link', what);
+  const line = (key, state, color, note, acts) => `
+    <div class="life-row" data-row="${key}">
+      <span class="life-k">${esc(t(`life.${key}`))}</span>
+      <span class="life-v"><b style="--c:${color}">${esc(state)}</b>${note ? `<small>${esc(note)}</small>` : ''}</span>
+      <span class="life-a">${acts}</span>
+    </div>`;
+  const prodNote = [shortDate(prodAt(w, pr.id)), (pr.id === 'sent' || pr.id === 'checked') && w.magiah].filter(Boolean).join(' · ');
+  const saleNote =
+    sale === 'sold' ? [shortDate(w.stages.sold), w.buyer].filter(Boolean).join(' · ')
+    : sale === 'reserved' ? [shortDate(w.reserved.at), w.reserved.for && t('life.for', { name: w.reserved.for })].filter(Boolean).join(' · ')
+    : sale === 'listed' ? t('life.listedNote')
+    : sale === 'cancelled' ? [shortDate(w.cancelled.at), w.cancelled.why && t('life.cancelWhy', { why: w.cancelled.why })].filter(Boolean).join(' · ')
+    : '';
+  const payNote = pay.total > 0 ? [t('pay.got', { got: money(pay.got), total: money(pay.total) }), pay.left > 0 && pay.got > 0 && t('pay.left', { n: money(pay.left) })].filter(Boolean).join(' · ') : pay.state === 'paid' && w.paid ? shortDate(w.paid) : '';
+  return `
+    <h3>${esc(t('life.title'))}</h3>
+    <div class="life">
+      ${line('prod', t(`prod.${pr.id}`), pr.color, prodNote, `${nx ? btn('prod', `✓ ${t(`prod.${nx.id}`)}`, 'primary') : ''}${pr.id !== 'started' ? undo(pr.id) : ''}`)}
+      <ol class="line">${PROD.map((x) => `<li class="${prodAt(w, x.id) ? 'on' : ''}" style="--c:${x.color}"><span>${esc(t(`prod.${x.id}`))}</span><small>${prodAt(w, x.id) ? shortDate(prodAt(w, x.id)) : '—'}</small></li>`).join('')}</ol>
+      ${line('sale', t(`sale.${sale}`), SALE_COLOR[sale], saleNote,
+        sale === 'sold' ? undo('sold') : `${btn('sell', `✓ ${t('life.sell')}`, 'primary')}${sale === 'reserved' ? undo('reserved') : btn('reserve', t('life.reserve'))}`)}
+      ${line('pay', t(`pay.${pay.state}`), pay.state === 'paid' ? '#2E7D32' : pay.state === 'none' ? '#6B7280' : '#B4530A', payNote,
+        pay.state === 'paid' ? (pay.total > 0 ? '' : btn('payclear', t('life.undo'), 'link')) : btn('pay', t('life.payAdd'), pay.state === 'none' ? '' : 'primary'))}
+      ${line('hand', t(`hand.${given ? 'given' : 'not'}`), given ? '#6B4BB0' : '#6B7280', given ? [shortDate(given), w.info?.given].filter(Boolean).join(' · ') : '',
+        given ? undo('given') : btn('hand', `✓ ${t('life.handOver')}`, sale === 'sold' ? 'primary' : ''))}
+    </div>`;
+}
+/** паспорт изделия по разделам: идентификация, материалы, производство, проверка, продажа, оплата, передача, обслуживание */
+function passport(w) {
+  const row = (k, v, raw = false) => (v ? `<tr><td>${esc(t(k))}</td><td>${raw ? v : esc(v)}</td></tr>` : '');
+  const day = (ts) => (ts ? civilDate(todayISO(new Date(ts))) : '');
+  const part = (key, rows) => (rows ? `<tr class="kv-h"><th colspan="2">${esc(t(`ps.${key}`))}</th></tr>${rows}` : '');
+  const pay = payOf(w);
+  const sale = saleOf(w);
+  const sessions = S.sessions.filter((r) => r.workId === w.id).length + (S.session?.workId === w.id ? 1 : 0);
+  const pays = Array.isArray(w.payments) ? [...w.payments].sort((a, b) => a.at - b.at) : [];
+  const payRows = pays.map((p) => `<tr class="${p.void ? 'void' : ''}"><td>${esc(shortDate(p.at))}${p.how ? ` · ${esc(t(`pay.how.${p.how}`))}` : ''}${p.note ? `<br><small class="muted">${esc(p.note)}</small>` : ''}${
+    p.void ? `<br><small class="muted">${esc(t('pay.voided'))} ${esc(shortDate(p.void.at))}${p.void.why ? ` — ${esc(p.void.why)}` : ''}</small>` : ''}</td><td><span class="sum">${esc(money(p.sum))}</span>${
+    p.void ? '' : `<br><button class="link" data-life="void" data-id="${w.id}" data-arg="${esc(p.id)}">${esc(t('pay.void'))}</button>`}</td></tr>`).join('');
+  return `<table class="kv">
+    ${part('id', row('w.number', String(w.num)) + row('w.what', kindName(w.kind)) + row('w.size', w.size) + row('w.title', w.title) + row('w.started', day(w.stages.started)) + row('ps.uid', `<code>${esc(w.id)}</code>`, true))}
+    ${part('materials', row('w.klaf', w.klaf) + row('w.ink', w.ink))}
+    ${part('prod', (workMs(S, w.id) >= 60000 ? row('ps.writing', t('ps.sessions', { time: dur(workMs(S, w.id)), n: sessions })) : '') + row('prod.written', day(w.writtenAt))
+      + (hasParts(w) && partsSummary(w) ? row(w.kind === 'sefer' ? 'part.amudim' : 'part.parts', partsSummary(w)) : '')
+      + (w.due ? row('w.due', `${esc(civilDate(w.due))}${overdue(w) ? ` · <b class="warn-t">${esc(t('w.overdue'))}</b>` : ''}`, true) : '') + row('prod.ready', day(w.readyAt)))}
+    ${part('check', row('w.magiah', w.magiah) + row('prod.sent', day(w.sentAt)) + row('prod.checked', day(w.stages.checked))
+      + (w.photoCheck ? row('ps.photoCheck', t(w.photoCheck.errors ? 'w.pcErr' : 'w.pcOk', { n: w.photoCheck.errors })) : ''))}
+    ${part('sale', (sale !== 'none' ? row('life.sale', t(`sale.${sale}`)) : '') + row('w.client', w.client) + row('w.buyer', w.buyer) + row('ps.reservedFor', w.reserved?.for) + row('w.price', w.price) + row('sale.sold', day(w.stages.sold)))}
+    ${part('pay', pay.state === 'none' ? '' : row('life.pay', `<b class="${pay.state === 'paid' ? 'ok' : 'warn-t'}">${esc(t(`pay.${pay.state}`))}</b>${pay.total > 0 && pay.left > 0 ? ` · ${esc(t('pay.left', { n: money(pay.left) }))}` : ''}`, true) + payRows)}
+    ${part('hand', (w.stages.given ? row('hand.given', day(w.stages.given)) + row('ps.receiver', w.info?.given) : '') + row('w.phone', w.phone))}
+    ${part('service', nextCheck(w) ? row('rc.next', `${esc(yearDate(nextCheck(w)))}${nextCheck(w) < today() ? ` · <b class="warn-t">${esc(t('rc.overdue'))}</b>` : ''}${w.lastCheck ? `<br><small class="muted">${esc(t('rc.last', { d: shortDate(w.lastCheck) }))}</small>` : ''}`, true) : '')}
+    ${row('w.note', w.note)}
+  </table>`;
+}
 function viewWorkPage(id) {
   const w = S.works.find((x) => x.id === id);
-  const nx = nextStage(w);
-  const st = stageOf(w) ?? STAGES[0];
-  const row = (k, v) => (v ? `<tr><td>${esc(t(k))}</td><td>${esc(v)}</td></tr>` : '');
   const hist = [...(w.history ?? [])].sort((a, b) => b.at - a.at);
-  const histText = (h) =>
-    STAGES.some((x) => x.id === h.type) ? `${t(`stage.${h.type}`)}${h.info ? ` — ${h.info}` : ''}` : h.type === 'photo' ? t('h.photo', { n: h.n ?? 1 }) : h.type === 'photocheck' ? t(h.n ? 'h.photocheckErr' : 'h.photocheckOk', { n: h.n }) : h.type === 'session' ? `${t('h.session', { time: dur(h.ms ?? 0) })}${h.part ? ` — ${partLabel(h.part)}` : ''}${h.info ? ` — ${h.info}` : ''}` : `${t(`h.${h.type}`)}${h.type === 'unportal' && h.info ? ` — ${h.info}` : ''}`;
   return `
     <button class="ghost back" data-act="wp-back">${esc(t('w.back'))}</button>
     <section class="card work">
-      <div class="work-h">${thumb(w, 'thumb big')}<span class="wl-t"><b>${esc(workLabel(w))}</b><em style="--c:${st.color}">${esc(t(`stage.${st.id}`))}</em></span></div>
-      <ol class="line">${STAGES.map((x) => `<li class="${w.stages[x.id] ? 'on' : ''}" style="--c:${x.color}"><span>${esc(t(`stage.${x.id}`))}</span><small>${w.stages[x.id] ? shortDate(w.stages[x.id]) : '—'}</small></li>`).join('')}</ol>
+      <div class="work-h">${thumb(w, 'thumb big')}<span class="wl-t"><b>${esc(workLabel(w))}</b>${w.client || w.buyer ? `<small>${esc(w.buyer || w.client)}</small>` : ''}</span></div>
+      ${lifeBlock(w)}
       <div class="row">
-        ${nx ? `<button class="primary" style="background:${nx.color}" data-advance="${w.id}">✓ ${esc(t(`stage.${nx.id}`))}</button>` : `<span class="muted">${esc(t('w.doneSold'))}</span>`}
         <button data-edit="${w.id}">${esc(t('w.edit'))}</button>
-        ${!w.stages.checked && !(S.session?.workId === w.id && isRunning(S)) ? `<button data-sess="${w.id}">✍️ ${esc(t('ses.write'))}</button>` : ''}
+        ${!isFinished(w) && atSofer(w) && !(S.session?.workId === w.id && isRunning(S)) ? `<button data-sess="${w.id}">✍️ ${esc(t('ses.write'))}</button>` : ''}
       </div>
-      ${workMs(S, w.id) >= 60000 ? `<p class="muted">✍️ ${esc(t('ses.workTime', { time: dur(workMs(S, w.id)), n: S.sessions.filter((r) => r.workId === w.id).length + (S.session?.workId === w.id ? 1 : 0) }))}</p>` : ''}
-      ${w.writtenAt ? `<p class="muted">${esc(t('ses.writtenOn', { date: shortDate(w.writtenAt) }))} <button class="link" data-act="unwritten">${esc(t('ses.unwritten'))}</button></p>` : ''}
     </section>
     <section class="card">
       <h3>📷 ${esc(t('w.photos'))} <span class="muted" id="pcount"></span></h3>
@@ -2074,19 +2163,9 @@ function viewWorkPage(id) {
     </section>
     <section class="card">
       <h3>${esc(t('w.passport'))}</h3>
-      <table class="kv">
-        ${row('w.number', String(w.num))}${row('w.what', kindName(w.kind))}${row('w.size', w.size)}${row('w.title', w.title)}
-        ${row('w.started', w.stages.started ? civilDate(todayISO(new Date(w.stages.started))) : '')}
-        ${row('w.client', w.client)}${row('w.buyer', w.buyer)}${row('w.magiah', w.magiah)}
-        ${w.price ? `<tr><td>${esc(t('w.price'))}</td><td>${esc(w.price)} · <b class="${w.paid ? 'ok' : 'warn-t'}">${esc(t(w.paid ? 'w.paid' : 'w.unpaid'))}</b>${w.paid ? ` ${shortDate(w.paid)}` : ''}</td></tr>` : ''}
-        ${row('w.klaf', w.klaf)}${row('w.ink', w.ink)}
-        ${w.due ? `<tr><td>${esc(t('w.due'))}</td><td>${esc(civilDate(w.due))}${overdue(w) ? ` · <b class="warn-t">${esc(t('w.overdue'))}</b>` : ''}</td></tr>` : ''}
-        ${row('w.phone', w.phone)}
-        ${nextCheck(w) ? `<tr><td>${esc(t('rc.next'))}</td><td>${esc(yearDate(nextCheck(w)))}${nextCheck(w) < today() ? ` · <b class="warn-t">${esc(t('rc.overdue'))}</b>` : ''}${w.lastCheck ? `<br><small class="muted">${esc(t('rc.last', { d: shortDate(w.lastCheck) }))}</small>` : ''}</td></tr>` : ''}
-        ${hasParts(w) && partsSummary(w) ? `<tr><td>${esc(t(w.kind === 'sefer' ? 'part.amudim' : 'part.parts'))}</td><td>${esc(partsSummary(w))}</td></tr>` : ''}
-        ${row('w.note', w.note)}
-      </table>
-      <div class="row"><button data-qr="${w.id}">${esc(t('qr.btn'))}</button>${w.price ? `<button data-act="toggle-paid">${esc(t(w.paid ? 'w.markUnpaid' : 'w.markPaid'))}</button>` : ''}<button class="ghost" data-edit="${w.id}">${esc(t('w.edit'))}</button></div>
+      ${passport(w)}
+      <p class="muted small">${esc(t('ps.note'))}</p>
+      <div class="row"><button data-qr="${w.id}">${esc(t('qr.btn'))}</button><button class="ghost" data-edit="${w.id}">${esc(t('w.edit'))}</button></div>
       ${(w.stages.given || w.stages.sold) && ['mezuzah', 'tefillin'].includes(w.kind) ? `<div class="row"><button data-act="rechecked">✓ ${esc(t('rc.done'))}</button><button data-act="rc-msg">💬 ${esc(t('rc.msg'))}</button></div>` : ''}
     </section>
     ${portalWorkCard(w)}
@@ -2229,49 +2308,145 @@ async function quickStart(kindId) {
 }
 const quickTefillin = () => quickStart('tefillin');
 const quickMezuzah = () => quickStart('mezuzah');
-async function advance(id) {
+// --- состояние изделия: действия -------------------------------------------------------------
+/** одно изменение состояния: сохранить, перерисовать и, если статус для портала стал другим, обновить карточку там */
+function lifeDo(w, change, text) {
+  const was = statusOf(w);
+  if (change() === false) return false;
+  w.updated = Date.now();
+  commit(true);
+  if (text) toast(text);
+  render();
+  if (statusOf(w) !== was) portalSync(w);
+  return true;
+}
+const noonOf = (iso) => { const [y, m, d] = iso.split('-').map(Number); return new Date(y, m - 1, d, 12).getTime(); };
+/** следующий (или названный) шаг производства */
+async function lifeProd(id, step) {
   const w = S.works.find((x) => x.id === id);
-  const st = w && nextStage(w);
-  if (!st) return;
+  const st = w && PROD.find((x) => x.id === (step || prodNext(w)?.id));
+  if (!st || prodAt(w, st.id)) return;
+  const name = t(`prod.${st.id}`);
   let info = '';
-  if (st.id === 'sold') {
-    // продажа — это цена, покупатель и оплата: они идут в паспорт работы (выручка, долг), а не в свободную заметку
+  if (st.ask) {
     const r = await dialog(
-      `<h3>${esc(workLabel(w))}: ${esc(t('stage.sold'))}</h3>
-       <label>${esc(t('w.price'))}<input name="price" inputmode="decimal" autocomplete="off" value="${esc(w.price)}"></label>
-       <label>${esc(t('w.buyer'))}<input name="buyer" autocomplete="off" value="${esc(w.buyer)}"></label>
-       <label class="sw"><input type="checkbox" name="paid" ${w.paid ? 'checked' : ''}> ${esc(t('w.paid'))}</label>
-       ${btns(t('stage.sold'))}`,
-      (f) => f.price.focus(),
-    );
-    if (r.v !== 'ok') return;
-    const f = r.form;
-    w.price = f.price.value.trim();
-    w.buyer = f.buyer.value.trim();
-    if (f.paid.checked !== !!w.paid) {
-      w.paid = f.paid.checked ? Date.now() : 0;
-      logEvent(w, w.paid ? 'paid' : 'unpaid');
-    }
-    info = [w.price, w.buyer].filter(Boolean).join(', ');
-  } else if (st.ask) {
-    const r = await dialog(
-      `<h3>${esc(workLabel(w))}: ${esc(t(`stage.${st.id}`))}</h3>
-       <label>${esc(t(`ask.${st.id}`))}</label><input name="info" autocomplete="off">
-       ${btns(t(`stage.${st.id}`))}`,
+      `<h3>${esc(workLabel(w))}: ${esc(name)}</h3>
+       <label>${esc(t(`ask.${st.id}`))}</label><input name="info" autocomplete="off" value="${esc(w.magiah)}">
+       ${btns(name)}`,
       (f) => f.info.focus(),
     );
     if (r.v !== 'ok') return;
     info = r.form.info.value.trim();
   }
-  w.stages[st.id] = Date.now();
-  if (info) (w.info ??= {})[st.id] = info;
-  if (st.id === 'checked' && info && !w.magiah) w.magiah = info;
-  logEvent(w, st.id, info ? { info } : {});
-  w.updated = Date.now();
-  commit(!!w.due);
-  toast(`${t(`stage.${st.id}`)}: ${workLabel(w)}`);
-  render();
-  portalSync(w);
+  lifeDo(w, () => markProd(w, st.id, info), t('life.done', { what: name, work: workLabel(w) }));
+}
+async function lifeReserve(w) {
+  const r = await dialog(
+    `<h3>${esc(workLabel(w))}: ${esc(t('sale.reserved'))}</h3>
+     <label>${esc(t('life.reserveFor'))}</label><input name="who" autocomplete="off" value="${esc(w.buyer || w.client)}">
+     ${btns(t('life.reserve'))}`,
+    (f) => f.who.focus(),
+  );
+  if (r.v !== 'ok') return;
+  lifeDo(w, () => reserve(w, r.form.who.value.trim()), t('life.done', { what: t('sale.reserved'), work: workLabel(w) }));
+}
+/** продажа — цена и покупатель; деньги, полученные сразу, записываются платежом, передача отмечается отдельно */
+async function lifeSell(w) {
+  const r = await dialog(
+    `<h3>${esc(workLabel(w))}: ${esc(t('sale.sold'))}</h3>
+     <label>${esc(t('w.price'))}<input name="price" inputmode="decimal" autocomplete="off" value="${esc(w.price)}"></label>
+     <label>${esc(t('w.buyer'))}<input name="buyer" autocomplete="off" value="${esc(w.buyer || w.reserved?.for || w.client)}"></label>
+     ${payOf(w).state === 'paid' ? '' : `<label>${esc(t('pay.now'))}<input name="got" inputmode="decimal" autocomplete="off"></label>`}
+     <p class="muted small">${esc(t('life.sellNote'))}</p>
+     ${btns(t('life.sell'))}`,
+    (f) => f.price.focus(),
+  );
+  if (r.v !== 'ok') return;
+  const f = r.form;
+  lifeDo(w, () => {
+    changeField(w, 'price', f.price.value.trim());
+    changeField(w, 'buyer', f.buyer.value.trim());
+    sell(w);
+    const got = priceNum(f.got?.value);
+    if (got > 0) addPayment(w, { sum: got });
+  }, t('life.done', { what: t('sale.sold'), work: workLabel(w) }));
+}
+async function lifePay(w) {
+  const pay = payOf(w);
+  if (pay.state === 'paid') return toast(t('pay.nothing'));
+  const priced = pay.total > 0;
+  const r = await dialog(
+    `<h3>${esc(workLabel(w))}: ${esc(t('life.payAdd'))}</h3>
+     ${priced ? `<p class="muted">${esc(t('pay.got', { got: money(pay.got), total: money(pay.total) }))} · ${esc(t('pay.left', { n: money(pay.left) }))}</p>` : `<p class="muted">${esc(t('pay.noPrice'))}</p>`}
+     <label>${esc(t('pay.sum'))}<input name="sum" inputmode="decimal" autocomplete="off" value="${priced ? pay.left : ''}" ${priced ? 'required' : ''}></label>
+     <label>${esc(t('pay.date'))}<input type="date" name="date" value="${today()}" max="${today()}" required></label>
+     <label>${esc(t('pay.how'))}</label><select name="how"><option value=""></option>${['cash', 'transfer', 'card', 'other'].map((h) => `<option value="${h}">${esc(t(`pay.how.${h}`))}</option>`).join('')}</select>
+     <label>${esc(t('pay.note'))}<input name="note" autocomplete="off"></label>
+     ${btns(t('life.payAdd'))}`,
+    (f) => f.sum.select(),
+  );
+  if (r.v !== 'ok') return;
+  const f = r.form;
+  const sum = priceNum(f.sum.value);
+  if (priced && !(sum > 0)) return;
+  const at = f.date.value && f.date.value !== today() ? noonOf(f.date.value) : 0;
+  let saved = null;
+  lifeDo(w, () => (saved = addPayment(w, { sum, at, how: f.how.value, note: f.note.value.trim() })) !== null, null);
+  if (saved) toast(saved.sum ? t('pay.saved', { n: money(saved.sum) }) : t('pay.paid'));
+}
+async function lifeHand(w) {
+  const r = await dialog(
+    `<h3>${esc(workLabel(w))}: ${esc(t('hand.given'))}</h3>
+     <label>${esc(t('life.handTo'))}</label><input name="who" autocomplete="off" value="${esc(w.buyer || w.reserved?.for || w.client)}">
+     ${btns(t('life.handOver'))}`,
+    (f) => f.who.focus(),
+  );
+  if (r.v !== 'ok') return;
+  lifeDo(w, () => handOver(w, r.form.who.value.trim()), t('life.done', { what: t('hand.given'), work: workLabel(w) }));
+}
+/** вопрос «почему?» перед отменой: отметка уходит, запись о ней и причина остаются в истории */
+async function askWhy(title, note) {
+  const r = await dialog(
+    `<h3>${esc(title)}</h3>
+     <label>${esc(t('life.why'))}</label><input name="why" autocomplete="off">
+     <p class="muted small">${esc(note)}</p>
+     ${btns(t('life.undo'))}`,
+    (f) => f.why.focus(),
+  );
+  return r.v === 'ok' ? r.form.why.value.trim() : null;
+}
+async function lifeUndo(w, what) {
+  if (!MARKS.includes(what) && what !== 'reserved') return;
+  if (what === 'started' || !markAt(w, what)) return;
+  const why = await askWhy(`${workLabel(w)}: ${t('life.undoQ', { what: markName(what) })}`, t('life.undoNote'));
+  if (why === null) return;
+  lifeDo(w, () => undoMark(w, what, why), t('life.undone', { what: markName(what) }));
+}
+async function lifeVoid(w, payId) {
+  const p = livePayments(w).find((x) => x.id === payId);
+  if (!p) return;
+  const why = await askWhy(`${workLabel(w)}: ${t('pay.voidQ', { n: money(p.sum), date: shortDate(p.at) })}`, t('pay.voidNote'));
+  if (why === null) return;
+  lifeDo(w, () => voidPayment(w, payId, why), t('life.undone', { what: t('h.payment', { n: money(p.sum) }) }));
+}
+async function lifePayClear(w) {
+  const why = await askWhy(`${workLabel(w)}: ${t('pay.clear')}?`, t('life.undoNote'));
+  if (why === null) return;
+  lifeDo(w, () => clearPaidFlag(w, why), t('life.undone', { what: t('pay.paid') }));
+}
+function lifeAct(act, id, arg) {
+  const w = S.works.find((x) => x.id === id);
+  if (!w) return;
+  switch (act) {
+    case 'prod': return lifeProd(id, arg);
+    case 'reserve': return lifeReserve(w);
+    case 'sell': return lifeSell(w);
+    case 'pay': return lifePay(w);
+    case 'payclear': return lifePayClear(w);
+    case 'hand': return lifeHand(w);
+    case 'undo': return lifeUndo(w, arg);
+    case 'void': return lifeVoid(w, arg);
+  }
 }
 const dateInput = (ts) => (ts ? todayISO(new Date(ts)) : '');
 async function editWork(id) {
@@ -2286,8 +2461,7 @@ async function editWork(id) {
      <label>${esc(t('w.client'))}</label><input name="client" value="${esc(w.client)}">
      <label>${esc(t('w.buyer'))}</label><input name="buyer" value="${esc(w.buyer)}">
      <label>${esc(t('w.magiah'))}</label><input name="magiah" value="${esc(w.magiah)}">
-     <div class="row tight"><div><label>${esc(t('w.price'))}</label><input name="price" inputmode="decimal" value="${esc(w.price)}"></div>
-       <label class="check"><input type="checkbox" name="paid" ${w.paid ? 'checked' : ''}> ${esc(t('w.paid'))}</label></div>
+     <label>${esc(t('w.price'))}</label><input name="price" inputmode="decimal" value="${esc(w.price)}">
      <label>${esc(t('w.klaf'))}</label><input name="klaf" value="${esc(w.klaf)}">
      <label>${esc(t('w.ink'))}</label><input name="ink" value="${esc(w.ink)}">
      <label>${esc(t('w.due'))}</label><input type="date" name="due" value="${esc(w.due)}">
@@ -2295,7 +2469,8 @@ async function editWork(id) {
      <label>${esc(t('rc.every'))}</label><select name="recheck">${[['', t('rc.auto')], ['42', t('rc.42')], ['12', t('rc.12')], ['84', t('rc.84')], ['300', t('rc.300')], ['none', t('rc.none')]].map(([v, l]) => `<option value="${v}" ${(w.recheck || '') === v ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>
      <label>${esc(t('rc.dueManual'))}</label><input type="date" name="checkDue" value="${esc(w.checkDue)}">
      <label>${esc(t('w.note'))}</label><textarea name="note" rows="2">${esc(w.note)}</textarea>
-     ${STAGES.map((st) => `<label>${esc(t(`stage.${st.id}`))}</label><div class="row tight"><input type="date" name="d_${st.id}" value="${dateInput(w.stages[st.id])}">${st.ask ? `<input name="i_${st.id}" placeholder="${esc(t(`ask.${st.id}`))}" value="${esc(w.info?.[st.id] ?? '')}">` : ''}</div>`).join('')}
+     <h4>${esc(t('ed.dates'))}</h4><p class="muted small">${esc(t('ed.datesNote'))}</p>
+     ${MARKS.map((m) => `<label>${esc(markName(m))}</label><input type="date" name="d_${m}" value="${dateInput(markAt(w, m))}" max="${today()}">`).join('')}
      ${btns(t('save'), null, `<button value="delete" class="ghost danger" formnovalidate>${esc(t('chk.del'))}</button>`)}`,
   );
   if (r.v === 'delete') {
@@ -2321,33 +2496,22 @@ async function editWork(id) {
   }
   if (r.v !== 'ok') return;
   const f = r.form;
-  const wasPaid = !!w.paid;
   const wasStatus = statusOf(w);
   Object.assign(w, {
-    kind: f.kind.value, size: f.size.value.trim(), num: Number(f.num.value) || w.num, title: f.title.value.trim(), client: f.client.value.trim(), note: f.note.value.trim(),
-    buyer: f.buyer.value.trim(), magiah: f.magiah.value.trim(), price: f.price.value.trim(), klaf: f.klaf.value.trim(), ink: f.ink.value.trim(), due: f.due.value,
-    phone: f.phone.value.trim(), recheck: f.recheck.value, checkDue: f.checkDue.value,
+    kind: f.kind.value, size: f.size.value.trim(), num: Number(f.num.value) || w.num, title: f.title.value.trim(), note: f.note.value.trim(),
+    klaf: f.klaf.value.trim(), ink: f.ink.value.trim(), phone: f.phone.value.trim(), recheck: f.recheck.value, checkDue: f.checkDue.value,
   });
-  if (f.paid.checked !== wasPaid) {
-    w.paid = f.paid.checked ? Date.now() : 0;
-    logEvent(w, f.paid.checked ? 'paid' : 'unpaid');
-  }
-  w.updated = Date.now();
-  w.info ??= {};
-  for (const st of STAGES) {
-    const v = f[`d_${st.id}`].value;
-    if (!v) delete w.stages[st.id];
-    else if (v !== dateInput(w.stages[st.id])) {
-      const [y, m, d] = v.split('-').map(Number);
-      w.stages[st.id] = new Date(y, m - 1, d, 12).getTime();
-    }
-    if (st.ask) {
-      const i = f[`i_${st.id}`].value.trim();
-      if (i) w.info[st.id] = i;
-      else delete w.info[st.id];
-    }
+  // цена, люди и срок: прежнее значение остаётся в истории
+  for (const k of ['client', 'buyer', 'magiah', 'price', 'due']) changeField(w, k, k === 'due' ? f.due.value : f[k].value.trim());
+  // даты отметок: новая дата — запись «дата изменена», пустое поле — отмена отметки, дата без отметки — отметка задним числом
+  for (const m of MARKS) {
+    const v = f[`d_${m}`].value;
+    const was = markAt(w, m);
+    if (!v) { if (was && m !== 'started') undoMark(w, m, ''); }
+    else if (v !== dateInput(was)) was ? changeDate(w, m, noonOf(v)) : markOn(w, m, noonOf(v));
   }
   if (!w.stages.started) w.stages.started = Date.now();
+  w.updated = Date.now();
   commit(true); // срок мог измениться — переставить напоминания
   render();
   if (statusOf(w) !== wasStatus) portalSync(w); // даты этапов правили вручную — статус на портале меняется вместе с ними
@@ -2464,8 +2628,8 @@ function viewStats() {
   const toCheck = avg(S.works.filter((w) => w.stages.started && inRange(w.stages.checked, from, to)).map((w) => w.stages.checked - w.stages.started));
   const toSold = avg(S.works.filter((w) => w.stages.started && inRange(w.stages.sold, from, to)).map((w) => w.stages.sold - w.stages.started));
   const revenue = S.works.filter((w) => inRange(w.stages?.sold, from, to)).reduce((n, w) => n + priceNum(w.price), 0);
-  const received = S.works.filter((w) => inRange(w.paid, from, to)).reduce((n, w) => n + priceNum(w.price), 0);
-  const unpaidNow = S.works.filter((w) => w.stages?.sold && !w.paid && priceNum(w.price)).reduce((n, w) => n + priceNum(w.price), 0);
+  const received = receivedIn(S.works, from, to); // по датам платежей, частичные тоже
+  const unpaidNow = S.works.filter(owes).reduce((n, w) => n + payOf(w).left, 0);
   const now = { started: 0, checked: 0, given: 0 };
   for (const w of S.works) {
     const st = stageOf(w)?.id ?? 'started';
@@ -3086,7 +3250,8 @@ document.addEventListener('click', async (e) => {
     return render();
   }
   if (d.act === 'prog-reset') return programReset();
-  if (d.advance) return advance(d.advance);
+  if (d.advance) return lifeProd(d.advance);
+  if (d.life) return lifeAct(d.life, d.id || workPage, d.arg);
   if (d.edit) return editWork(d.edit);
   if (d.mode) {
     studyMode = d.mode;
@@ -3227,7 +3392,6 @@ document.addEventListener('click', async (e) => {
       return render();
     case 'start-mezuzah': return quickMezuzah();
     case 'new-work': return workForm('other', tab === 'day');
-    case 'unwritten': return unwritten();
     case 'sess-open': return S.session && openWork(S.session.workId);
     case 'perm':
       await permission(true);
@@ -3316,15 +3480,6 @@ document.addEventListener('click', async (e) => {
     case 'rc-msg': {
       const w = S.works.find((x) => x.id === workPage);
       return w && shareMsg(recheckMsg(w));
-    }
-    case 'toggle-paid': {
-      const w = S.works.find((x) => x.id === workPage);
-      if (!w) return;
-      w.paid = w.paid ? 0 : Date.now();
-      logEvent(w, w.paid ? 'paid' : 'unpaid');
-      w.updated = Date.now();
-      commit();
-      return render();
     }
     case 'stats-month':
       statPeriod = 'month';
