@@ -116,10 +116,10 @@ export const KINDS = [
   { id: 'other', sizes: [] },
 ];
 export const STAGES = [
-  { id: 'started', color: '#B4530A' },
-  { id: 'checked', color: '#1F6FB2', ask: true },
-  { id: 'given', color: '#6B4BB0', ask: true },
-  { id: 'sold', color: '#2E7D32', ask: true },
+  { id: 'started', color: '#987044' },
+  { id: 'checked', color: '#2D5F8A', ask: true },
+  { id: 'given', color: '#5E4A8A', ask: true },
+  { id: 'sold', color: '#315B4B', ask: true },
 ];
 /** текущий этап работы — последний отмеченный */
 export function stageOf(w) {

@@ -21,6 +21,7 @@ import { itemFromWork, keyFrom, lostOnPortal, markRequestsSeen, newRequests, pho
 import { PROD, SALE_COLOR, addPayment, changeDate, changeField, clearPaidFlag, handOf, handOver, isFinished, livePayments, markAt, markOn, markProd, payOf, priceNum, prodAt, prodNext, prodOf, receivedIn, reserve, saleOf, sell, undoMark, voidPayment } from './lifecycle.js';
 import { DOC_TYPES, docSpec, issueDoc } from './docs.js';
 import { dayReport, dayStats, pastDays, planFor } from './daylog.js';
+import { iconize } from './icons.js';
 import { MAGIAH, addCheck, autoVerdict, newCheck, setMagiah, setSofer } from './checklog.js';
 import { renderPdf } from './docrender.js';
 import { attention, owes, clockMs, dropWorkSessions, durText, endSession, isRunning, isWriting, partsMs, pauseSession, resumeSession, sessionMs, settleSession, startSession, workMs, writtenMs } from './session.js';
@@ -76,7 +77,7 @@ function applyTheme() {
   const dark = v === 'dark' || (v === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
   if (v === 'auto') delete document.documentElement.dataset.theme;
   else document.documentElement.dataset.theme = v;
-  document.querySelector('meta[name=theme-color]')?.setAttribute('content', dark ? '#120D09' : '#3B2A1A');
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content', dark ? '#120D09' : '#352719');
 }
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => applyTheme());
 /** Израиль или заграница: выбрано вручную, иначе по городу и часовому поясу телефона */
@@ -1876,7 +1877,7 @@ ${f.letters.map((l) => `<h2>${fullTitle(l, lang)} — ${l.n}${fullMeta(l) ? ` <s
 }
 const dropFull = () => { chk.full?.letters.forEach((l) => URL.revokeObjectURL(l.url)); chk.full = null; };
 const COV_MIN = 5; // как MIN_SAMPLES в check_photo.py
-const MARK_COLOR = { ok: '#2E9E5B', unsure: '#E08A00', bad: '#D92D20' };
+const MARK_COLOR = { ok: '#2F7D55', unsure: '#C97A12', bad: '#B3372B' };
 function fillCheck() {
   const r = chk.res;
   const c = $('#chk-canvas');
@@ -2062,8 +2063,8 @@ function lifeChips(w) {
   const pay = payOf(w);
   const chip = (text, color, cls = '') => `<i class="lchip ${cls}" style="--c:${color}">${esc(text)}</i>`;
   return `<div class="lchips">${chip(t(`prod.${pr.id}`), pr.color)}${sale !== 'none' ? chip(t(`sale.${sale}`), SALE_COLOR[sale]) : ''}${
-    pay.state === 'paid' || pay.state === 'part' || owes(w) ? chip(pay.state === 'part' ? `${t('pay.part')} · ${t('pay.left', { n: money(pay.left) })}` : t(`pay.${pay.state}`), pay.state === 'paid' ? '#2E7D32' : '#B4530A', pay.state === 'paid' ? '' : 'hollow') : ''}${
-    handOf(w) === 'given' ? chip(t('hand.given'), '#6B4BB0') : ''}</div>`;
+    pay.state === 'paid' || pay.state === 'part' || owes(w) ? chip(pay.state === 'part' ? `${t('pay.part')} · ${t('pay.left', { n: money(pay.left) })}` : t(`pay.${pay.state}`), pay.state === 'paid' ? '#315B4B' : '#8A5A0B', pay.state === 'paid' ? '' : 'hollow') : ''}${
+    handOf(w) === 'given' ? chip(t('hand.given'), '#5E4A8A') : ''}</div>`;
 }
 function workCard(w) {
   const nx = atSofer(w) ? prodNext(w) : null;
@@ -2309,9 +2310,9 @@ function lifeBlock(w) {
       <ol class="line">${PROD.map((x) => `<li class="${prodAt(w, x.id) ? 'on' : ''}" style="--c:${x.color}"><span>${esc(t(`prod.${x.id}`))}</span><small>${prodAt(w, x.id) ? shortDate(prodAt(w, x.id)) : '—'}</small></li>`).join('')}</ol>
       ${line('sale', t(`sale.${sale}`), SALE_COLOR[sale], saleNote,
         sale === 'sold' ? undo('sold') : `${btn('sell', `✓ ${t('life.sell')}`, 'primary')}${sale === 'reserved' ? undo('reserved') : btn('reserve', t('life.reserve'))}`)}
-      ${line('pay', t(`pay.${pay.state}`), pay.state === 'paid' ? '#2E7D32' : pay.state === 'none' ? '#6B7280' : '#B4530A', payNote,
+      ${line('pay', t(`pay.${pay.state}`), pay.state === 'paid' ? '#315B4B' : pay.state === 'none' ? '#7D7468' : '#8A5A0B', payNote,
         pay.state === 'paid' ? (pay.total > 0 ? '' : btn('payclear', t('life.undo'), 'link')) : btn('pay', t('life.payAdd'), pay.state === 'none' ? '' : 'primary'))}
-      ${line('hand', t(`hand.${given ? 'given' : 'not'}`), given ? '#6B4BB0' : '#6B7280', given ? [shortDate(given), w.info?.given].filter(Boolean).join(' · ') : '',
+      ${line('hand', t(`hand.${given ? 'given' : 'not'}`), given ? '#5E4A8A' : '#7D7468', given ? [shortDate(given), w.info?.given].filter(Boolean).join(' · ') : '',
         given ? undo('given') : btn('hand', `✓ ${t('life.handOver')}`, sale === 'sold' ? 'primary' : ''))}
     </div>`;
 }
@@ -3975,4 +3976,5 @@ async function start() {
   const h = location.hash.slice(1);
   go(TABS.some(([id]) => id === h) ? h : 'home');
 }
+iconize();
 start();

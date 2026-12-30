@@ -14,11 +14,11 @@ const round2 = (n) => Math.round(n * 100) / 100;
 
 // --- производство ----------------------------------------------------------------------------
 export const PROD = [
-  { id: 'started', color: '#B4530A' },
-  { id: 'written', color: '#A16207' },
-  { id: 'sent', color: '#0F766E', ask: true },
-  { id: 'checked', color: '#1F6FB2', ask: true },
-  { id: 'ready', color: '#2E7D32' },
+  { id: 'started', color: '#987044' },
+  { id: 'written', color: '#8A5A0B' },
+  { id: 'sent', color: '#2F6F73', ask: true },
+  { id: 'checked', color: '#2D5F8A', ask: true },
+  { id: 'ready', color: '#315B4B' },
 ];
 const PROD_GET = {
   started: (w) => w.stages?.started, written: (w) => w.writtenAt, sent: (w) => w.sentAt, checked: (w) => w.stages?.checked, ready: (w) => w.readyAt,
@@ -48,7 +48,7 @@ export const isFinished = (w) => !!(prodAt(w, 'checked') || prodAt(w, 'ready'));
 
 // --- продажа ---------------------------------------------------------------------------------
 export const SALE = ['none', 'listed', 'reserved', 'sold', 'cancelled'];
-export const SALE_COLOR = { none: '#6B7280', listed: '#1F6FB2', reserved: '#B4530A', sold: '#2E7D32', cancelled: '#9B1C1C' };
+export const SALE_COLOR = { none: '#7D7468', listed: '#2D5F8A', reserved: '#987044', sold: '#315B4B', cancelled: '#A8271D' };
 /** коммерческое состояние: продано важнее резерва, резерв — витрины; «отменено» держится до следующего действия */
 export function saleOf(w) {
   if (w.stages?.sold) return 'sold';
