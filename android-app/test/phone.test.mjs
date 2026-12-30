@@ -31,6 +31,8 @@ const r = check();
 assert.equal(r.kind, 'mezuzah');
 assert.equal(r.lines, 22);
 assert.equal(r.letters, 713);
+assert.equal(r.seen, 713, 'на снимке нашлись не все буквы');
+assert.ok(r.ok <= r.seen && r.n_ok <= r.ok, 'счёт букв: подтверждённых не больше найденных, годных в образцы — не больше подтверждённых');
 assert.ok(r.ok >= 707, `подтверждено ${r.ok}`);
 assert.ok(r.found.every((f) => f.code && f.level));
 assert.ok(r.found.filter((f) => f.level === 'hard').length <= 2);
@@ -55,6 +57,11 @@ assert.ok(!check().doubtful.some((d) => d.word === 'אחד'));
 // без него — снова сомнительная
 assert.equal(init().total, cov.total);
 assert.ok(check().doubtful.some((d) => d.word === 'אחד'));
+// «Добавить подтверждённые буквы в базу» добавляет ровно столько, сколько обещано на экране
+init();
+const fresh = check();
+assert.equal(JSON.parse(api.learn('ok', 'OK')).added, fresh.n_ok);
+init();
 console.log(`phone: мезуза в Pyodide — ${r.ok} из ${r.letters}, дообучение на большой ד — OK`);
 
 // настройка почерка: проверенная мезуза своего письма — все буквы, вставшие на место тикуна, без вопросов к соферу
