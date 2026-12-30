@@ -1,0 +1,36 @@
+// «Главная» вокруг текущей задачи и «День» с журналом и закрытием дня
+export const HOME = {
+  ru: {
+    'hs.work': 'Рабочий день до {time}', 'hs.before': 'Рабочий день с {time}', 'hs.after': 'Рабочее время закончилось в {time}', 'hs.off': 'Сегодня не пишу', 'hs.ok': 'Понятно', 'hs.done': 'День закончен в {time}',
+    'hb.next': 'Следующий перерыв', 'hb.wait': 'Перерывы начнутся вместе с письмом', 'hb.paused': 'Перерывы на паузе — пока вы не пишете',
+    'q.title': 'Быстрые действия', 'q.mezuzah': 'Новая мезуза', 'q.work': 'Новая работа', 'q.check': 'Проверка по фото', 'q.works': 'Изделия', 'q.store': 'Витрина', 'q.report': 'Отчёт дня', 'q.reqs': 'заявок: {n}',
+    'due.break': 'Время перерыва', 'due.micro': 'Пауза для глаз: 20 секунд вдаль', 'due.start': 'Начать', 'due.later': 'Позже',
+    'plan.today': 'План на сегодня', 'plan.from': 'записан {date}', 'plan.done': 'Сделано',
+    'jr.title': 'Журнал дня', 'jr.none': 'Сегодня сессий письма ещё не было.', 'jr.written': 'Чистое время письма', 'jr.items': 'Изделий в работе', 'jr.breaks': 'Перерывы', 'jr.breaksV': 'сделано {n}, пропущено {s}',
+    'jr.sessions': 'Сессии письма', 'jr.running': 'идёт', 'jr.note': 'Заметка дня', 'jr.plan': 'План на завтра', 'jr.edit': 'Заметка и план', 'jr.past': 'Прошлые дни', 'jr.pastRow': '{time} письма · изделий: {n} · перерывов: {b}', 'jr.saved': 'Записано',
+    'cl.title': 'Закончить день', 'cl.sum': 'Итог дня', 'cl.session': 'Идёт сессия письма: {work}, {time}. Она будет завершена и сохранена.', 'cl.open': 'Осталось на потом', 'cl.openNone': 'Срочных незавершённых дел нет.',
+    'cl.note': 'Заметка дня (необязательно)', 'cl.plan': 'План на завтра (необязательно)', 'cl.ok': 'Закончить день', 'cl.saved': 'День закончен, отчёт сохранён', 'cl.report': 'Отчёт дня', 'cl.closedAt': 'День закончен в {time}',
+  },
+  he: {
+    'hs.work': 'יום עבודה עד {time}', 'hs.before': 'יום העבודה מתחיל ב־{time}', 'hs.after': 'שעות העבודה הסתיימו ב־{time}', 'hs.off': 'היום לא כותב', 'hs.ok': 'הבנתי', 'hs.done': 'היום הסתיים ב־{time}',
+    'hb.next': 'ההפסקה הבאה', 'hb.wait': 'ההפסקות יתחילו יחד עם הכתיבה', 'hb.paused': 'ההפסקות מושהות — כל עוד אינך כותב',
+    'q.title': 'פעולות מהירות', 'q.mezuzah': 'מזוזה חדשה', 'q.work': 'עבודה חדשה', 'q.check': 'בדיקה לפי תמונה', 'q.works': 'מוצרים', 'q.store': 'החנות', 'q.report': 'דוח היום', 'q.reqs': 'פניות: {n}',
+    'due.break': 'הגיע זמן הפסקה', 'due.micro': 'מנוחה לעיניים: 20 שניות למרחק', 'due.start': 'להתחיל', 'due.later': 'אחר כך',
+    'plan.today': 'התוכנית להיום', 'plan.from': 'נרשמה ב־{date}', 'plan.done': 'בוצע',
+    'jr.title': 'יומן היום', 'jr.none': 'היום עוד לא היו מפגשי כתיבה.', 'jr.written': 'זמן כתיבה נטו', 'jr.items': 'מוצרים בעבודה', 'jr.breaks': 'הפסקות', 'jr.breaksV': 'בוצעו {n}, דולגו {s}',
+    'jr.sessions': 'מפגשי כתיבה', 'jr.running': 'בעיצומו', 'jr.note': 'הערת היום', 'jr.plan': 'תוכנית למחר', 'jr.edit': 'הערה ותוכנית', 'jr.past': 'ימים קודמים', 'jr.pastRow': '{time} כתיבה · מוצרים: {n} · הפסקות: {b}', 'jr.saved': 'נרשם',
+    'cl.title': 'לסיים את היום', 'cl.sum': 'סיכום היום', 'cl.session': 'מפגש כתיבה פעיל: {work}, {time}. הוא יסתיים ויישמר.', 'cl.open': 'נשאר להמשך', 'cl.openNone': 'אין משימות דחופות פתוחות.',
+    'cl.note': 'הערת היום (לא חובה)', 'cl.plan': 'תוכנית למחר (לא חובה)', 'cl.ok': 'לסיים את היום', 'cl.saved': 'היום הסתיים, הדוח נשמר', 'cl.report': 'דוח היום', 'cl.closedAt': 'היום הסתיים ב־{time}',
+  },
+  en: {
+    'hs.work': 'Working day until {time}', 'hs.before': 'Working day starts at {time}', 'hs.after': 'Working hours ended at {time}', 'hs.off': 'Not writing today', 'hs.ok': 'OK', 'hs.done': 'Day finished at {time}',
+    'hb.next': 'Next break', 'hb.wait': 'Breaks start when you start writing', 'hb.paused': 'Breaks are paused while you are not writing',
+    'q.title': 'Quick actions', 'q.mezuzah': 'New mezuzah', 'q.work': 'New work', 'q.check': 'Photo check', 'q.works': 'Items', 'q.store': 'Storefront', 'q.report': 'Day report', 'q.reqs': 'requests: {n}',
+    'due.break': 'Time for a break', 'due.micro': 'Eye rest: 20 seconds into the distance', 'due.start': 'Start', 'due.later': 'Later',
+    'plan.today': 'Plan for today', 'plan.from': 'written on {date}', 'plan.done': 'Done',
+    'jr.title': 'Day journal', 'jr.none': 'No writing sessions yet today.', 'jr.written': 'Net writing time', 'jr.items': 'Items worked on', 'jr.breaks': 'Breaks', 'jr.breaksV': '{n} done, {s} skipped',
+    'jr.sessions': 'Writing sessions', 'jr.running': 'running', 'jr.note': 'Note of the day', 'jr.plan': 'Plan for tomorrow', 'jr.edit': 'Note and plan', 'jr.past': 'Earlier days', 'jr.pastRow': '{time} writing · items: {n} · breaks: {b}', 'jr.saved': 'Saved',
+    'cl.title': 'Finish the day', 'cl.sum': 'Day summary', 'cl.session': 'A writing session is running: {work}, {time}. It will be finished and saved.', 'cl.open': 'Left for later', 'cl.openNone': 'Nothing urgent is left open.',
+    'cl.note': 'Note of the day (optional)', 'cl.plan': 'Plan for tomorrow (optional)', 'cl.ok': 'Finish the day', 'cl.saved': 'Day finished, report saved', 'cl.report': 'Day report', 'cl.closedAt': 'Day finished at {time}',
+  },
+};

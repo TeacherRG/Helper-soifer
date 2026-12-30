@@ -20,6 +20,7 @@ import * as light from './light.js';
 import { itemFromWork, keyFrom, lostOnPortal, markRequestsSeen, newRequests, photoDataUrl, portalDelete, loadPlaces, portalApply, portalKey, portalLoad, portalPlaces, portalSave, setPortalKey, SITE_URL, statusOf } from './portal.js';
 import { PROD, SALE_COLOR, addPayment, changeDate, changeField, clearPaidFlag, handOf, handOver, isFinished, livePayments, markAt, markOn, markProd, payOf, priceNum, prodAt, prodNext, prodOf, receivedIn, reserve, saleOf, sell, undoMark, voidPayment } from './lifecycle.js';
 import { DOC_TYPES, docSpec, issueDoc } from './docs.js';
+import { dayReport, dayStats, pastDays, planFor } from './daylog.js';
 import { renderPdf } from './docrender.js';
 import { attention, owes, clockMs, dropWorkSessions, durText, endSession, isRunning, isWriting, partsMs, pauseSession, resumeSession, sessionMs, settleSession, startSession, workMs, writtenMs } from './session.js';
 import { byLevel, findingText, letterName } from './checktext.js';
@@ -236,7 +237,10 @@ function go(name) {
 }
 function render() {
   const main = $('#main');
-  if (tab === 'home') main.innerHTML = viewHome();
+  if (tab === 'home') {
+    main.innerHTML = viewHome();
+    hydrate(main);
+  }
   else if (tab === 'store') main.innerHTML = viewStore();
   else if (tab === 'tools') main.innerHTML = viewTools();
   else if (tab === 'gaps') {
@@ -276,33 +280,75 @@ function render() {
   }
 }
 
-// --- главный экран: четыре плитки ------------------------------------------------------------
+// --- главный экран: текущая задача, перерыв, срочное, быстрые действия -------------------------
+/** полосы-напоминания над экраном: канун Шабата, новая версия, установка приложения, давний архив */
+function strips(iso) {
+  return `${erevStrip(iso)}
+    ${native && localStorage.getItem('sofer_day_upd') ? `<section class="dl-strip"><span>🔄 ${esc(t('about.newVer', { v: localStorage.getItem('sofer_day_upd') }))}</span><button class="primary small" data-act="about">${esc(t('about.open'))}</button></section>` : ''}
+    ${!native && !localStorage.getItem('sofer_day_dl_hide') ? `<section class="dl-strip"><span>📲 ${esc(t('dl.short'))}</span><button class="primary small" data-act="dl-show">${esc(t('dl.get'))}</button><button class="ghost small" data-act="dl-hide" aria-label="${esc(t('dl.hide'))}">✕</button></section>` : ''}
+    ${archiveDue() ? `<section class="dl-strip warn"><span>💾 ${esc(S.lastArchive ? t('day.archiveOld', { n: Math.floor((Date.now() - S.lastArchive) / 864e5) }) : t('day.archiveNone'))}</span><button class="primary small" data-act="archive">${esc(t('day.archiveBtn'))}</button></section>` : ''}`;
+}
+// Пришло время перерыва, а страница открыта: вместо окна на весь экран — полоса. Софер может дописывать слово
+// или Имя, поэтому начинает перерыв он сам.
+let dueNow = null; // { kind: 'break' | 'micro', at }
+function dueStrip() {
+  if (!dueNow || br) return '';
+  if (Date.now() - dueNow.at > 20 * 60000) { dueNow = null; return ''; }
+  return `<section class="dl-strip due"><span>⏱ ${esc(t(dueNow.kind === 'micro' ? 'due.micro' : 'due.break'))}</span><button class="primary small" data-act="due-start">${esc(t('due.start'))}</button><button class="ghost small" data-act="due-later">${esc(t('due.later'))}</button></section>`;
+}
+/** состояние дня одной строкой: рабочий день, выходной, Шабат, день закончен */
+function dayStateLine(iso, day, rest) {
+  if (rest) return t('day.rest', { what: t(`rest.${rest}`) });
+  if (day.off) return t('hs.off');
+  if (day.endedAt) return t('hs.done', { time: clock(day.endedAt) });
+  const from = at(iso, toMin(S.settings.start)).getTime(); // часы рабочего дня из настроек; конец — с учётом кануна Шабата
+  const to = dayEnd(S, iso);
+  const now = Date.now();
+  return now < from ? t('hs.before', { time: clock(from) }) : now >= to ? t('hs.after', { time: clock(to) }) : t('hs.work', { time: clock(to) });
+}
+function planCard(iso) {
+  const p = planFor(S, iso);
+  if (!p) return '';
+  return `<section class="card plan"><div class="card-h"><h3>${esc(t('plan.today'))}</h3><span class="muted small">${esc(t('plan.from', { date: shortDate(at(p.from, 12).getTime()) }))}</span></div>
+    <p class="pre">${esc(p.text)}</p><div class="row"><button class="small" data-act="plan-done">✓ ${esc(t('plan.done'))}</button></div></section>`;
+}
+/** ближайший перерыв: время, сколько осталось и полоса от прошлого перерыва (или начала письма) до следующего */
+function breakStrip(iso, day, rest) {
+  if (!S.settings.breaksOn || rest || day.off || day.endedAt) return '';
+  const nb = nextBreak(S);
+  if (!nb) {
+    const waiting = S.settings.breaksBy === 'session' && dayEnd(S, iso) > Date.now();
+    return !isRunning(S) && (waiting || day.pausedAt) ? `<section class="card brk"><p class="muted">⏱ ${esc(t(S.session ? 'hb.paused' : 'hb.wait'))}</p></section>` : '';
+  }
+  const now = Date.now();
+  const prev = Math.max(...breakTimes(S, iso).filter((x) => x <= now), day.startedAt ?? 0, nb - S.settings.interval * 60000);
+  const pct = Math.max(0, Math.min(100, Math.round((100 * (now - prev)) / Math.max(1, nb - prev))));
+  return `<section class="card brk" data-tab="day">
+    <div class="brk-h"><span>⏱ ${esc(t('hb.next'))}</span><b>${clock(nb)}</b><small id="nb-in" data-nb="${nb}">${esc(t('day.inMin', { min: Math.max(1, Math.round((nb - now) / 60000)) }))}</small></div>
+    <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><i style="width:${pct}%"></i></div></section>`;
+}
+function quickActions() {
+  const fresh = portal.data ? newRequests(portal.data.requests).length : 0;
+  const q = (attr, ic, name, note = '') => `<button class="quick ${note ? 'hot' : ''}" ${attr}><span class="tile-ic">${ic}</span><b>${esc(name)}</b>${note ? `<small>${esc(note)}</small>` : ''}</button>`;
+  return `<section class="card"><h3>${esc(t('q.title'))}</h3><div class="quicks">
+    ${q('data-act="start-mezuzah"', '✍️', t('q.mezuzah'))}
+    ${q('data-act="new-work"', '➕', t('q.work'))}
+    ${q('data-act="chk-open"', '🔍', t('q.check'))}
+    ${q('data-tab="works"', '🗂', t('q.works'))}
+    ${q('data-tab="store"', '🏪', t('q.store'), fresh ? t('q.reqs', { n: fresh }) : '')}
+    ${q('data-act="day-report"', '📋', t('q.report'))}
+  </div></section>`;
+}
 function viewHome() {
   const iso = today();
   const day = S.days[iso] ?? {};
   const rest = restReason(iso);
-  const nb = nextBreak(S);
-  const sw = sessWork();
-  const dayLine = sw ? t('home.dayWriting', { work: workLabel(sw) })
-    : rest ? t('day.rest', { what: t(`rest.${rest}`) })
-    : nb && S.settings.breaksOn && !day.off ? t('home.dayBreak', { time: clock(nb) })
-    : t('home.daySub');
-  // по текущему этапу: «в работе» — ещё не проверены; «ждут передачи» — проверены и лежат у софера
-  // (отданные и проданные сюда не входят, иначе число росло бы вечно); долг — ушло, цена есть, оплаты нет
-  const inWork = S.works.filter((w) => !isFinished(w) && !w.stages.sold && !w.stages.given).length;
-  const ready = S.works.filter((w) => (isFinished(w) || w.stages.sold) && !w.stages.given).length; // готово или продано, но ещё у софера
-  const owed = S.works.filter(owes).length;
-  const d = portal.data;
-  const fresh = d ? newRequests(d.requests).length : 0;
-  const storeLine = !portalKey() ? t('home.storeOff') : fresh ? t('pt.reqNew', { n: fresh }) : d ? t('pt.dayOn', { n: d.items?.length ?? 0 }) : t('home.storeSub');
-  const tile = (go, ic, name, sub, hot = false) => `<button class="hm-tile ${hot ? 'hot' : ''}" data-tab="${go}"><span class="tile-ic">${ic}</span><b>${esc(name)}</b><small>${esc(sub)}</small></button>`;
-  return `<section class="card head compact"><b>${esc(civilDate(iso))}</b><span class="he-date">${esc(jewishDate(iso))}</span></section>
-    <div class="hm-tiles">
-      ${tile('day', '☀️', t('home.day'), dayLine)}
-      ${tile('works', '✍️', t('home.works'), t('home.worksSub', { a: inWork, b: ready }) + (owed ? t('home.worksOwe', { n: owed }) : ''))}
-      ${tile('store', '🏪', t('home.store'), storeLine, fresh > 0)}
-      ${tile('tools', '🧰', t('home.tools'), t('home.toolsSub'))}
-    </div>`;
+  return `<section class="card head compact"><b>${esc(civilDate(iso))}</b><span class="he-date">${esc(jewishDate(iso))}</span><span class="day-state">${esc(dayStateLine(iso, day, rest))}</span></section>
+    ${strips(iso)}${dueStrip()}${planCard(iso)}
+    ${dayWorkCard(iso, rest, day)}
+    ${breakStrip(iso, day, rest)}
+    ${dayAttentionCard(iso)}
+    ${quickActions()}`;
 }
 function viewStore() {
   return `<h2 class="pg-h">🏪 ${esc(t('home.store'))}</h2>${dayPortalCard()}`;
@@ -496,10 +542,7 @@ function viewDay() {
       <b>${esc(civilDate(iso))}</b><span class="he-date">${esc(jewishDate(iso))}</span>
     </section>
     <div id="warn"></div>
-    ${erevStrip(iso)}
-    ${native && localStorage.getItem('sofer_day_upd') ? `<section class="dl-strip"><span>🔄 ${esc(t('about.newVer', { v: localStorage.getItem('sofer_day_upd') }))}</span><button class="primary small" data-act="about">${esc(t('about.open'))}</button></section>` : ''}
-    ${!native && !localStorage.getItem('sofer_day_dl_hide') ? `<section class="dl-strip"><span>📲 ${esc(t('dl.short'))}</span><button class="primary small" data-act="dl-show">${esc(t('dl.get'))}</button><button class="ghost small" data-act="dl-hide" aria-label="${esc(t('dl.hide'))}">✕</button></section>` : ''}
-    ${archiveDue() ? `<section class="dl-strip warn"><span>💾 ${esc(S.lastArchive ? t('day.archiveOld', { n: Math.floor((Date.now() - S.lastArchive) / 864e5) }) : t('day.archiveNone'))}</span><button class="primary small" data-act="archive">${esc(t('day.archiveBtn'))}</button></section>` : ''}
+    ${strips(iso)}${dueStrip()}${planCard(iso)}
     ${dayWorkCard(iso, rest, day)}
     <section class="card health">
       <div class="card-h"><h3>⏱ ${esc(t('day.health'))}</h3><span class="muted small">${esc(t('day.breaksDone', { n: done.length }))}${times.length ? ` / ${times.length}` : ''}</span></div>
@@ -515,7 +558,7 @@ function viewDay() {
         <button data-act="micro">${esc(t('day.microBtn'))}</button>
       </div>
     </section>
-    ${dayAttentionCard(iso)}
+    ${dayJournalCard(iso, day)}
     <section class="card" data-go="study">
       <h3>📖 ${esc(t('day.study'))}</h3>
       <div id="study-sum"><p class="muted">…</p></div>
@@ -571,6 +614,7 @@ function dayWorkCard(iso, rest, day) {
         <button class="small" data-act="sess-open">🗂 ${esc(t('ses.card'))}</button>
       </div>
       ${todayLine}${checklistLine(day)}
+      <p class="day-links"><button class="link" data-act="day-end">${esc(t('day.end'))}</button></p>
       ${others.length ? `<p class="muted small">${esc(t('ses.switch'))}</p>${otherWorks(others)}` : ''}
     </section>`;
   }
@@ -578,9 +622,9 @@ function dayWorkCard(iso, rest, day) {
   if (day.off || day.endedAt)
     return `<section class="card mywork"><h3>✍️ ${esc(t('ses.myDay'))}</h3>
       <p class="big">${esc(t(day.off ? 'ses.dayOff' : 'ses.dayDone'))}</p>${todayLine}
-      <div class="row"><button class="primary" data-act="day-on">${esc(t('ses.back'))}</button></div></section>`;
+      <div class="row"><button class="primary" data-act="day-on">${esc(t('ses.back'))}</button>${day.report ? `<button data-act="day-report">📋 ${esc(t('cl.report'))}</button>` : ''}</div></section>`;
   const mine = writingWorks();
-  const dayLinks = S.settings.breaksOn ? `<p class="day-links"><button class="link" data-act="day-end">${esc(t('day.end'))}</button><button class="link" data-act="day-off">${esc(t('day.offBtn'))}</button></p>` : '';
+  const dayLinks = `<p class="day-links"><button class="link" data-act="day-end">${esc(t('day.end'))}</button><button class="link" data-act="day-off">${esc(t('day.offBtn'))}</button></p>`;
   if (!mine.length)
     return `<section class="card mywork">
       <h3>✍️ ${esc(t('ses.myDay'))}</h3>
@@ -592,9 +636,85 @@ function dayWorkCard(iso, rest, day) {
     ${workHead(w, `${t('ses.startedOn', { date: shortDate(w.stages.started) })}${workMs(S, w.id) >= 60000 ? ` · ${t('ses.total', { time: dur(workMs(S, w.id)) })}` : ''}`)}
     <button class="primary big wide" data-sess="${w.id}">${esc(t('ses.resume'))}</button>
     ${more.length ? otherWorks(more.slice(0, 2)) : ''}
-    ${more.length > 2 ? `<button class="link" data-filter="started">${esc(t('day.allWorks', { n: mine.length }))} →</button>` : ''}
+    ${more.length > 2 ? `<button class="link" data-filter="writing">${esc(t('day.allWorks', { n: mine.length }))} →</button>` : ''}
     <p class="muted small">${esc(t('ses.orNew'))}</p>
     ${startRow(false)}${todayLine}${checklistLine(day)}${dayLinks}</section>`;
+}
+// --- журнал дня, план и закрытие дня ---------------------------------------------------------
+const reportRows = (s) => `<table class="kv">
+    <tr><td>${esc(t('jr.written'))}</td><td>${esc(dur(s.ms))}</td></tr>
+    <tr><td>${esc(t('jr.items'))}</td><td>${s.works}</td></tr>
+    <tr><td>${esc(t('jr.breaks'))}</td><td>${esc(t('jr.breaksV', { n: s.done, s: s.skipped }))}</td></tr></table>`;
+function sessionsList(s) {
+  const name = (id) => { const w = S.works.find((x) => x.id === id); return w ? workLabel(w) : '—'; };
+  const rows = s.sessions.map((r) => `<li><small>${clock(r.start)}–${clock(r.end)}</small> ${esc(name(r.workId))} · ${esc(dur(r.ms))}${r.part ? ` · ${esc(partLabel(r.part))}` : ''}${r.note ? ` — ${esc(r.note)}` : ''}</li>`);
+  if (s.running) rows.push(`<li><small>${clock(S.session.start)}–…</small> ${esc(name(S.session.workId))} · ${esc(dur(sessionMs(S)))} · <b class="ok">${esc(t('jr.running'))}</b></li>`);
+  return rows.length ? `<h4>${esc(t('jr.sessions'))}</h4><ul class="hist">${rows.join('')}</ul>` : `<p class="muted">${esc(t('jr.none'))}</p>`;
+}
+function dayJournalCard(iso, day) {
+  const s = dayStats(S, iso);
+  const past = pastDays(S, iso);
+  return `<section class="card journal">
+    <div class="card-h"><h3>📋 ${esc(t('jr.title'))}</h3>${day.endedAt ? `<span class="muted small">${esc(t('cl.closedAt', { time: clock(day.endedAt) }))}</span>` : ''}</div>
+    ${reportRows(s)}
+    ${sessionsList(s)}
+    ${day.note ? `<h4>${esc(t('jr.note'))}</h4><p class="pre">${esc(day.note)}</p>` : ''}
+    ${day.plan ? `<h4>${esc(t('jr.plan'))}</h4><p class="pre">${esc(day.plan)}</p>` : ''}
+    <div class="row"><button data-act="day-note">📝 ${esc(t('jr.edit'))}</button>${day.endedAt || day.off ? '' : `<button data-act="day-end">${esc(t('day.end'))}</button>`}</div>
+    ${past.length ? `<details><summary>${esc(t('jr.past'))}</summary><ul class="hist">${past.map((d) => `<li><small>${esc(shortDate(at(d.iso, 12).getTime()))}</small> ${esc(t('jr.pastRow', { time: dur(d.ms), n: d.works, b: d.done }))}${d.note ? `<br><span class="muted">${esc(d.note)}</span>` : ''}</li>`).join('')}</ul></details>` : ''}
+  </section>`;
+}
+const noteFields = (day) => `<label>${esc(t('cl.note'))}<textarea name="note" rows="2">${esc(day.note ?? '')}</textarea></label>
+     <label>${esc(t('cl.plan'))}<textarea name="plan" rows="2">${esc(day.plan ?? '')}</textarea></label>`;
+async function dayNote() {
+  const day = (S.days[today()] ??= {});
+  const r = await dialog(`<h3>📝 ${esc(t('jr.edit'))}</h3>${noteFields(day)}${btns(t('save'))}`, (f) => f.note.focus());
+  if (r.v !== 'ok') return;
+  day.note = r.form.note.value.trim();
+  day.plan = r.form.plan.value.trim();
+  commit();
+  toast(t('jr.saved'));
+  render();
+}
+/**
+ * «Закончить день»: итог (письмо, изделия, перерывы), идущая сессия, незаконченные дела, заметка и план на завтра.
+ * Необязательные поля не мешают закрыть день. Отчёт сохраняется в S.days[день].report.
+ */
+async function closeDay() {
+  const iso = today();
+  const day = (S.days[iso] ??= {});
+  const s = dayStats(S, iso);
+  const cur = sessWork();
+  const left = attention(S.works, iso, dayDiff, 7, 5);
+  const why = (x) => (x.why === 'overdue' ? t('att.overdue', { n: x.days }) : x.why === 'due' ? (x.days ? t('att.due', { n: x.days }) : t('att.dueToday')) : t(`att.${x.why}`));
+  const r = await dialog(
+    `<h3>${esc(t('cl.title'))}</h3>
+     <h4>${esc(t('cl.sum'))}</h4>${reportRows(s)}
+     ${S.session && cur ? `<p class="warn-t">${esc(t('cl.session', { work: workLabel(cur), time: dur(sessionMs(S)) }))}</p>` : ''}
+     <h4>${esc(t('cl.open'))}</h4>
+     ${left.length ? `<ul class="hist">${left.map((x) => `<li>${esc(workLabel(x.work))} — ${esc(why(x))}</li>`).join('')}</ul>` : `<p class="muted">${esc(t('cl.openNone'))}</p>`}
+     ${noteFields(day)}
+     ${btns(t('cl.ok'))}`,
+  );
+  if (r.v !== 'ok') return;
+  closeSession('');
+  delete day.pausedAt;
+  day.endedAt = Date.now();
+  day.note = r.form.note.value.trim();
+  day.plan = r.form.plan.value.trim();
+  day.report = dayReport(S, iso);
+  commit(true);
+  toast(t('cl.saved'));
+  render();
+}
+async function showDayReport() {
+  const iso = today();
+  const day = S.days[iso] ?? {};
+  const s = dayStats(S, iso);
+  await dialog(`<h3>📋 ${esc(t('cl.report'))}</h3><p class="muted">${esc(civilDate(iso))}${day.endedAt ? ` · ${esc(t('cl.closedAt', { time: clock(day.endedAt) }))}` : ''}</p>
+    ${reportRows(s)}${sessionsList(s)}
+    ${day.note ? `<h4>${esc(t('jr.note'))}</h4><p class="pre">${esc(day.note)}</p>` : ''}${day.plan ? `<h4>${esc(t('jr.plan'))}</h4><p class="pre">${esc(day.plan)}</p>` : ''}
+    <div class="row end"><button value="cancel" class="primary">${esc(t('hs.ok'))}</button></div>`);
 }
 function dayAttentionCard(iso) {
   const items = attention(S.works, iso, dayDiff);
@@ -1040,7 +1160,7 @@ async function startWriting(id) {
   delete day.endedAt;
   delete day.pausedAt;
   commit(true);
-  if (tab !== 'day') go('day');
+  if (tab !== 'day' && tab !== 'home') go('home'); // идущая работа — на «Главной»
   else render();
   toast(t('ses.startToast', { what: workLabel(w) }));
 }
@@ -3454,12 +3574,22 @@ document.addEventListener('click', async (e) => {
     case 'sess-note': return sessNote();
     case 'sess-part': return sessChangePart();
     case 'sess-end': return sessEnd();
-    case 'day-end':
-      closeSession('');
-      delete day.pausedAt;
-      day.endedAt = Date.now();
-      commit(true);
-      toast(t('day.endToast'));
+    case 'day-end': return closeDay();
+    case 'day-note': return dayNote();
+    case 'day-report': return showDayReport();
+    case 'plan-done': {
+      const p = planFor(S, today());
+      if (p) (S.days[today()] ??= {}).planDone = p.from;
+      commit();
+      return render();
+    }
+    case 'due-start': {
+      const k = dueNow?.kind;
+      dueNow = null;
+      return k === 'micro' ? openMicro() : openBreak();
+    }
+    case 'due-later':
+      dueNow = null;
       return render();
     case 'day-off':
       closeSession('');
@@ -3475,7 +3605,7 @@ document.addEventListener('click', async (e) => {
       commit(true);
       return render();
     case 'start-mezuzah': return quickMezuzah();
-    case 'new-work': return workForm('other', tab === 'day');
+    case 'new-work': return workForm('other', tab === 'day' || tab === 'home');
     case 'sess-open': return S.session && openWork(S.session.workId);
     case 'perm':
       await permission(true);
@@ -3696,10 +3826,10 @@ setInterval(() => {
   if (!native && !br) {
     if (b) {
       if (window.Notification?.permission === 'granted') new Notification(t('n.break.title'), { body: notifText().breakBody(0) });
-      openBreak();
-    } else if (m) openMicro();
+      dueNow = { kind: 'break', at: now }; // окно перерыва само не открывается: софер начинает его, когда допишет
+    } else if (m && dueNow?.kind !== 'break') dueNow = { kind: 'micro', at: now };
   }
-  if (tab === 'day' && !$('#dlg').open && !br) render();
+  if ((tab === 'day' || tab === 'home') && !$('#dlg').open && !br && !document.activeElement?.matches?.('input, textarea, select')) render();
 }, 30000);
 
 /** адрес из QR-кода (#w=<id>): открыть работу, если она есть на этом устройстве */

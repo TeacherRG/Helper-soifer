@@ -11,6 +11,7 @@ import { PORTAL } from './i18n/portal.js';
 import { LIGHT } from './i18n/light.js';
 import { LIFE } from './i18n/life.js';
 import { DOCS } from './i18n/docs.js';
+import { HOME } from './i18n/home.js';
 
 export const LANGS = {
   ru: { name: 'Русский', locale: 'ru', dir: 'ltr' },
@@ -184,7 +185,7 @@ const D = {
     'onb.notif': 'Напоминания', 'onb.notifText': 'Чтобы перерывы и учёба приходили вовремя, разрешите уведомления. Android может спросить ещё про «Будильники и напоминания» — тоже разрешите.', 'onb.notifWeb': 'В браузере напоминания приходят, только пока страница открыта. Надёжнее — приложение для Android (раздел «Скачать на телефон» в Настройках).',
     'onb.allow': 'Разрешить уведомления', 'onb.permOk': '✓ Уведомления разрешены', 'onb.permNo': 'Без разрешения напоминаний не будет. Это можно изменить позже.',
     'onb.tour': 'Что где', 'onb.helpHint': 'Значок «?» в шапке — помощь по всем экранам.',
-    'onb.t.home': 'четыре плитки: день, работы, витрина и инструменты', 'onb.t.tools': 'проверка по фото, сетка, свет, QR, учёба и статистика', 'onb.t.day': 'перерывы, работа сегодня, учёба и итоги месяца', 'onb.t.works': 'мезузы и тфилин: этапы, фото, сроки, календарь', 'onb.t.study': '«Кесет а-Софер» по дням и «Буква дня»', 'onb.t.stats': 'работы, деньги, перерывы и учёба за любой период', 'onb.t.settings': 'язык, часы, календарь, программа упражнений, архив',
+    'onb.t.home': 'текущая работа, перерыв, срочное и быстрые действия', 'onb.t.tools': 'проверка по фото, сетка, свет, QR, учёба и статистика', 'onb.t.day': 'перерывы, работа сегодня, учёба и итоги месяца', 'onb.t.works': 'мезузы и тфилин: этапы, фото, сроки, календарь', 'onb.t.study': '«Кесет а-Софер» по дням и «Буква дня»', 'onb.t.stats': 'работы, деньги, перерывы и учёба за любой период', 'onb.t.settings': 'язык, часы, календарь, программа упражнений, архив',
     'w.phone': 'Телефон заказчика', 'h.recheck': 'Проверено у заказчика',
     'n.recheck.title': 'Проверка у заказчика', 'n.recheck.week': 'Через неделю пора проверить: {what} · {client}', 'n.recheck.today': 'Сегодня пора проверить: {what} · {client}',
     'n.elul.title': 'Элуль — время проверки', 'n.elul.start': 'Наступил Элуль. По обычаю проверяют тфилин и мезузы: у заказчиков {n} — предложите проверку.', 'n.elul.mid': 'Половина Элуля: ещё {n} у заказчиков не проверены.',
@@ -380,7 +381,7 @@ const D = {
     'onb.notif': 'תזכורות', 'onb.notifText': 'כדי שההפסקות והלימוד יגיעו בזמן, אשר התראות. אנדרואיד עשוי לשאול גם על ״שעונים מעוררים ותזכורות״ — אשר גם את זה.', 'onb.notifWeb': 'בדפדפן התזכורות מגיעות רק כשהדף פתוח. אמין יותר — האפליקציה לאנדרואיד (״הורדה לטלפון״ בהגדרות).',
     'onb.allow': 'אשר התראות', 'onb.permOk': '✓ ההתראות אושרו', 'onb.permNo': 'בלי אישור לא יהיו תזכורות. אפשר לשנות אחר כך.',
     'onb.tour': 'מה איפה', 'onb.helpHint': 'הסימן ״?״ בכותרת — עזרה לכל המסכים.',
-    'onb.t.home': 'ארבעה אריחים: היום, עבודות, החנות וכלים', 'onb.t.tools': 'בדיקה לפי תמונה, רשת, תאורה, QR, לימוד וסטטיסטיקה', 'onb.t.day': 'הפסקות, העבודה היום, לימוד וסיכום החודש', 'onb.t.works': 'מזוזות ותפילין: שלבים, תמונות, מועדים, לוח שנה', 'onb.t.study': '״קסת הסופר״ לפי ימים ו״אות היום״', 'onb.t.stats': 'עבודות, כסף, הפסקות ולימוד לכל תקופה', 'onb.t.settings': 'שפה, שעות, לוח, תכנית תרגילים, ארכיון',
+    'onb.t.home': 'העבודה הנוכחית, ההפסקה, הדחוף ופעולות מהירות', 'onb.t.tools': 'בדיקה לפי תמונה, רשת, תאורה, QR, לימוד וסטטיסטיקה', 'onb.t.day': 'הפסקות, העבודה היום, לימוד וסיכום החודש', 'onb.t.works': 'מזוזות ותפילין: שלבים, תמונות, מועדים, לוח שנה', 'onb.t.study': '״קסת הסופר״ לפי ימים ו״אות היום״', 'onb.t.stats': 'עבודות, כסף, הפסקות ולימוד לכל תקופה', 'onb.t.settings': 'שפה, שעות, לוח, תכנית תרגילים, ארכיון',
     'w.phone': 'טלפון הלקוח', 'h.recheck': 'נבדק אצל הלקוח',
     'n.recheck.title': 'בדיקה אצל הלקוח', 'n.recheck.week': 'בעוד שבוע זמן לבדוק: {what} · {client}', 'n.recheck.today': 'היום זמן לבדוק: {what} · {client}',
     'n.elul.title': 'אלול — זמן בדיקה', 'n.elul.start': 'הגיע חודש אלול. נוהגים לבדוק תפילין ומזוזות: אצל לקוחות {n} — הצע בדיקה.', 'n.elul.mid': 'חצי אלול: עוד {n} אצל לקוחות לא נבדקו.',
@@ -576,7 +577,7 @@ const D = {
     'onb.notif': 'Reminders', 'onb.notifText': 'Allow notifications so breaks and study arrive on time. Android may also ask about “Alarms & reminders” — allow that too.', 'onb.notifWeb': 'In a browser, reminders come only while the page is open. The Android app is more reliable (“Get it on your phone” in Settings).',
     'onb.allow': 'Allow notifications', 'onb.permOk': '✓ Notifications allowed', 'onb.permNo': 'Without permission there will be no reminders. You can change this later.',
     'onb.tour': 'What’s where', 'onb.helpHint': 'The “?” in the header opens help for every screen.',
-    'onb.t.home': 'four tiles: day, works, storefront and tools', 'onb.t.tools': 'photo check, grid, light, QR, study and stats', 'onb.t.day': 'breaks, today’s work, study and the month summary', 'onb.t.works': 'mezuzot and tefillin: stages, photos, due dates, calendar', 'onb.t.study': 'Keset HaSofer by days and the Letter of the day', 'onb.t.stats': 'works, money, breaks and study for any period', 'onb.t.settings': 'language, hours, calendar, exercise program, archive',
+    'onb.t.home': 'current work, next break, what is urgent and quick actions', 'onb.t.tools': 'photo check, grid, light, QR, study and stats', 'onb.t.day': 'breaks, today’s work, study and the month summary', 'onb.t.works': 'mezuzot and tefillin: stages, photos, due dates, calendar', 'onb.t.study': 'Keset HaSofer by days and the Letter of the day', 'onb.t.stats': 'works, money, breaks and study for any period', 'onb.t.settings': 'language, hours, calendar, exercise program, archive',
     'w.phone': 'Client phone', 'h.recheck': 'Checked at the client',
     'n.recheck.title': 'Client check', 'n.recheck.week': 'Due for checking in a week: {what} · {client}', 'n.recheck.today': 'Due for checking today: {what} · {client}',
     'n.elul.title': 'Elul — time to check', 'n.elul.start': 'Elul has begun. It is customary to check tefillin and mezuzot: {n} with clients — offer a check.', 'n.elul.mid': 'Mid-Elul: {n} with clients still unchecked.',
@@ -628,6 +629,7 @@ for (const l of Object.keys(PORTAL)) Object.assign(D[l], PORTAL[l]);
 for (const l of Object.keys(LIGHT)) Object.assign(D[l], LIGHT[l]);
 for (const l of Object.keys(LIFE)) Object.assign(D[l], LIFE[l]);
 for (const l of Object.keys(DOCS)) Object.assign(D[l], DOCS[l]);
+for (const l of Object.keys(HOME)) Object.assign(D[l], HOME[l]);
 /** ключи словаря языка — для проверки полноты переводов (test/i18n.test.mjs) */
 export const keysOf = (l) => Object.keys(D[l] ?? {});
 export const checkHelp = () => CHECK_HELP[cur] ?? CHECK_HELP.ru;
