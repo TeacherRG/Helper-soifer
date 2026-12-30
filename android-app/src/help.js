@@ -2,21 +2,32 @@
 export const HELP = {
   ru: {
     tabs: [
+      ['🏠 Главная', [
+        'Сверху — дата и состояние дня. Ниже — текущая работа с таймером, «Пауза» и «Завершить»; ближайший перерыв с полосой времени; «Что требует внимания»; быстрые действия: новая мезуза, новая работа, проверка по фото, изделия, витрина, отчёт дня. Нажатие на название в шапке из любого экрана возвращает сюда.',
+        'Когда приходит время перерыва, окно не открывается само: появляется полоса «Время перерыва» — начните, когда допишете слово. «Закончил на сегодня» показывает итог дня, незаконченные дела и предлагает заметку и план на завтра (необязательно); план появится на «Главной» на следующий день.',
+      ]],
       ['☀️ День', [
         'Сверху — дата и еврейская дата; в канун Шабата и праздника — время зажигания свечей и до скольких работаем.',
         '«Моя работа»: «Начать мезузу» или «Начать тфилин» — выберите размер, номер присвоится сам, и письмо началось. Идёт таймер; «Пауза» останавливает его и напоминания, «Завершить» сохраняет время, заметку и фото. Этап работы сессия не меняет.', '«Здоровье»: когда следующий перерыв и какая тема упражнений. «Перерыв сейчас» — занятие на 3–5 минут, «20 секунд» — отдых для глаз. В перерывах только упражнения; советы о рабочем месте — ниже, в этой «Помощи».',
         'Перерывы считаются от начала письма и идут, только пока вы пишете (вернуть «по часам рабочего дня» — Настройки → «Рабочий день и перерывы»); перед первой сессией дня открывается чек-лист. «Закончил на сегодня» и «Сегодня не пишу» убирают напоминания до завтра.',
         '«Что требует внимания»: две-три работы — просроченные, с близким сроком, ждущие проверки, передачи или оплаты.',
-        'Пишете дольше конца рабочего дня — приложение спросит «Вы ещё пишете?»: «Да» — время считается дальше, «Нет» — сессия остановится на конце дня. Нажатие на название в шапке из любого экрана возвращает сюда.',
+        'Пишете дольше конца рабочего дня — приложение спросит «Вы ещё пишете?»: «Да» — время считается дальше, «Нет» — сессия остановится на конце дня. Нажатие на название в шапке из любого экрана возвращает на «Главную».',
       ]],
       ['✍️ Работы', [
-        '«Портал» открывает витрину изделий; на странице работы карточка «Портал изделий» публикует работу для покупателей (ключ софера — Настройки → «Портал изделий»), статус на портале меняется вместе с этапом, заявки видны на главном экране.', '«Начать мезузу» и «Начать тфилин» — новая работа в два касания; «Другая работа» — с размером, заказчиком и сроком.',
-        'Кнопка этапа на карточке переводит работу дальше: начато → проверено → отдано → продано. Каждый шаг попадает в историю.',
-        'На странице работы — фото (камера или галерея), паспорт (заказчик, магиа, цена, клаф, чернила, срок) и QR-код для наклейки.',
+        'Витрину изделий открывает «Витрина» в быстрых действиях на «Главной»; на странице работы карточка «Портал изделий» публикует работу для покупателей (ключ софера — Настройки → «Портал изделий»), статус на портале меняется вместе с состоянием изделия («на проверке», «готово», «зарезервировано», «передано»), заявки видны на главном экране.', '«Начать мезузу» и «Начать тфилин» — новая работа в два касания; «Другая работа» — с размером, заказчиком и сроком.',
+        'У изделия четыре независимых состояния. Производство: начато → письмо завершено → передано на проверку → проверено → готово. Продажа: не выставлено → выставлено → зарезервировано → продано. Оплата: не оплачено → частично → оплачено (платежей может быть несколько). Передача: не передано → передано покупателю. Изделие может быть продано, но ещё не оплачено или не передано.',
+        '«Отменить» спрашивает причину: отметка убирается, а запись о ней, прежняя дата и причина остаются в истории. Платёж не удаляется, а помечается отменённым. Отборы над списком: «Пишется», «На проверке», «Готово», «Продано», «Долг».',
+        'На странице работы — фото (камера или галерея), паспорт по разделам (идентификация, материалы, производство, проверка, продажа, оплата, передача, обслуживание) и QR-код для наклейки. Паспорт — внутренний учёт софера, а не свидетельство о кашерности.',
+        '«Документы» на странице работы создают PDF: карточку изделия (без цены и покупателя — её можно отдать вместе с изделием), лист проверки для магиа, квитанцию с платежами и остатком, подтверждение передачи и историю проверок. У каждого документа номер, дата и версия; язык документа выбирается отдельно от языка приложения.',
         '«Календарь»: что просрочено, сроки на 30 дней, что ждёт проверки и выдачи, сетка месяца с этапами.',
-        '«Сканировать QR» открывает работу по наклейке на футляре.',
         'У Сефер Торы перед письмом приложение спросит номер амуда, у тфилина — часть (шель яд или одна из четырёх паршиот шель рош). В паспорте работы видно, какие амудим уже написаны.',
+      ]],
+      ['🧰 Инструменты', [
         '«Проверка по фото» сверяет готовую мезузу с тикуном прямо в телефоне. Сначала — один раз — 4 мезузы своего письма и выбор ктава (подробно — в разделе «Проверка по фото» ниже).',
+        'У проверки три раздельных результата. Итог программы — один из четырёх: зелёный «Расхождений не найдено» (не заключение о кашерности), оранжевый «Нужна проверка глазами», красный «Возможное расхождение», серый «Проверка не закончена» — результата нет, нужно повторить. «Просмотр софера» — вы сами смотрите замечания. «Заключение магиа» записывается в карточке изделия. «Записать проверку в изделие» добавляет новую запись в историю проверок; повторная проверка прошлую не заменяет. Буквы становятся образцами почерка только по кнопке.',
+        '«Сетка и линейка» — сетка в ширину буквы на снимке: измерить пробел и шиур букв. «Свет на столе» — хватает ли света для письма (по датчику телефона). «Светящийся экран» — посмотреть пергамент или тфилин на просвет.',
+        '«Сканировать QR» открывает работу по наклейке на футляре.',
+        '«Лист наклеек» печатает QR-наклейки для работ. «Форум: навигатор по буквам» — разборы сомнительных букв. Здесь же — «Учёба» и «Статистика».',
       ]],
       ['📖 Учёба', [
         'Каждый рабочий день — небольшой отрывок «Кесет а-Софер»: 77 дней на весь курс, у каждого с первого дня. Отметьте «Прочитано», когда закончите; после 77 дней — «Курс пройден» и «Начать заново».',
@@ -31,11 +42,11 @@ export const HELP = {
       ]],
     ],
     faq: [
-      ['Не приходят напоминания', 'Проверьте, что уведомления для «Кабинета софера» разрешены. На Android 12+ включите «Будильники и напоминания» (кнопка появится на главном экране). Если телефон «экономит батарею», добавьте приложение в исключения: Настройки телефона → Приложения → Кабинет софера → Батарея → Без ограничений.'],
+      ['Не приходят напоминания', 'Проверьте, что уведомления для «Кабинета софера» разрешены. На Android 12+ включите «Будильники и напоминания» (кнопка появится на экране «День»). Если телефон «экономит батарею», добавьте приложение в исключения: Настройки телефона → Приложения → Кабинет софера → Батарея → Без ограничений.'],
       ['Где хранятся мои данные?', 'Только на этом телефоне (в веб-версии — в этом браузере). Ничего не отправляется в интернет. Поэтому раз в несколько недель сохраняйте архив.'],
       ['Как перенести всё на новый телефон?', 'Настройки → «Архив и данные» → «Сохранить архив»: получится ZIP-файл. Отправьте его себе (почта, WhatsApp, Google Drive), на новом телефоне установите приложение и нажмите «Восстановить из архива».'],
       ['Как обновить приложение?', 'Настройки → «О программе» → «Проверить обновления». Если есть новая версия — скачайте APK и установите поверх старой: данные сохранятся. Веб-версия обновляется сама.'],
-      ['Как наклеить QR-код на работу?', 'Откройте работу → «QR-код» → «Сохранить картинку» и распечатайте. Для всех работ сразу: «Работы» → «Лист наклеек» (A4, 12 штук). В коде нет имён и цен.'],
+      ['Как наклеить QR-код на работу?', 'Откройте работу → «QR-код» → «Сохранить картинку» и распечатайте. Для всех работ сразу: «Инструменты» → «Лист наклеек» (A4, 12 штук). В коде нет имён и цен.'],
       ['Почему в праздник нет перерывов?', 'В Шабат, праздники и 9 Ава напоминаний нет. В Израиле второй день праздника — рабочий: проверьте Настройки → «Календарь и Шабат» → «Праздники».'],
       ['Упражнение болит или неудобно', 'Пропустите его и выключите в Настройки → «Программа здоровья». Упражнения — профилактика, не лечение; при постоянной боли обратитесь к врачу.'],
       ['Чек-лист мешает', 'Его можно пропустить кнопкой «Пропустить» или выключить: Настройки → «Работы и заказчики» → «Чек-лист перед письмом». Пункты можно убирать и добавлять свои.'],
@@ -75,21 +86,32 @@ export const HELP = {
   },
   he: {
     tabs: [
+      ['🏠 ראשי', [
+        'למעלה — התאריך ומצב היום. מתחת — העבודה הנוכחית עם שעון, ״הפסקה״ ו״לסיים״; ההפסקה הבאה עם פס זמן; ״מה דורש טיפול״; פעולות מהירות: מזוזה חדשה, עבודה חדשה, בדיקה לפי תמונה, מוצרים, החנות, דוח היום. לחיצה על השם בכותרת מכל מסך מחזירה לכאן.',
+        'כשמגיע זמן ההפסקה החלון אינו נפתח מעצמו: מופיע פס ״הגיע זמן הפסקה״ — התחילו כשתסיימו את המילה. ״סיימתי להיום״ מציג את סיכום היום, משימות פתוחות ומציע הערה ותוכנית למחר (לא חובה); התוכנית תופיע במסך ״ראשי״ למחרת.',
+      ]],
       ['☀️ יום', [
         'למעלה — התאריך הלועזי והעברי; בערב שבת וחג — זמן הדלקת נרות ועד מתי עובדים.',
         '״העבודה שלי״: ״להתחיל מזוזה״ או ״להתחיל תפילין״ — בוחרים גודל, המספר ניתן לבד, והכתיבה התחילה. השעון רץ; ״הפסקה״ עוצרת אותו ואת התזכורות, ״לסיים״ שומר זמן, הערה ותמונה. שלב העבודה לא משתנה.', '״בריאות״: מתי ההפסקה הבאה ומה נושא התרגילים. ״הפסקה עכשיו״ — אימון של 3–5 דקות, ״20 שניות״ — מנוחה לעיניים. בהפסקות יש רק תרגילים; העצות על מקום העבודה — למטה, ב״עזרה״ הזאת.',
         'ההפסקות נספרות מתחילת הכתיבה ופועלות רק בזמן כתיבה (להחזיר ״לפי שעות יום העבודה״ — הגדרות → ״יום העבודה והפסקות״); לפני הכתיבה הראשונה ביום נפתחת הרשימה. ״סיימתי להיום״ ו״היום לא כותב״ מבטלים תזכורות עד מחר.',
         '״מה דורש טיפול״: שתיים־שלוש עבודות — שמועדן עבר או קרוב, וממתינות להגהה, למסירה או לתשלום.',
-        'כותבים אחרי סוף יום העבודה — האפליקציה תשאל ״אתם עדיין כותבים?״: ״כן״ — הזמן ממשיך להיספר, ״לא״ — הכתיבה תיעצר בסוף היום. לחיצה על השם בכותרת מכל מסך מחזירה לכאן.',
+        'כותבים אחרי סוף יום העבודה — האפליקציה תשאל ״אתם עדיין כותבים?״: ״כן״ — הזמן ממשיך להיספר, ״לא״ — הכתיבה תיעצר בסוף היום. לחיצה על השם בכותרת מכל מסך מחזירה למסך ״ראשי״.',
       ]],
       ['✍️ עבודות', [
-        '״פורטל״ פותח את חלון הראווה; בדף העבודה הכרטיס ״פורטל המוצרים״ מפרסם אותה לקונים (מפתח הסופר — הגדרות → ״פורטל המוצרים״), הסטטוס בפורטל משתנה עם שלב העבודה, והפניות נראות במסך הראשי.', '״להתחיל מזוזה״ ו״להתחיל תפילין״ — עבודה חדשה בשתי נגיעות; ״עבודה אחרת״ — עם גודל, לקוח ומועד.',
-        'כפתור השלב בכרטיס מקדם את העבודה: התחיל ← הוגה ← נמסר ← נמכר. כל שלב נרשם בהיסטוריה.',
-        'בדף העבודה — תמונות (מצלמה או גלריה), כרטיס עבודה (לקוח, מגיה, מחיר, קלף, דיו, מועד) וקוד QR למדבקה.',
+        'את חלון הראווה פותח ״החנות״ בפעולות המהירות במסך ״ראשי״; בדף העבודה הכרטיס ״פורטל המוצרים״ מפרסם אותה לקונים (מפתח הסופר — הגדרות → ״פורטל המוצרים״), הסטטוס בפורטל משתנה עם שלב העבודה, והפניות נראות במסך הראשי.', '״להתחיל מזוזה״ ו״להתחיל תפילין״ — עבודה חדשה בשתי נגיעות; ״עבודה אחרת״ — עם גודל, לקוח ומועד.',
+        'לכל מוצר ארבעה מצבים בלתי תלויים. ייצור: התחלתי ← הכתיבה הסתיימה ← נמסר להגהה ← נבדק ← מוכן. מכירה: לא מוצג ← מוצג למכירה ← שמור לקונה ← נמכר. תשלום: לא שולם ← שולם חלקית ← שולם (אפשר כמה תשלומים). מסירה: לא נמסר ← נמסר לקונה. מוצר יכול להיות מכור, אך עדיין לא שולם או לא נמסר.',
+        '״לבטל״ שואל לסיבה: הסימון מוסר, אבל הרישום עליו, התאריך הקודם והסיבה נשארים בהיסטוריה. תשלום אינו נמחק אלא מסומן כמבוטל. הסינונים מעל הרשימה: ״בכתיבה״, ״בהגהה״, ״מוכן״, ״נמכר״, ״חוב״.',
+        'בדף העבודה — תמונות (מצלמה או גלריה), כרטיס עבודה לפי פרקים (זיהוי, חומרים, ייצור, הגהה, מכירה, תשלום, מסירה, תחזוקה) וקוד QR למדבקה. הכרטיס הוא רישום פנימי של הסופר ולא תעודת כשרות.',
+        '״מסמכים״ בדף העבודה יוצרים PDF: כרטיס המוצר (בלי מחיר וקונה — אפשר למסור אותו עם המוצר), דף הגהה למגיה, אישור תשלום עם התשלומים והיתרה, אישור מסירה והיסטוריית בדיקות. לכל מסמך מספר, תאריך וגרסה; שפת המסמך נבחרת בנפרד משפת האפליקציה.',
         '״לוח שנה״: מה באיחור, מועדים ל־30 יום, מה ממתין להגהה ולמסירה, וטבלת החודש.',
-        '״סריקת QR״ פותחת את העבודה לפי המדבקה על הנרתיק.',
         'בספר תורה האפליקציה שואלת לפני הכתיבה איזה עמוד, בתפילין — איזה חלק (של יד או אחת מארבע הפרשיות של ראש). בכרטיס העבודה רואים אילו עמודים כבר נכתבו.',
+      ]],
+      ['🧰 כלים', [
         '״בדיקה בתמונה״ משווה מזוזה גמורה לתיקון ישירות בטלפון. קודם — פעם אחת — 4 מזוזות בכתב ידכם ובחירת הכתב (בפירוט — בפרק ״בדיקה בתמונה״ למטה).',
+        'לבדיקה שלוש תוצאות נפרדות. תוצאת התוכנה — אחת מארבע: ירוק ״לא נמצאו אי־התאמות״ (אין זו קביעה על כשרות), כתום ״נדרשת בדיקה בעין״, אדום ״חשש לאי־התאמה״, אפור ״הבדיקה לא הושלמה״ — אין תוצאה ויש לחזור. ״מעבר הסופר״ — אתם עוברים בעצמכם על ההערות. ״מסקנת המגיה״ נרשמת בכרטיס המוצר. ״לרשום את הבדיקה במוצר״ מוסיף רשומה חדשה להיסטוריית הבדיקות; בדיקה חוזרת אינה מחליפה את הקודמת. אותיות הופכות לדוגמאות כתב רק בלחיצה על כפתור.',
+        '״רשת וסרגל״ — רשת ברוחב אות על התמונה: למדוד רווח ושיעור אותיות. ״תאורה על השולחן״ — האם יש די אור לכתיבה (לפי חיישן הטלפון). ״מסך מאיר״ — להסתכל על הקלף או התפילין מול האור.',
+        '״סריקת QR״ פותחת את העבודה לפי המדבקה על הנרתיק.',
+        '״דף מדבקות״ מדפיס מדבקות QR לעבודות. ״פורום: מנווט האותיות״ — דיונים באותיות מסופקות. כאן גם ״לימוד״ ו״סטטיסטיקה״.',
       ]],
       ['📖 לימוד', [
         'בכל יום עבודה — קטע קצר מ״קסת הסופר״: 77 ימים לכל הקורס, לכל אחד מהיום הראשון. סמן ״נקרא״ בסיום; אחרי 77 ימים — ״הקורס הושלם״ ו״להתחיל מחדש״.',
@@ -108,7 +130,7 @@ export const HELP = {
       ['איפה נשמרים הנתונים שלי?', 'רק בטלפון הזה (בגרסת האינטרנט — בדפדפן הזה). שום דבר לא נשלח לאינטרנט. לכן שמור ארכיון פעם בכמה שבועות.'],
       ['איך מעבירים הכול לטלפון חדש?', 'הגדרות ← ״ארכיון ונתונים״ ← ״שמור ארכיון״: נוצר קובץ ZIP. שלח אותו לעצמך (מייל, וואטסאפ, Google Drive), התקן את האפליקציה בטלפון החדש ולחץ ״שחזור מארכיון״.'],
       ['איך מעדכנים את האפליקציה?', 'הגדרות ← ״אודות״ ← ״בדוק עדכונים״. אם יש גרסה חדשה — הורד את ה־APK והתקן מעל הישנה: הנתונים יישמרו. גרסת האינטרנט מתעדכנת לבד.'],
-      ['איך מדביקים קוד QR על עבודה?', 'פתח את העבודה ← ״קוד QR״ ← ״שמור תמונה״ והדפס. לכל העבודות יחד: ״עבודות״ ← ״דף מדבקות״ (A4, 12 מדבקות). בקוד אין שמות ומחירים.'],
+      ['איך מדביקים קוד QR על עבודה?', 'פתח את העבודה ← ״קוד QR״ ← ״שמור תמונה״ והדפס. לכל העבודות יחד: ״כלים״ ← ״דף מדבקות״ (A4, 12 מדבקות). בקוד אין שמות ומחירים.'],
       ['למה אין הפסקות בחג?', 'בשבת, בחגים ובתשעה באב אין תזכורות. בארץ ישראל יום טוב שני הוא יום עבודה: בדוק בהגדרות ← ״לוח ושבת״ ← ״חגים״.'],
       ['תרגיל כואב או לא נוח', 'דלג עליו וכבה אותו בהגדרות ← ״תכנית הבריאות״. התרגילים הם מניעה ולא טיפול; בכאב מתמשך פנה לרופא.'],
       ['הרשימה לפני הכתיבה מפריעה', 'אפשר לדלג בכפתור ״דלג״ או לכבות: הגדרות ← ״עבודות ולקוחות״ ← ״לפני הכתיבה״. אפשר להסיר סעיפים ולהוסיף משלך.'],
@@ -148,21 +170,32 @@ export const HELP = {
   },
   en: {
     tabs: [
+      ['🏠 Home', [
+        'At the top: the date and the state of the day. Below: the current work with its timer, “Pause” and “Finish”; the next break with a time bar; “Needs attention”; quick actions: new mezuzah, new work, photo check, items, storefront, day report. Tapping the title in the header from any screen brings you back here.',
+        'When a break is due its window does not open by itself: a “Time for a break” strip appears — start when you have finished the word. “Done for today” shows the day summary and open tasks and offers a note and a plan for tomorrow (optional); the plan appears on Home the next day.',
+      ]],
       ['☀️ Day', [
         'At the top — the date and Hebrew date; on Erev Shabbat and Yom Tov — candle-lighting time and when work ends.',
         '“My work”: “Start a mezuzah” or “Start tefillin” — pick a size, the number is assigned for you, and writing has begun. A timer runs; “Pause” stops it and the reminders, “Finish” saves the time, a note and a photo. A session never changes the stage.', '“Health”: when the next break is and its exercise topic. “Break now” is a 3–5 minute session, “20 seconds” rests the eyes. Breaks contain exercises only; workplace advice is below, in this Help.',
         'Breaks are counted from when you start writing and run only while you write (to return to “by working-day hours”: Settings → “Working day and breaks”); the checklist opens before the first session of the day. “Done for today” and “Not writing today” stop reminders until tomorrow.',
         '“Needs attention”: two or three works — overdue, due soon, or awaiting check, delivery or payment.',
-        'Writing past the end of the work day — the app asks “Are you still writing?”: “Yes” keeps counting, “No” stops the session at the end of the day. Tapping the title in the header from any screen brings you back here.',
+        'Writing past the end of the work day — the app asks “Are you still writing?”: “Yes” keeps counting, “No” stops the session at the end of the day. Tapping the title in the header from any screen opens Home.',
       ]],
       ['✍️ Works', [
-        '“Portal” opens the showcase; on a work page the “Items portal” card publishes it for buyers (sofer key: Settings → “Items portal”), the portal status follows the work stage, and requests show on the main screen.', '“Start a mezuzah” and “Start tefillin” add a work in two taps; “Other work” lets you set size, client and due date.',
-        'The stage button on a card moves the work on: started → checked → handed over → sold. Every step goes into its history.',
-        'The work page has photos (camera or gallery), a passport (client, checker, price, parchment, ink, due date) and a QR code to stick on.',
+        'The showcase opens from “Storefront” in the quick actions on Home; on a work page the “Items portal” card publishes it for buyers (sofer key: Settings → “Items portal”), the portal status follows the work stage, and requests show on the main screen.', '“Start a mezuzah” and “Start tefillin” add a work in two taps; “Other work” lets you set size, client and due date.',
+        'An item has four independent statuses. Production: started → writing finished → sent for checking → checked → ready. Sale: not listed → listed → reserved → sold. Payment: unpaid → partly paid → paid (several payments are fine). Handover: not handed over → handed to the buyer. An item can be sold but not yet paid for or handed over.',
+        '“Undo” asks for a reason: the mark is removed, but its record, the earlier date and the reason stay in the history. A payment is never deleted, only marked voided. Filters above the list: “Being written”, “Being checked”, “Ready”, “Sold”, “Owed”.',
+        'The work page has photos (camera or gallery), a passport in sections (identification, materials, production, checking, sale, payment, handover, aftercare) and a QR code to stick on. The passport is the sofer’s internal record, not a certificate of kashrut.',
+        '“Documents” on the work page create PDFs: an item card (no price or buyer — it can go with the item), a check sheet for the magiah, a receipt with payments and balance, a handover confirmation and a check history. Each document has a number, date and version; the document language is chosen separately from the app language.',
         '“Calendar”: what is overdue, due dates for 30 days, what waits for checking and handover, and the month grid.',
-        '“Scan QR” opens a work from the sticker on its case.',
         'For a Sefer Torah the app asks the amud number before writing, for tefillin — the part (shel yad or one of the four parshiot of shel rosh). The work passport shows which amudim are written.',
+      ]],
+      ['🧰 Tools', [
         '“Photo check” compares a finished mezuzah with the tikkun right on the phone. First, once — 4 mezuzot in your own hand and your ktav (see “Photo check” below).',
+        'A check has three separate results. The program’s result is one of four: green “No discrepancies found” (not a ruling on kashrut), orange “Needs a visual check”, red “Possible discrepancy”, grey “Check not completed” — no result, repeat it. “Sofer’s review” is you looking through the remarks yourself. “Magiah’s conclusion” is recorded in the item card. “Record the check in an item” adds a new entry to the check history; a repeat check does not replace the earlier one. Letters become handwriting samples only when you press the button.',
+        '“Grid & ruler” — a letter-wide grid over the photo: measure gaps and letter size. “Light on the desk” — is there enough light to write (phone sensor). “Light screen” — look at the parchment or tefillin against the light.',
+        '“Scan QR” opens a work from the sticker on its case.',
+        '“Label sheet” prints QR stickers for the works. “Forum: letter navigator” — rulings on questionable letters. “Study” and “Stats” are here too.',
       ]],
       ['📖 Study', [
         'Each work day — a short portion of Keset HaSofer: 77 days for the whole course, everyone from day one. Tap “Read” when done; after 77 days — “Course completed” and “Start again”.',
@@ -181,7 +214,7 @@ export const HELP = {
       ['Where is my data stored?', 'Only on this phone (in the web version — in this browser). Nothing is sent online. So save an archive every few weeks.'],
       ['How do I move everything to a new phone?', 'Settings → “Archive & data” → “Save archive”: you get a ZIP file. Send it to yourself (email, WhatsApp, Google Drive), install the app on the new phone and tap “Restore from archive”.'],
       ['How do I update the app?', 'Settings → “About” → “Check for updates”. If there is a new version, download the APK and install it over the old one: your data stays. The web version updates itself.'],
-      ['How do I put a QR code on a work?', 'Open the work → “QR code” → “Save image” and print it. For all works at once: “Works” → “Label sheet” (A4, 12 labels). The code holds no names or prices.'],
+      ['How do I put a QR code on a work?', 'Open the work → “QR code” → “Save image” and print it. For all works at once: “Tools” → “Label sheet” (A4, 12 labels). The code holds no names or prices.'],
       ['Why are there no breaks on Yom Tov?', 'There are no reminders on Shabbat, Yom Tov and Tisha B’Av. In Israel the second day is a work day: check Settings → “Calendar & Shabbat” → “Holidays”.'],
       ['An exercise hurts or is awkward', 'Skip it and turn it off in Settings → “Health program”. The exercises are prevention, not treatment; for ongoing pain see a doctor.'],
       ['The checklist gets in the way', 'Tap “Skip” or turn it off: Settings → “Works & clients” → “Before writing”. You can remove items and add your own.'],

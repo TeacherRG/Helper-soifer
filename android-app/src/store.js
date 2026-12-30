@@ -1,6 +1,9 @@
 // Всё хранится в телефоне (localStorage WebView). Резервная копия — текстом (Настройки → Резерв).
 // Формат v:1. Новые версии только ДОБАВЛЯЮТ поля (health, micro, settings.lang, microOn…): старые записи и копии
 // читаются как есть, а старая версия приложения просто не видит новых полей — миграция обратима.
+import { ensurePayments } from './lifecycle.js';
+import { upgradeChecks } from './checklog.js';
+
 const KEY = 'sofer_day_v1';
 const PREV = 'sofer_day_v1_prev'; // копия перед последним сохранением — на случай сбоя записи
 
@@ -27,6 +30,9 @@ export const DEFAULTS = {
   cholOff: false,      // не работаю в Холь а-Моэд
   checkOn: true,       // показывать чек-лист перед первой сессией письма за день
   checkEach: false,    // …и перед первой сессией каждой новой работы
+  docName: '',         // данные софера для документов: имя,
+  docContact: '',      // телефон или почта,
+  docDetails: '',      // реквизиты
   breaksBy: 'session', // перерывы считать: 'session' — от начала письма (без сессии их нет), 'clock' — по часам рабочего дня
 };
 
@@ -48,6 +54,7 @@ function blank() {
     studyStart: '',     // первый день «Кесет а-Софер» у этого пользователя ('YYYY-MM-DD'); '' — ставится при первом запуске
     session: null,      // идущая рабочая сессия { id, workId, start, ms, seg } (см. session.js)
     sessions: [],       // законченные сессии [{ id, workId, start, end, ms, note? }]
+    docSeq: 0,          // сквозной счётчик выпущенных документов (docs.js)
   };
 }
 
@@ -60,6 +67,7 @@ function upgrade(s) {
   out.health = { done: 0, ptr: {}, ...(s.health ?? {}) };
   out.health.ptr = { ...(out.health.ptr ?? {}) };
   for (const k of ['works', 'sessions']) if (!Array.isArray(out[k])) out[k] = [];
+  out.docSeq = Number(out.docSeq) || 0;
   if (!out.session || typeof out.session !== 'object' || !out.session.workId) out.session = null;
   // сессия удалённой работы или с испорченным счётом — не восстанавливаем (иначе «призрак» в статистике и NaN)
   if (out.session && (!Number.isFinite(out.session.ms) || !Number.isFinite(out.session.start) || !s.works?.some?.((w) => w?.id === out.session.workId))) out.session = null;
@@ -108,10 +116,10 @@ export const KINDS = [
   { id: 'other', sizes: [] },
 ];
 export const STAGES = [
-  { id: 'started', color: '#B4530A' },
-  { id: 'checked', color: '#1F6FB2', ask: true },
-  { id: 'given', color: '#6B4BB0', ask: true },
-  { id: 'sold', color: '#2E7D32', ask: true },
+  { id: 'started', color: '#987044' },
+  { id: 'checked', color: '#2D5F8A', ask: true },
+  { id: 'given', color: '#5E4A8A', ask: true },
+  { id: 'sold', color: '#315B4B', ask: true },
 ];
 /** текущий этап работы — последний отмеченный */
 export function stageOf(w) {
@@ -141,7 +149,7 @@ export function newWork(state, { kind, size, title, client, note }) {
     id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
     kind, size: size || '', num: n,
     title: title || '', client: client || '', note: note || '',
-    buyer: '', magiah: '', price: '', paid: 0, klaf: '', ink: '', due: '',
+    buyer: '', magiah: '', price: '', paid: 0, klaf: '', ink: '', due: '', writtenAt: 0, sentAt: 0, readyAt: 0,
     stages: { started: Date.now() }, info: {}, history: [], updated: Date.now(),
   };
   logEvent(w, 'started');
@@ -152,6 +160,14 @@ export function newWork(state, { kind, size, title, client, note }) {
 function upgradeWork(w) {
   for (const k of ['buyer', 'magiah', 'price', 'klaf', 'ink', 'due', 'title', 'client', 'note', 'size', 'phone', 'recheck', 'checkDue']) if (typeof w[k] !== 'string') w[k] = w[k] == null ? '' : String(w[k]);
   w.paid = Number(w.paid) || 0;
+  // жизненный цикл 2.30 (lifecycle.js): шаги производства, резерв, отмена, платежи — только новые поля
+  for (const k of ['writtenAt', 'sentAt', 'readyAt']) w[k] = Number(w[k]) || 0;
+  for (const k of ['reserved', 'cancelled']) if (!w[k] || typeof w[k] !== 'object' || !Number.isFinite(w[k].at)) delete w[k];
+  if (w.payments !== undefined && !Array.isArray(w.payments)) delete w.payments;
+  if (Array.isArray(w.payments)) w.payments = w.payments.filter((p) => p && Number.isFinite(p.sum) && Number.isFinite(p.at));
+  if (!Array.isArray(w.docs)) delete w.docs; // выпущенные документы: [{ num, type, at, ver }]
+  upgradeChecks(w); // история проверок по фото; прежняя отметка без истории — первой записью
+  ensurePayments(w); // прежняя отметка «Оплачено» с ценой — один платёж на всю сумму; поле paid остаётся
   w.stages ??= {};
   w.info ??= {};
   if (!w.magiah && w.info.checked) w.magiah = w.info.checked;

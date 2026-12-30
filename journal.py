@@ -30,6 +30,11 @@ EXERCISES = {
     "shoulders_roll": "Плечи: круговые движения, свести лопатки",
     "stand_walk": "Встать и пройтись по комнате",
 }
+# Отчёт дня читает человек (софер, магиа): коды журнала показываются словами. Сами коды в файле не меняются.
+CATEGORY_RU = {"wrong_letter": "не та буква", "missing_letter": "пропущена буква", "low_confidence": "проверить глазами"}
+STATUS_RU = {"needs_fix": "нужно исправить", "needs_review": "нужно посмотреть", "fixed": "исправлено",
+             "accepted_by_sofer": "принято софером", "open": "не решено"}
+SETUP_RU = {"klaf_batch_id": "клаф", "dio_batch_id": "дьо (чернила)", "pen_id": "перо", "inkwell_id": "чернильница"}
 EXERCISE_SETS = (("eyes_20_20_20", "neck_turns", "wrist_shake"), ("palming", "shoulders_roll", "stand_walk"))
 
 
@@ -219,11 +224,12 @@ class Journal:
                         f"{e(r['line_to'])}</td><td>{e(r['letters_written'])}</td><td>{e(br)}</td></tr>")
         checks = "".join(
             f"<tr><td>{e(c['created_at'][11:16])}</td><td>амуд {e(c['location']['column'])}, стр. {e(c['location']['line'])}, "
-            f"«{e(c['location'].get('word', ''))}», буква {e(c['location']['letter'])}</td><td>{e(c['category'])}</td>"
-            f"<td>{e(c['status'])}</td><td>{e(c['comment'])}</td></tr>" for c in d["magia_checks"])
+            f"«{e(c['location'].get('word', ''))}», буква {e(c['location']['letter'])}</td>"
+            f"<td>{e(CATEGORY_RU.get(c['category'], c['category']))}</td>"
+            f"<td>{e(STATUS_RU.get(c['status'], c['status']))}</td><td>{e(c['comment'])}</td></tr>" for c in d["magia_checks"])
         tools = "".join(f"<li>{e(t['time'])} — {e(t['tool_id'])}: {e(t['action'])} {e(t['note'])}</li>" for t in d["tool_maintenance_log"])
         study = "".join(f"<li>{e(t['book_id'])} — {e(t['section'])}, {e(t['duration_min'])} мин. {e(t['takeaway'])}</li>" for t in d["daily_study"])
-        setup = ", ".join(f"{k}: {e(v)}" for k, v in d["active_setup"].items() if v) or "не указано"
+        setup = ", ".join(f"{SETUP_RU.get(k, k)}: {e(v)}" for k, v in d["active_setup"].items() if v) or "не указано"
         return f"""<!doctype html><html lang="ru"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1"><title>День {e(d['date'])}</title>
 <style>body{{font:16px/1.5 system-ui,sans-serif;max-width:900px;margin:20px auto;padding:0 14px}}

@@ -1,7 +1,7 @@
 // Веб-версия «Кабинета софера» без интернета: файлы приложения — из кэша, обновляются в фоне.
 // В приложении для Android не используется (там всё и так лежит в телефоне).
-const CACHE = 'sofer-day-v54';
-const SHELL = ['./', 'index.html', 'app.js', 'manifest.webmanifest', 'data/letters.json', 'icons/icon-192.png', 'icons/icon-512.png', 'fonts/StamAshkenazCLM.ttf'];
+const CACHE = 'sofer-day-v61';
+const SHELL = ['./', 'index.html', 'app.js', 'manifest.webmanifest', 'data/letters.json', 'icons/icon-192.png', 'icons/icon-512.png', 'fonts/StamAshkenazCLM.ttf', 'fonts/manrope-latin-wght-normal.woff2', 'fonts/manrope-cyrillic-wght-normal.woff2', 'fonts/assistant-hebrew-wght-normal.woff2', 'fonts/frank-ruhl-libre-hebrew-wght-normal.woff2'];
 self.addEventListener('install', (e) => e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL.map((f) => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', (e) =>
   e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())));

@@ -8,8 +8,9 @@ assert.equal(statusOf({ stages: { started: 1, checked: 2 } }), 'ready');
 assert.equal(statusOf({ stages: { started: 1, checked: 2, given: 3 } }), 'sold');
 assert.equal(statusOf({ stages: { started: 1, checked: 2, given: 3, sold: 4 } }), 'sold');
 
-const w = { stages: { started: 1, checked: 2 }, portal: { id: 'rg_1', title: 'Мезуза 12 №3', type: 'Мезуза', price: '', summary: 'Проверил р. Леви', klaf: 'к', dio: 'д' } };
-assert.deepEqual(itemFromWork(w), { id: 'rg_1', title: 'Мезуза 12 №3', type: 'Мезуза', status: 'ready', klaf_batch_id: 'к', dio_batch_id: 'д', magia_summary: 'Проверил р. Леви', price: '' });
+const w = { kind: 'mezuzah', size: '12', magiah: ' р. Леви ', stages: { started: 1, checked: 2 }, portal: { id: 'rg_1', title: 'Мезуза 12 №3', type: 'Мезуза', price: '', summary: 'Проверил р. Леви', klaf: 'к', dio: 'д' } };
+assert.deepEqual(itemFromWork(w), { id: 'rg_1', title: 'Мезуза 12 №3', type: 'Мезуза', status: 'ready', klaf_batch_id: 'к', dio_batch_id: 'д', magia_summary: 'Проверил р. Леви', price: '', kind: 'mezuzah', size: '12', magiah: 'р. Леви', checked: 1 });
+assert.deepEqual([itemFromWork({ kind: 'ketubah', stages: {} }, { title: 'x', type: 'y' }).kind, itemFromWork({ stages: {} }, { title: 'x', type: 'y' }).checked], ['other', 0], 'незнакомый вид — «другое»; без этапа проверки отметки нет');
 assert.ok(!('photo_data' in itemFromWork(w)), 'без нового фото сервер оставляет прежнее');
 assert.ok(!('id' in itemFromWork({ stages: {} }, { title: 'x', type: 'y' })), 'новое изделие — без id');
 

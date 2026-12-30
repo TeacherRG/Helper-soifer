@@ -30,14 +30,14 @@
   <!-- Стили вшиты в страницу: портал работает и без интернета. Оформление — как у «Кабинета софера»: PORTAL_DESIGN.md -->
   <style>
     :root {
-      --bg: #F4EEE4; --card: #FFFDF8; --ink: #2B2118; --muted: #7A6A5A; --line: #E4D8C6; --head: #3B2A1A; --head-ink: #FBF3E4;
-      --accent: #B4530F; --accent-ink: #fff; --soft: #F8F1E5; --ok: #2E7D5B; --ok-bg: #E2F1E8; --wait: #9A6A00; --wait-bg: #FBEFCB;
+      --bg: #F6F1E7; --card: #FFFDF8; --ink: #352719; --muted: #75675A; --line: #E4DACB; --head: #352719; --head-ink: #FBF3E4;
+      --accent: #7B5730; --accent-ink: #fff; --gold: #987044; --soft: #F1EADC; --ok: #315B4B; --ok-bg: #E2EEE8; --wait: #8A5A0B; --wait-bg: #F8EBD3;
       --sold: #6B6258; --sold-bg: #E9E2D8; --shadow: 0 1px 2px rgba(59,42,26,.06), 0 6px 18px rgba(59,42,26,.06);
-      --he: 'Frank Ruhl Libre', 'SBL Hebrew', 'Ezra SIL', 'Times New Roman', serif; --on: #3B2A1A; --on-ink: #FBF3E4;
+      --he: 'Frank Ruhl Libre', 'SBL Hebrew', 'Ezra SIL', 'Times New Roman', serif; --on: #352719; --on-ink: #FBF3E4;
     }
     @media (prefers-color-scheme: dark) {
-      :root { --bg: #17120D; --card: #221B14; --ink: #F1E8DA; --muted: #A9998A; --line: #3A2F24; --head: #120D09; --accent: #E07A2F; --accent-ink: #1B1209;
-        --soft: #2A2119; --ok: #9BE3A5; --ok-bg: #1F3A22; --wait: #F0CF7A; --wait-bg: #3D2A12; --sold: #B9AC9C; --sold-bg: #33291F; --shadow: 0 1px 2px rgba(0,0,0,.4); --on: #E07A2F; --on-ink: #1B1209; }
+      :root { --bg: #17120D; --card: #221B14; --ink: #F1E8DA; --muted: #A9998A; --line: #3A2F24; --head: #120D09; --accent: #DDB988; --accent-ink: #1B140D; --gold: #B58A57;
+        --soft: #2A2119; --ok: #8FCBB0; --ok-bg: #1D3229; --wait: #EBC27F; --wait-bg: #3A2A12; --sold: #B9AC9C; --sold-bg: #33291F; --shadow: 0 1px 2px rgba(0,0,0,.4); --on: #D2AB74; --on-ink: #1B140D; }
     }
     * { box-sizing: border-box; }
     html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
@@ -152,7 +152,7 @@
     .pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
     .pic .ph { font: 700 76px/1 var(--he); color: #8A5A2B; opacity: .55; }
     .st { font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px; white-space: nowrap; }
-    .st.ready { background: var(--ok-bg); color: var(--ok); } .st.magia { background: var(--wait-bg); color: var(--wait); } .st.sold { background: var(--sold-bg); color: var(--sold); }
+    .st.ready { background: var(--ok-bg); color: var(--ok); } .st.magia { background: var(--wait-bg); color: var(--wait); } .st.sold { background: var(--sold-bg); color: var(--sold); } .st.reserved { background: var(--wait-bg); color: var(--wait); }
     .pic .st { position: absolute; top: 10px; inset-inline-start: 10px; box-shadow: 0 1px 4px rgba(0,0,0,.15); }
     .item .body { padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 4px; flex: 1; }
     .item h3 { font-size: 17px; line-height: 1.25; overflow-wrap: anywhere; }
@@ -187,6 +187,32 @@
     .add-top { justify-self: start; }
 
     /* заявки, форма, подключение */
+    /* витрина: фильтры, избранное, отметки доверия, статистика софера */
+    .filters { display: flex; flex-wrap: wrap; gap: 8px; flex: 1 1 100%; align-items: center; }
+    .filters select { min-height: 38px; flex: 0 1 auto; max-width: 100%; }
+    .fav { border: 0; background: none; min-height: 0; padding: 4px 6px; font-size: 22px; line-height: 1; color: var(--muted); cursor: pointer; }
+    .fav.on { color: #A8271D; }
+    .item .fav { position: absolute; inset-block-start: 6px; inset-inline-end: 6px; background: var(--card); border-radius: 999px; width: 38px; height: 38px; box-shadow: var(--shadow); z-index: 1; }
+    .item .pic { position: relative; }
+    .trust { margin-top: 14px; border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; }
+    .trust b { display: block; margin-bottom: 6px; }
+    .trust ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 4px 12px; }
+    .trust li { font-size: 14px; color: var(--muted); } .trust li.yes { color: var(--ink); } .trust li.yes i { color: var(--ok); }
+    .trust li i { font-style: normal; font-weight: 700; display: inline-block; width: 1.2em; }
+    .trust p { margin: 8px 0 0; font-size: 12px; color: var(--muted); }
+    .trust-n { font-size: 12px; color: var(--muted); font-weight: 500; }
+    .verified { display: inline-flex; align-items: center; gap: 4px; color: var(--ok); background: var(--ok-bg); border-radius: 999px; padding: 2px 10px; font-size: 13px; font-weight: 600; }
+    .sofer-about { margin-top: 8px; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .brandline { margin-top: 12px; font-size: 13px; color: var(--muted); }
+    .stats { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 12px; }
+    .stats dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin: 8px 0 0; }
+    .stats dl div { background: var(--soft); border-radius: 12px; padding: 8px 10px; } .stats dt { font-size: 12px; color: var(--muted); } .stats dd { margin: 0; font-size: 20px; font-weight: 700; }
+    .stats ol { margin: 8px 0 0; padding-inline-start: 20px; font-size: 14px; } .stats .hot dd { color: #A8271D; }
+    .profile { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 12px; display: grid; gap: 8px; grid-template-columns: 1fr 1fr; }
+    .profile label { display: grid; gap: 4px; font-size: 13px; color: var(--muted); } .profile .full { grid-column: 1 / -1; }
+    .req.done { opacity: .75; } .req .kind { font-size: 12px; font-weight: 600; border-radius: 999px; padding: 1px 8px; background: var(--soft); }
+    .req .kind.q { background: var(--wait-bg); color: var(--wait); }
+    .cta .ask { background: var(--card); }
     .req { border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; display: grid; gap: 4px; }
     .req.new { border-color: var(--accent); background: var(--soft); }
     .req .who { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
@@ -301,7 +327,7 @@
     body.shop .pic .ph { font: 500 clamp(96px, 16vw, 150px)/1 'Frank Ruhl Libre', var(--serif); color: var(--gold); opacity: .5; }
     body.shop .st { background: none !important; padding: 0; border-radius: 0; font-size: 10.5px; font-weight: 600; letter-spacing: .2em; text-transform: uppercase; color: var(--muted); box-shadow: none; }
     body.shop .st::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: currentColor; margin-inline-end: 8px; vertical-align: 1px; }
-    body.shop .st.ready { color: #4F7A5E; } body.shop .st.magia { color: var(--gold); } body.shop .st.sold { color: var(--muted); }
+    body.shop .st.ready { color: #4F7A5E; } body.shop .st.magia { color: var(--gold); } body.shop .st.sold { color: var(--muted); } body.shop .st.reserved { color: var(--gold); }
     body.shop .pic .st { top: 14px; inset-inline-start: 14px; background: color-mix(in srgb, var(--card) 86%, transparent) !important; padding: 6px 10px; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); box-shadow: none; }
     body.shop .item.is-sold .pic img { filter: grayscale(.85) opacity(.72); }
     body.shop .item .body { padding: 18px 0 0; gap: 6px; }
@@ -395,7 +421,9 @@
       <ol class="steps" id="heroSteps">
         <li><i>1</i>Выберите изделие</li><li><i>2</i>Откройте его паспорт</li><li><i>3</i>Оставьте заявку соферу</li>
       </ol>
+      <div id="soferCard" class="hidden"></div>
       <p id="heroBack" class="hidden" style="margin-top:14px"><button class="small" data-sofer="">← Все соферы</button></p>
+      <p class="brandline" id="brandLine">Helper-soifer — профессиональная цифровая мастерская софера</p>
     </section>
 
     <!-- кабинет софера -->
@@ -419,6 +447,15 @@
         <a class="btn hidden" id="workLink" href="app/">✍️ Открыть «Кабинет софера»</a>
         <button id="onboardingBtn">Быстрый старт</button>
       </div>
+      <div id="statsBox" class="stats hidden"></div>
+      <form id="profileForm" class="profile hidden">
+        <b class="full">Профиль для покупателей</b>
+        <label>Город<input type="text" id="profCity" maxlength="60" placeholder="Иерусалим" /></label>
+        <label>Страна<input type="text" id="profCountry" maxlength="60" placeholder="Израиль" /></label>
+        <label class="full">О себе<textarea id="profAbout" rows="3" maxlength="600" placeholder="Что пишете, какой ктав, сколько лет"></textarea></label>
+        <span class="small muted full" id="profVerified"></span>
+        <button type="submit" class="small full">Сохранить профиль</button>
+      </form>
     </section>
 
     <nav id="tabs" class="tabs hidden" aria-label="Разделы управления витриной">
@@ -435,6 +472,13 @@
         <input type="search" id="search" placeholder="Поиск: мезуза, тфилин, софер…" aria-label="Поиск по изделиям" />
         <select id="soferFilter" class="hidden" aria-label="Софер"></select>
         <div class="chips" id="statusChips" role="group" aria-label="Статус"></div>
+        <div class="chips hidden" id="kindChips" role="group" aria-label="Вид изделия"></div>
+        <div class="filters hidden" id="filters">
+          <select id="sizeFilter" class="hidden" aria-label="Размер"></select>
+          <select id="placeFilter" class="hidden" aria-label="Город или страна софера"></select>
+          <button type="button" class="small hidden" id="favToggle"></button>
+          <button type="button" class="small hidden" id="clearFilters">Сбросить фильтры</button>
+        </div>
       </div>
       <div id="catalogGrid" class="grid"></div>
     </section>
@@ -461,10 +505,22 @@
         <label class="full">Вид изделия
           <span class="types" id="typeChips"></span>
           <input type="text" id="itemType" placeholder="Мезуза / Тфилин / Сефер Тора…" required maxlength="80" /></label>
+        <label>Вид для фильтра
+          <select id="itemKind">
+            <option value="">Не указан</option>
+            <option value="mezuzah">Мезуза</option>
+            <option value="tefillin">Тфилин</option>
+            <option value="megillah">Мегила</option>
+            <option value="sefer">Сефер Тора</option>
+            <option value="other">Другое</option>
+          </select></label>
+        <label>Размер, см
+          <input type="text" id="itemSize" placeholder="12" maxlength="20" inputmode="decimal" /></label>
         <label>Статус
           <select id="itemStatus">
             <option value="magia">На проверке מגיה</option>
             <option value="ready">Готово к продаже</option>
+            <option value="reserved">Зарезервировано</option>
             <option value="sold">Передано / Продано</option>
           </select></label>
         <label>Цена или условия
@@ -475,6 +531,9 @@
           <input type="text" id="itemDio" placeholder="Партия или вид" maxlength="80" /></label>
         <label class="full">Проверка <small class="he">מגיה</small> — коротко
           <input type="text" id="itemMagiaSummary" placeholder="Проверено полностью, без замечаний" maxlength="500" /></label>
+        <label>Имя магиа
+          <input type="text" id="itemMagiah" placeholder="Кто проверял" maxlength="80" /></label>
+        <label style="align-self:end"><span style="display:flex;gap:8px;align-items:center;min-height:44px"><input type="checkbox" id="itemChecked" style="width:auto" /> <span>Проверка магиа записана</span></span></label>
         <label class="full">Фото <small>необязательно; уменьшится само</small>
           <input type="file" id="itemPhotoInput" accept="image/*" /></label>
         <div id="itemPhotoPreviewWrap" class="full hidden"><img id="itemPhotoPreview" alt="Предпросмотр фото" style="max-height:170px;border-radius:12px;border:1px solid var(--line)" /></div>
@@ -493,7 +552,7 @@
           <p><code>GET /api/portal</code> — изделия (всех соферов, <code>?sofer=…</code> — одного); с ключом — свои изделия и заявки</p>
           <p><code>POST /api/portal/items?key=…</code> — опубликовать или обновить изделие</p>
           <p><code>POST /api/portal/requests</code> — заявка покупателя</p>
-          <p id="apiCentralOnly" class="hidden"><code>DELETE /api/portal/items/&lt;id&gt;?key=…</code> — снять своё изделие с портала</p>
+          <p><code>DELETE /api/portal/items/&lt;id&gt;?key=…</code> — снять своё изделие с портала</p>
         </div>
         <pre id="jsonPreview"></pre>
       </details>
@@ -508,14 +567,14 @@
 
   <!-- Заявка покупателя -->
   <div id="orderModal" class="modal hidden"><div>
-    <div class="h"><div><p class="kicker">Заявка на изделие</p><h3 id="orderModalItemTitle" style="font-size:20px"></h3></div>
+    <div class="h"><div><p class="kicker" id="orderKicker" data-notr>Заявка на изделие</p><h3 id="orderModalItemTitle" style="font-size:20px"></h3></div>
       <button id="closeOrderModal" class="x" aria-label="Закрыть">&times;</button></div>
     <p class="muted small">Софер получит ваши имя и контакт и свяжется с вами. Оплата на портале не проводится.</p>
     <form id="orderForm" style="display:grid;gap:10px">
       <input type="text" id="buyerName" placeholder="Ваше имя" required maxlength="100" autocomplete="name" />
       <input type="text" id="buyerContact" placeholder="Телефон или e-mail" required maxlength="120" />
       <textarea id="buyerComment" rows="3" placeholder="Комментарий (необязательно)" maxlength="1000"></textarea>
-      <button type="submit" class="primary" style="min-height:52px;font-size:17px">Отправить заявку</button>
+      <button type="submit" class="primary" id="orderSubmit" data-notr style="min-height:52px;font-size:17px">Отправить заявку</button>
     </form>
   </div></div>
 
@@ -593,6 +652,71 @@
     // --- языки: русский (исходный текст страницы), иврит, английский --------------------------
     // Ключ словаря — русская строка; значение — [иврит, английский]. Чего нет в словаре, остаётся по-русски.
     const DICT = {
+      "Helper-soifer — профессиональная цифровая мастерская софера": ["Helper-soifer — הסדנה הדיגיטלית המקצועית של הסופר", "Helper-soifer — the sofer’s professional digital workshop"],
+      "Сбросить фильтры": ["לנקות סינון", "Clear filters"],
+      "Размер": ["גודל", "Size"],
+      "Город или страна софера": ["עיר או מדינה של הסופר", "Sofer’s city or country"],
+      "Любой размер": ["כל גודל", "Any size"],
+      "{n} см": ["{n} ס״מ", "{n} cm"],
+      "Где софер: везде": ["מקום הסופר: בכל מקום", "Sofer’s location: anywhere"],
+      "Другое": ["אחר", "Other"],
+      "Все виды": ["כל הסוגים", "All kinds"],
+      "Избранное": ["מועדפים", "Saved"],
+      "В избранное": ["להוסיף למועדפים", "Save"],
+      "Убрать из избранного": ["להסיר מהמועדפים", "Remove from saved"],
+      "Добавлено в избранное": ["נוסף למועדפים", "Saved"],
+      "Убрано из избранного": ["הוסר מהמועדפים", "Removed from saved"],
+      "В избранном пока пусто. Нажмите ♡ на изделии, чтобы сохранить его в этом браузере.": ["אין עדיין מועדפים. לחצו ♡ על מוצר כדי לשמור אותו בדפדפן זה.", "Nothing saved yet. Tap ♡ on an item to keep it in this browser."],
+      "Профиль подтверждён": ["הפרופיל אומת", "Profile confirmed"],
+      "Что указал софер": ["מה ציין הסופר", "What the sofer has stated"],
+      "Профиль софера подтверждён порталом": ["פרופיל הסופר אומת על ידי הפורטל", "Sofer’s profile confirmed by the portal"],
+      "Паспорт заполнен": ["התעודה מולאה", "Passport filled in"],
+      "Магиа указан": ["צוין מגיה", "Magiah named"],
+      "Есть фото": ["יש תמונה", "Photo provided"],
+      "Материалы указаны": ["צוינו החומרים", "Materials stated"],
+      "Проверка записана": ["הבדיקה נרשמה", "Check recorded"],
+      "Отметки показывают, какие сведения указал софер. Портал не проверяет изделия и не выдаёт заключений о кашерности — об этом спросите софера и своего раввина.": ["הסימונים מראים אילו פרטים ציין הסופר. הפורטל אינו בודק מוצרים ואינו קובע כשרות — על כך שאלו את הסופר ואת הרב שלכם.", "The marks show which details the sofer has provided. The portal does not examine items and gives no ruling on kashrut — ask the sofer and your rabbi about that."],
+      "сведений: {n} из {m}": ["פרטים: {n} מתוך {m}", "details: {n} of {m}"],
+      "Магиа": ["מגיה", "Magiah"],
+      "Размер, см": ["גודל, ס״מ", "Size, cm"],
+      "Вид для фильтра": ["סוג לסינון", "Kind for the filter"],
+      "Не указан": ["לא צוין", "Not set"],
+      "Имя магиа": ["שם המגיה", "Magiah’s name"],
+      "Кто проверял": ["מי בדק", "Who checked it"],
+      "Проверка магиа записана": ["בדיקת המגיה נרשמה", "Magiah’s check is recorded"],
+      "Задать вопрос": ["לשאול שאלה", "Ask a question"],
+      "Вопрос соферу": ["שאלה לסופר", "Question to the sofer"],
+      "Отправить вопрос": ["לשלוח שאלה", "Send the question"],
+      "Ваш вопрос": ["השאלה שלכם", "Your question"],
+      "Вопрос отправлен — софер ответит вам сам": ["השאלה נשלחה — הסופר ישיב לכם בעצמו", "Question sent — the sofer will reply to you directly"],
+      "Вопрос": ["שאלה", "Question"],
+      "Заявка": ["בקשה", "Request"],
+      "Отвечено": ["נענה", "Answered"],
+      "Отметить отвеченной": ["לסמן כנענה", "Mark as answered"],
+      "Снять отметку": ["להסיר סימון", "Unmark"],
+      "Без ответа": ["ללא מענה", "Unanswered"],
+      "Статистика витрины": ["נתוני החנות", "Storefront statistics"],
+      "Просмотров": ["צפיות", "Views"],
+      "Заявок и вопросов": ["בקשות ושאלות", "Requests and questions"],
+      "Конверсия": ["המרה", "Conversion"],
+      "Время ответа": ["זמן מענה", "Response time"],
+      "{n} ч": ["{n} שע׳", "{n} h"],
+      "Популярные изделия": ["מוצרים מבוקשים", "Popular items"],
+      "просмотров: {v}, заявок: {r}": ["צפיות: {v}, בקשות: {r}", "views: {v}, requests: {r}"],
+      "Просмотры считаются с появления счётчика: один посетитель — раз в день. Конверсия — заявки и вопросы к просмотрам.": ["הצפיות נספרות מאז הופעת המונה: מבקר אחד — פעם ביום. המרה — בקשות ושאלות ביחס לצפיות.", "Views are counted since the counter appeared: one visitor once a day. Conversion is requests and questions relative to views."],
+      "Профиль для покупателей": ["פרופיל לקונים", "Profile for buyers"],
+      "Город": ["עיר", "City"],
+      "Страна": ["מדינה", "Country"],
+      "О себе": ["על עצמי", "About me"],
+      "Иерусалим": ["ירושלים", "Jerusalem"],
+      "Израиль": ["ישראל", "Israel"],
+      "Что пишете, какой ктав, сколько лет": ["מה אתם כותבים, איזה כתב, כמה שנים", "What you write, which ktav, how many years"],
+      "Сохранить профиль": ["לשמור את הפרופיל", "Save profile"],
+      "Профиль сохранён": ["הפרופיל נשמר", "Profile saved"],
+      "Профиль не сохранён: {why}": ["הפרופיל לא נשמר: {why}", "Profile not saved: {why}"],
+      "Отметку «Профиль подтверждён» ставит администратор портала.": ["את הסימון ״הפרופיל אומת״ מעניק מנהל הפורטל.", "The “Profile confirmed” mark is granted by the portal administrator."],
+      "Ваш профиль подтверждён администратором портала.": ["הפרופיל שלכם אומת על ידי מנהל הפורטל.", "Your profile has been confirmed by the portal administrator."],
+      "Не получилось: {why}": ["לא הצליח: {why}", "Failed: {why}"],
       "Портал изделий СТаМ — мезузы, тфилин, свитки с паспортом": ["פורטל מוצרי סת״ם — מזוזות, תפילין וספרים עם תעודה", "STaM items portal — mezuzot, tefillin and scrolls with a certificate"],
       "Софер СТаМ": ["סופר סת״ם", "Sofer STaM"],
       "Смотреть": ["לצפייה", "View"],
@@ -664,6 +788,7 @@
       "На проверке מגיה": ["בהגהה", "Being checked by a magiah"],
       "Готово к продаже": ["מוכן למכירה", "Ready for sale"],
       "Передано / Продано": ["נמסר / נמכר", "Delivered / Sold"],
+      "Зарезервировано": ["שמור לקונה", "Reserved"],
       "Все": ["הכול", "All"],
       "Цена или условия": ["מחיר או תנאים", "Price or terms"],
       "Пергамент": ["קלף", "Parchment"],
@@ -876,6 +1001,7 @@
     const STATUS_META = {
       ready: { label: "Готово к продаже", cls: "bg-emerald-100 text-emerald-800" },
       magia: { label: "На проверке מגיה", cls: "bg-amber-100 text-amber-800" },
+      reserved: { label: "Зарезервировано", cls: "bg-amber-100 text-amber-800" },
       sold: { label: "Передано / Продано", cls: "bg-slate-200 text-slate-700" }
     };
 
@@ -974,6 +1100,7 @@
         places = d.places && Number.isFinite(d.places.left) ? d.places : null;
         items = Array.isArray(d.items) ? d.items : [];
         requests = Array.isArray(d.requests) ? d.requests : [];
+        stats = d.stats || null;
       } catch {
         online = false;
         me = null;
@@ -1029,7 +1156,7 @@
       $("footHome").href = SITE + "home/"; $("footHome").target = "_blank"; $("footHome").rel = "noopener";
     })();
 
-    const STATUS_RU = { ready: "Готово к продаже", magia: "На проверке מגיה", sold: "Передано / Продано" };
+    const STATUS_RU = { ready: "Готово к продаже", magia: "На проверке מגיה", reserved: "Зарезервировано", sold: "Передано / Продано" };
     const stLabel = s => T(STATUS_RU[s] || STATUS_RU.magia);
     const priceOf = i => (!i.price || i.price === "По запросу" ? T("По запросу") : i.price);
     const stBadge = s => `<span class="st ${STATUS_RU[s] ? s : "magia"}">${stLabel(s)}</span>`;
@@ -1073,6 +1200,38 @@
 
     let statusFilter = "all";
     let query = "";
+    let kindFilter = "", sizeFilter = "", placeFilter = "", favOnly = false;
+    let stats = null;
+    // избранное покупателя — только в этом браузере, без регистрации
+    const FAV_KEY = "sofer_portal_fav_v1";
+    const favs = new Set((() => { try { return JSON.parse(localStorage.getItem(FAV_KEY) || "[]"); } catch { return []; } })());
+    const saveFavs = () => { try { localStorage.setItem(FAV_KEY, JSON.stringify([...favs])); } catch { /* без хранилища избранное живёт до закрытия страницы */ } };
+    const KIND_RU = { mezuzah: "Мезуза", tefillin: "Тфилин", megillah: "Мегила", sefer: "Сефер Тора", other: "Другое" };
+    /** вид изделия: указанный софером или угаданный по названию — для изделий, опубликованных раньше */
+    function kindOf(item) {
+      if (KIND_RU[item.kind]) return item.kind;
+      const t = `${item.type || ""} ${item.title || ""}`.toLowerCase();
+      return /мезуз|mezuz|מזוז/.test(t) ? "mezuzah" : /тфилин|tefil|תפיל/.test(t) ? "tefillin" : /мегил|megil|מגיל/.test(t) ? "megillah" : /сефер|тор[аы]|sefer|torah|ספר/.test(t) ? "sefer" : "other";
+    }
+    /** размер в сантиметрах: указанный или из названия («Мезуза 12 см») */
+    function sizeOf(item) {
+      const m = String(item.size || "").match(/\d+(?:[.,]\d+)?/) || `${item.title || ""} ${item.type || ""}`.match(/(\d{1,2}(?:[.,]\d)?)\s*(?:см|cm|ס״מ|ס"מ)/i);
+      return m ? String(m[1] ?? m[0]).replace(",", ".") : "";
+    }
+    const placeOf = item => [item.sofer_country, item.sofer_city].filter(Boolean).join(" · ");
+    /** отметки доверия: какие сведения софер указал. Это не оценка изделия и не заключение о кашерности */
+    function trustMarks(item) {
+      const materials = !!(item.klaf_batch_id && item.dio_batch_id);
+      return [
+        [!!item.sofer_verified, "Профиль софера подтверждён порталом"],
+        [!!(item.type && sizeOf(item) && materials), "Паспорт заполнен"],
+        [!!item.magiah, "Магиа указан"],
+        [!!item.photo_data, "Есть фото"],
+        [materials, "Материалы указаны"],
+        [!!(item.checked || item.magia_summary), "Проверка записана"],
+      ];
+    }
+    const favBtn = id => `<button type="button" class="fav ${favs.has(id) ? "on" : ""}" data-fav="${esc(id)}" aria-pressed="${favs.has(id)}" aria-label="${T(favs.has(id) ? "Убрать из избранного" : "В избранное")}">${favs.has(id) ? "♥" : "♡"}</button>`;
     let editId = "";
 
     function applyMode() {
@@ -1088,7 +1247,6 @@
       document.querySelector(".sitelinks").classList.toggle("hidden", isOwner);   // внизу в управлении — только «Политика использования»   // в управлении витриной навигатор не нужен
       $("dash").classList.toggle("hidden", !isOwner);
       $("hero").classList.toggle("hidden", isOwner || currentTab !== "catalog");
-      $("apiCentralOnly").classList.toggle("hidden", !CENTRAL);
       // кабинет
       $("dashTitle").textContent = me ? T("Шалом, {name}", { name: me.name }) : T("Мои изделия");
       $("nAll").textContent = items.length;
@@ -1117,6 +1275,17 @@
         ? T("Работ на витрине: {n}. У каждой — паспорт: кто писал и что показала проверка магиа.", { n: items.length })
         : T("У каждого изделия — паспорт: кто писал, какой пергамент и чернила, что показала проверка магиа. Заявка уходит прямо соферу.");
       $("heroSteps").classList.toggle("hidden", !!one);
+      renderSoferCard(one);
+      $("brandLine").classList.toggle("hidden", !!one);
+      renderStats();
+      const pf = $("profileForm");
+      const canProfile = !!(isOwner && CENTRAL && online && me);
+      pf.classList.toggle("hidden", !canProfile);
+      if (canProfile && !pf.dataset.filled) {
+        $("profCity").value = me.city || ""; $("profCountry").value = me.country || ""; $("profAbout").value = me.about || "";
+        pf.dataset.filled = "1";
+      }
+      $("profVerified").textContent = canProfile ? T(me.verified ? "Ваш профиль подтверждён администратором портала." : "Отметку «Профиль подтверждён» ставит администратор портала.") : "";
       $("heroBack").classList.toggle("hidden", !one);
       renderPlaces();
       // фильтр по соферу — на общем портале для покупателя
@@ -1199,10 +1368,18 @@
     }
     function openPassport(id, push = true) {
       selectedId = id;
+      countView(id);
       renderPassport();
       switchTab("passport");
       setUrl({ item: id }, push);
       scrollTo(0, 0);
+    }
+    /** просмотр паспорта покупателем — для статистики софера; за одно посещение страницы считается один раз */
+    function countView(id) {
+      if (!CENTRAL || !online || owner || preview || !id) return;
+      const k = `sofer_portal_seen_${id}`;
+      try { if (sessionStorage.getItem(k)) return; sessionStorage.setItem(k, "1"); } catch { /* без хранилища сервер всё равно считает один адрес раз в день */ }
+      fetch(`${API}/items/${encodeURIComponent(id)}/view`, { method: "POST" }).catch(() => {});
     }
     function backToCatalog() {
       setUrl({});
@@ -1217,33 +1394,97 @@
 
     function renderCatalog() {
       const count = s => (s === "all" ? items.length : items.filter(i => i.status === s).length);
-      $("statusChips").innerHTML = ["all", "ready", "magia", "sold"].filter(s => s === "all" || count(s)).map(s =>
+      $("statusChips").innerHTML = ["all", "ready", "magia", "reserved", "sold"].filter(s => s === "all" || count(s)).map(s =>
         `<button type="button" data-status="${s}" class="${statusFilter === s ? "on" : ""}">${s === "all" ? T("Все") : stLabel(s)} <small>${count(s)}</small></button>`).join("");
       $("search").classList.toggle("hidden", items.length < 4);
+      renderFilters();
       const q = query.trim().toLowerCase();
       const list = items.filter(i => (statusFilter === "all" || i.status === statusFilter) &&
-        (!q || [i.title, i.type, i.sofer_name, i.magia_summary, i.price].some(v => String(v || "").toLowerCase().includes(q))));
+        (!kindFilter || kindOf(i) === kindFilter) && (!sizeFilter || sizeOf(i) === sizeFilter) &&
+        (!placeFilter || placeOf(i) === placeFilter || i.sofer_country === placeFilter) && (!favOnly || favs.has(i.id)) &&
+        (!q || [i.title, i.type, i.sofer_name, i.magia_summary, i.price, i.sofer_city, i.sofer_country, i.magiah].some(v => String(v || "").toLowerCase().includes(q))));
       const grid = $("catalogGrid");
       if (!list.length) {
-        grid.innerHTML = `<div class="empty" style="grid-column:1/-1"><span class="he">ס</span>${T(items.length ? "По этому запросу ничего нет." : owner ? "Вы ещё ничего не опубликовали." : "На портале пока нет изделий.")}
+        grid.innerHTML = `<div class="empty" style="grid-column:1/-1"><span class="he">ס</span>${T(favOnly && !favs.size ? "В избранном пока пусто. Нажмите ♡ на изделии, чтобы сохранить его в этом браузере." : items.length ? "По этому запросу ничего нет." : owner ? "Вы ещё ничего не опубликовали." : "На портале пока нет изделий.")}
           ${owner && !items.length ? `<p style="margin-top:12px"><button class="primary" data-tabgo="add">${T("＋ Добавить первое изделие")}</button></p>` : ""}</div>`;
         return;
       }
       const manage = item => `<div class="own-row">
           <select data-setstatus="${esc(item.id)}" aria-label="${T("Статус")}">${Object.keys(STATUS_RU).map(k => `<option value="${k}" ${item.status === k ? "selected" : ""}>${stLabel(k)}</option>`).join("")}</select>
           <button class="small" data-edit="${esc(item.id)}">${T("Изменить")}</button>
-          ${CENTRAL || !online ? `<button class="small danger" data-del="${esc(item.id)}">${T("Снять")}</button>` : ""}
+          <button class="small danger" data-del="${esc(item.id)}">${T("Снять")}</button>
         </div>`;
       grid.innerHTML = list.map(item => `${owner ? `<div class="own-item">` : ""}
         <a class="item ${item.status === "sold" ? "is-sold" : ""}" href="${esc(pageUrl({ item: item.id, sofer: soferSlug, lang: langParam() }))}" data-open="${esc(item.id)}">
-          <span class="pic">${picHtml(item)}${stBadge(item.status)}</span>
+          <span class="pic">${picHtml(item)}${stBadge(item.status)}${owner ? "" : favBtn(item.id)}</span>
           <span class="body">
             <h3>${esc(trw(item.title))}</h3>
             <span class="muted small">${esc(trw(item.type))}${item.sofer_name && !owner && !soferSlug ? ` · ${T("софер {name}", { name: esc(item.sofer_name) })}` : ""}</span>
             ${item.magia_summary ? `<span class="sum">${esc(trw(item.magia_summary))}</span>` : ""}
+            <span class="trust-n">${T("сведений: {n} из {m}", { n: trustMarks(item).filter(x => x[0]).length, m: 6 })}${item.sofer_verified ? ` · ✓ ${T("Профиль подтверждён")}` : ""}</span>
             <span class="foot"><b>${esc(priceOf(item))}</b><span>${T(owner ? "Паспорт →" : "Смотреть")}</span></span>
           </span>
         </a>${owner ? `${manage(item)}</div>` : ""}`).join("");
+    }
+
+    /** фильтры покупателя: вид, размер, город или страна софера, избранное — только те, где есть из чего выбирать */
+    function renderFilters() {
+      const kinds = Object.keys(KIND_RU).filter(k => items.some(i => kindOf(i) === k));
+      if (kindFilter && !kinds.includes(kindFilter)) kindFilter = "";
+      const kc = $("kindChips");
+      kc.classList.toggle("hidden", owner || kinds.length < 2);
+      kc.innerHTML = [""].concat(kinds).map(k => `<button type="button" data-kind="${k}" class="${kindFilter === k ? "on" : ""}">${k ? T(KIND_RU[k]) : T("Все виды")} <small>${k ? items.filter(i => kindOf(i) === k).length : items.length}</small></button>`).join("");
+      const pool = items.filter(i => !kindFilter || kindOf(i) === kindFilter);
+      const sizes = [...new Set(pool.map(sizeOf).filter(Boolean))].sort((a, b) => a - b);
+      if (sizeFilter && !sizes.includes(sizeFilter)) sizeFilter = "";
+      const ss = $("sizeFilter");
+      ss.classList.toggle("hidden", owner || sizes.length < 2);
+      ss.innerHTML = `<option value="">${T("Любой размер")}</option>` + sizes.map(x => `<option value="${esc(x)}" ${sizeFilter === x ? "selected" : ""}>${T("{n} см", { n: esc(x) })}</option>`).join("");
+      const countries = [...new Set(items.map(i => i.sofer_country).filter(Boolean))].sort();
+      const cities = [...new Set(items.filter(i => i.sofer_city).map(placeOf))].sort();
+      const placesList = [...new Set([...countries, ...cities])];
+      if (placeFilter && !placesList.includes(placeFilter)) placeFilter = "";
+      const ps = $("placeFilter");
+      ps.classList.toggle("hidden", owner || !!soferSlug || placesList.length < 2);
+      ps.innerHTML = `<option value="">${T("Где софер: везде")}</option>` + placesList.map(x => `<option value="${esc(x)}" ${placeFilter === x ? "selected" : ""}>${esc(x)}</option>`).join("");
+      const fv = $("favToggle");
+      fv.classList.toggle("hidden", owner || (!favs.size && !favOnly));
+      fv.classList.toggle("primary", favOnly);
+      fv.textContent = `${favOnly ? "♥" : "♡"} ${T("Избранное")} · ${[...favs].filter(id => items.some(i => i.id === id)).length}`;
+      const any = !!(kindFilter || sizeFilter || placeFilter || favOnly);
+      $("clearFilters").classList.toggle("hidden", !any);
+      $("filters").classList.toggle("hidden", owner || [ss, ps, fv, $("clearFilters")].every(el => el.classList.contains("hidden")));
+    }
+    function toggleFav(id) {
+      favs.has(id) ? favs.delete(id) : favs.add(id);
+      saveFavs();
+      showToast(T(favs.has(id) ? "Добавлено в избранное" : "Убрано из избранного"));
+      renderCatalog();
+      if (currentTab === "passport") renderPassport();
+    }
+    /** статистика витрины — в управлении, только соферу */
+    function renderStats() {
+      const box = $("statsBox");
+      const st = owner && CENTRAL ? stats : null;
+      box.classList.toggle("hidden", !st);
+      if (!st) return;
+      const cell = (name, value, hot) => `<div class="${hot ? "hot" : ""}"><dt>${T(name)}</dt><dd>${value}</dd></div>`;
+      box.innerHTML = `<b>${T("Статистика витрины")}</b><dl>
+          ${cell("Просмотров", st.views)}${cell("Заявок и вопросов", st.requests)}
+          ${cell("Конверсия", st.conversion === null || st.conversion === undefined ? "—" : `${st.conversion}%`)}
+          ${cell("Без ответа", st.unanswered, st.unanswered > 0)}
+          ${cell("Время ответа", st.response_hours === null || st.response_hours === undefined ? "—" : T("{n} ч", { n: st.response_hours }))}</dl>
+        ${st.popular?.length ? `<p class="small muted" style="margin-top:10px">${T("Популярные изделия")}</p><ol>${st.popular.map(x => `<li><a href="${esc(pageUrl({ item: x.id }))}" data-open="${esc(x.id)}">${esc(x.title)}</a> — ${T("просмотров: {v}, заявок: {r}", { v: x.views, r: x.requests })}</li>`).join("")}</ol>` : ""}
+        <p class="small muted" style="margin-top:8px">${T("Просмотры считаются с появления счётчика: один посетитель — раз в день. Конверсия — заявки и вопросы к просмотрам.")}</p>`;
+    }
+    /** страница софера для покупателя: откуда он, что о себе написал, подтверждён ли профиль */
+    function renderSoferCard(one) {
+      const box = $("soferCard");
+      const sf = one ? sofers.find(x => x.slug === soferSlug) : null;
+      const place = sf ? [sf.city, sf.country].filter(Boolean).join(", ") : "";
+      const show = !!(sf && (place || sf.about || sf.verified));
+      box.classList.toggle("hidden", !show);
+      box.innerHTML = show ? `<p style="margin-top:10px;display:flex;flex-wrap:wrap;gap:8px;align-items:center">${sf.verified ? `<span class="verified">✓ ${T("Профиль подтверждён")}</span>` : ""}${place ? `<span class="muted">${esc(place)}</span>` : ""}</p>${sf.about ? `<p class="sofer-about">${esc(sf.about)}</p>` : ""}` : "";
     }
 
     // строка паспорта; пустое значение не показывается вовсе (без прочерков)
@@ -1269,9 +1510,11 @@
             <p style="margin-top:8px">${stBadge(item.status)}</p>
             <dl class="facts">
               ${fact(T("Вид"), esc(trw(item.type)))}
+              ${fact(T("Размер"), sizeOf(item) ? T("{n} см", { n: esc(sizeOf(item)) }) : "")}
               ${item.sofer_name ? fact(T("Софер"), `<a href="${esc(pageUrl({ sofer: item.sofer_slug }))}" data-sofer="${esc(item.sofer_slug)}">${esc(item.sofer_name)}</a>`) : ""}
               ${fact(`${T("Пергамент")} <span class="he">קלף</span>`, esc(item.klaf_batch_id))}
               ${fact(`${T("Чернила")} <span class="he">דיו</span>`, esc(item.dio_batch_id))}
+              ${fact(T("Магиа"), esc(item.magiah))}
               ${fact(T("Цена"), esc(priceOf(item)))}
               ${fact(T("Обновлено"), esc(dateText(item.updated_at)))}
             </dl>
@@ -1281,13 +1524,16 @@
                 <span class="small muted" style="flex:1 1 100%">${T("Видно только вам")}${reqN ? T(" · заявок на это изделие: {n}", { n: reqN }) : ""}</span>
                 <select data-setstatus="${esc(item.id)}" aria-label="${T("Статус")}">${Object.keys(STATUS_RU).map(k => `<option value="${k}" ${item.status === k ? "selected" : ""}>${stLabel(k)}</option>`).join("")}</select>
                 <button class="small" data-edit="${esc(item.id)}">${T("Изменить")}</button>
-                ${CENTRAL || !online ? `<button class="small danger" data-del="${esc(item.id)}">${T("Снять с портала")}</button>` : ""}
+                <button class="small danger" data-del="${esc(item.id)}">${T("Снять с портала")}</button>
               </div>` : `
               <div class="cta sticky">
                 ${sold ? `<span class="muted">${T("Это изделие уже передано. Посмотрите другие работы софера.")}</span>`
                   : `<button class="primary" data-order="${esc(item.id)}">${T("Оставить заявку")}</button>
+                     <button class="ask" data-ask="${esc(item.id)}">${T("Задать вопрос")}</button>${favBtn(item.id)}
                      <span class="muted small extra">${T("Софер свяжется с вами сам. Оплата на портале не проводится.")}</span>`}
               </div>`}
+            <div class="trust"><b>${T("Что указал софер")}</b><ul>${trustMarks(item).map(([ok, name]) => `<li class="${ok ? "yes" : ""}"><i>${ok ? "✓" : "○"}</i>${T(name)}</li>`).join("")}</ul>
+              <p>${T("Отметки показывают, какие сведения указал софер. Портал не проверяет изделия и не выдаёт заключений о кашерности — об этом спросите софера и своего раввина.")}</p></div>
             <p class="muted small pass-id" style="margin-top:12px">${T("№ паспорта:")} <code>${esc(item.id)}</code></p>
             ${CENTRAL && !owner ? `<p class="muted small" style="margin-top:8px">${T("Это изделие у вас?")} <a href="home/?add=${encodeURIComponent(item.id)}&amp;lang=${lang}">${T("Добавить в «Мой еврейский дом»")}</a></p>` : ""}
           </div>
@@ -1308,12 +1554,13 @@
       }
       const seen = seenAt();
       list.innerHTML = requests.map(r => `
-        <div class="req ${String(r.created_at) > seen ? "new" : ""}">
-          <div class="who"><b>${esc(r.buyer_name)}</b>${contactLink(r.contact)}
+        <div class="req ${String(r.created_at) > seen ? "new" : ""} ${r.answered_ts ? "done" : ""}">
+          <div class="who"><span class="kind ${r.kind === "question" ? "q" : ""}">${T(r.kind === "question" ? "Вопрос" : "Заявка")}</span><b>${esc(r.buyer_name)}</b>${contactLink(r.contact)}
             <button class="small" data-copy="${esc(r.contact)}" data-msg="${T("Контакт скопирован")}">${T("Копировать")}</button>
             <span class="muted small" style="margin-inline-start:auto">${esc(fmtTime(r.created_at))}</span></div>
           <p class="small">${T("Изделие:")} ${items.some(i => i.id === r.item_id) ? `<a href="${esc(pageUrl({ item: r.item_id }))}" data-open="${esc(r.item_id)}">${esc(r.item_title)}</a>` : esc(r.item_title)}</p>
           ${r.comment ? `<p style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(r.comment)}</p>` : ""}
+          ${CENTRAL && online && "answered_ts" in r ? `<p style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">${r.answered_ts ? `<span class="verified">✓ ${T("Отвечено")}</span>` : ""}<button class="small" data-answer="${esc(r.id)}" data-on="${r.answered_ts ? "0" : "1"}">${T(r.answered_ts ? "Снять отметку" : "Отметить отвеченной")}</button></p>` : ""}
         </div>`).join("");
     }
 
@@ -1354,9 +1601,13 @@
 
     // --- действия ---------------------------------------------------------------------------
     document.addEventListener("click", e => {
-      const el = e.target.closest("[data-open],[data-sofer],[data-back],[data-copy],[data-share],[data-order],[data-edit],[data-del],[data-zoom],[data-tabgo],#statusChips [data-status]");
+      const el = e.target.closest("[data-fav],[data-ask],[data-answer],[data-kind],[data-open],[data-sofer],[data-back],[data-copy],[data-share],[data-order],[data-edit],[data-del],[data-zoom],[data-tabgo],#statusChips [data-status]");
       if (!el) return;
       const d = el.dataset;
+      if ("fav" in d) { e.preventDefault(); return toggleFav(d.fav); }
+      if ("ask" in d) return openOrderModal(d.ask, "question");
+      if ("answer" in d) return markAnswered(d.answer, d.on === "1");
+      if ("kind" in d) { kindFilter = d.kind; return renderCatalog(); }
       if ("open" in d) { e.preventDefault(); return openPassport(d.open); }
       if ("sofer" in d) { e.preventDefault(); return showSofer(d.sofer); }
       if ("back" in d) return backToCatalog();
@@ -1407,8 +1658,15 @@
     async function adminCall(method, path, body) {
       const r = await fetch(API_BASE + path, { method, headers: { Authorization: `Bearer ${adminKey()}`, "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
       const d = await r.json().catch(() => ({}));
-      if (!r.ok) throw Object.assign(new Error(d.reason || `ошибка ${r.status}`), { status: r.status });
+      if (!r.ok) throw Object.assign(new Error(d.reason || `ошибка ${r.status}`), { status: r.status, placesFull: !!d.places_full });
       return d;
+    }
+    /** Регистрация софера: когда бесплатные места заняты, сервер отказывает, пока администратор не подтвердит явно. */
+    async function adminRegister(path, body) {
+      try { return await adminCall("POST", path, body); } catch (err) {
+        if (!err.placesFull || !confirm("Все бесплатные места заняты. Зарегистрировать этого софера сверх бесплатных мест?")) throw err;
+        return adminCall("POST", path, { ...body, beyond_free: true });
+      }
     }
     const TRANSLIT = { а: "a", б: "b", в: "v", г: "g", д: "d", е: "e", ё: "e", ж: "zh", з: "z", и: "i", й: "y", к: "k", л: "l", м: "m", н: "n", о: "o", п: "p", р: "r", с: "s", т: "t", у: "u", ф: "f", х: "h", ц: "ts", ч: "ch", ш: "sh", щ: "sch", ы: "y", э: "e", ю: "yu", я: "ya", ь: "", ъ: "" };
     const slugOf = a => {
@@ -1455,9 +1713,9 @@
       try {
         if (ap) {
           const id = ap.dataset.approve;
-          const d = await adminCall("POST", `/api/admin/applications/${id}/approve`, { slug: document.querySelector(`[data-aslug="${id}"]`).value, name: document.querySelector(`[data-aname="${id}"]`).value });
+          const d = await adminRegister(`/api/admin/applications/${id}/approve`, { slug: document.querySelector(`[data-aslug="${id}"]`).value, name: document.querySelector(`[data-aname="${id}"]`).value });
           const msg = `Шалом, ${d.name}! Вы зарегистрированы на портале изделий СТаМ. Ваша личная ссылка для входа (никому не передавайте): ${d.owner_link}`;
-          $("adminInvite").innerHTML = `<b>${esc(d.name)} зарегистрирован.</b> Ссылка для входа показывается один раз — отправьте её соферу сейчас:
+          $("adminInvite").innerHTML = `<b>${esc(d.name)} зарегистрирован${d.free === false ? " сверх бесплатных мест" : ""}.</b> Ссылка для входа показывается один раз — отправьте её соферу сейчас:
             <code style="display:block;overflow-wrap:anywhere;margin:6px 0" dir="ltr">${esc(d.owner_link)}</code>
             <span style="display:flex;gap:8px;flex-wrap:wrap"><button class="small" data-copy="${esc(d.owner_link)}">Скопировать ссылку</button><button class="small" data-copy="${esc(msg)}" data-msg="Сообщение скопировано">Скопировать сообщение соферу</button>${navigator.share ? `<button class="small" data-sharetext="${esc(msg)}">Отправить…</button>` : ""}</span>
             <span class="small muted" style="display:block;margin-top:6px">Страница для покупателей: ${esc(d.sofer_page)}</span>`;
@@ -1473,6 +1731,28 @@
       } catch (err) { showToast(`Не получилось: ${err.message}`); }
     });
     $("search").addEventListener("input", e => { query = e.target.value; renderCatalog(); });
+    $("sizeFilter").addEventListener("change", e => { sizeFilter = e.target.value; renderCatalog(); });
+    $("placeFilter").addEventListener("change", e => { placeFilter = e.target.value; renderCatalog(); });
+    $("favToggle").addEventListener("click", () => { favOnly = !favOnly; renderCatalog(); });
+    $("clearFilters").addEventListener("click", () => { kindFilter = sizeFilter = placeFilter = ""; favOnly = false; renderCatalog(); });
+    $("profileForm").addEventListener("submit", async e => {
+      e.preventDefault();
+      try {
+        const p = await send(withKey(`${API}/profile`), { city: $("profCity").value.trim(), country: $("profCountry").value.trim(), about: $("profAbout").value.trim() });
+        Object.assign(me, p);
+        showToast(T("Профиль сохранён"));
+      } catch (err) {
+        showToast(T("Профиль не сохранён: {why}", { why: err.message }));
+      }
+    });
+    async function markAnswered(id, on) {
+      try {
+        await send(withKey(`${API}/requests/${encodeURIComponent(id)}/answered`), { answered: on });
+        await refresh();
+      } catch (err) {
+        showToast(T("Не получилось: {why}", { why: err.message }));
+      }
+    }
     $("soferFilter").addEventListener("change", e => showSofer(e.target.value));
     $("copyPage").addEventListener("click", () => copyText(me?.page || "", T("Ссылка на вашу страницу скопирована")));
     $("sharePage").addEventListener("click", () => share(T("Софер {name}", { name: me?.name || "" }), me?.page || ""));
@@ -1516,6 +1796,7 @@
       $("itemTitle").value = item.title; $("itemType").value = item.type; $("itemStatus").value = item.status;
       $("itemPrice").value = item.price || ""; $("itemKlaf").value = item.klaf_batch_id || ""; $("itemDio").value = item.dio_batch_id || "";
       $("itemMagiaSummary").value = item.magia_summary || "";
+      $("itemKind").value = KIND_RU[item.kind] ? item.kind : ""; $("itemSize").value = item.size || ""; $("itemMagiah").value = item.magiah || ""; $("itemChecked").checked = !!item.checked;
       $("itemForm").querySelector("button[type=submit]").textContent = T("Сохранить изменения");
       scrollTo(0, 0);
     }
@@ -1535,10 +1816,17 @@
     $("typeChips").innerHTML = ["Мезуза", "Тфилин", "Сефер Тора", "Мегила"].map(x => `<button type="button" data-type="${T(x)}">${T(x)}</button>`).join("");
     $("typeChips").addEventListener("click", e => { const b = e.target.closest("[data-type]"); if (b) { e.preventDefault(); $("itemType").value = b.dataset.type; } });
 
-    function openOrderModal(id) {
+    let orderKind = "order";
+    function openOrderModal(id, kind = "order") {
       const item = items.find(i => i.id === id);
       if (!item) return;
       orderTargetId = id;
+      orderKind = kind === "question" ? "question" : "order";
+      const q = orderKind === "question";
+      $("orderKicker").textContent = T(q ? "Вопрос соферу" : "Заявка на изделие");
+      $("orderSubmit").textContent = T(q ? "Отправить вопрос" : "Отправить заявку");
+      $("buyerComment").placeholder = T(q ? "Ваш вопрос" : "Комментарий (необязательно)");
+      $("buyerComment").required = q;
       $("orderModalItemTitle").textContent = item.title;
       $("orderModal").classList.remove("hidden");
       $("buyerName").focus();
@@ -1558,8 +1846,10 @@
         item_id: item.id,
         buyer_name: $("buyerName").value.trim(),
         contact: $("buyerContact").value.trim(),
-        comment: $("buyerComment").value.trim()
+        comment: $("buyerComment").value.trim(),
+        kind: orderKind
       };
+      const asked = orderKind === "question";
       try {
         if (online) {
           await send(`${API}/requests`, req);
@@ -1573,7 +1863,7 @@
         }
         e.target.reset();
         closeOrderModal();
-        showToast(T("Заявка отправлена — софер свяжется с вами"));
+        showToast(T(asked ? "Вопрос отправлен — софер ответит вам сам" : "Заявка отправлена — софер свяжется с вами"));
       } catch (err) {
         showToast(T("Заявка не отправлена: {why}", { why: err.message }));
       }
@@ -1626,6 +1916,7 @@
         price: $("itemPrice").value.trim() || "По запросу",
         status: $("itemStatus").value,
         magia_summary: $("itemMagiaSummary").value.trim(),
+        kind: $("itemKind").value, size: $("itemSize").value.trim(), magiah: $("itemMagiah").value.trim(), checked: $("itemChecked").checked ? 1 : 0,
       };
       const editing = editId;
       if (editing) newItem.id = editing;

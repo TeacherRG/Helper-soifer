@@ -18,11 +18,18 @@ import * as ktavShare from './ktavshare.js';
 import * as revachim from './revachim.js';
 import * as light from './light.js';
 import { itemFromWork, keyFrom, lostOnPortal, markRequestsSeen, newRequests, photoDataUrl, portalDelete, loadPlaces, portalApply, portalKey, portalLoad, portalPlaces, portalSave, setPortalKey, SITE_URL, statusOf } from './portal.js';
+import { PROD, SALE_COLOR, addPayment, changeDate, changeField, clearPaidFlag, handOf, handOver, isFinished, livePayments, markAt, markOn, markProd, payOf, priceNum, prodAt, prodNext, prodOf, receivedIn, reserve, saleOf, sell, undoMark, voidPayment } from './lifecycle.js';
+import { DOC_TYPES, docSpec, issueDoc } from './docs.js';
+import { dayReport, dayStats, pastDays, planFor } from './daylog.js';
+import { iconize } from './icons.js';
+import { MAGIAH, addCheck, autoVerdict, newCheck, setMagiah, setSofer } from './checklog.js';
+import { renderPdf } from './docrender.js';
 import { attention, owes, clockMs, dropWorkSessions, durText, endSession, isRunning, isWriting, partsMs, pauseSession, resumeSession, sessionMs, settleSession, startSession, workMs, writtenMs } from './session.js';
 import { byLevel, findingText, letterName } from './checktext.js';
 import { checkHelp, dir, LANGS, lang, localItem, localTheme, safety, setLang, soferTip, stopText, t } from './i18n.js';
 
-const VERSION = '2.28.5';
+// номер версии один на всё: package.json; сюда его подставляет сборка (npm run build)
+const VERSION = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : 'dev';
 // номер релиза на GitHub (общий с программой для компьютера) — подставляется при сборке из файла VERSION
 const RELEASE = typeof __RELEASE__ !== 'undefined' ? __RELEASE__ : '';
 const REPO = 'TeacherRG/Helper-soifer';
@@ -70,7 +77,7 @@ function applyTheme() {
   const dark = v === 'dark' || (v === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
   if (v === 'auto') delete document.documentElement.dataset.theme;
   else document.documentElement.dataset.theme = v;
-  document.querySelector('meta[name=theme-color]')?.setAttribute('content', dark ? '#120D09' : '#3B2A1A');
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content', dark ? '#120D09' : '#352719');
 }
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => applyTheme());
 /** Израиль или заграница: выбрано вручную, иначе по городу и часовому поясу телефона */
@@ -108,7 +115,7 @@ function applyLang() {
   const canon = document.getElementById('canonical');
   if (canon && URL_LANG) canon.href = `${canon.href.split('?')[0]}?lang=${URL_LANG}`; // своя каноническая у каждой языковой версии
   // название — кнопка «домой»; ивритская надпись — шрифтом СТаМ, видна всегда: из любой вкладки и подстраницы на главный экран
-  $('header.top').innerHTML = `<h1 class="hdr-h"><button class="hdr-home" data-act="home" aria-label="${esc(t('tab.day'))}">${lang() === 'he' ? `<span class="ttl stam">${HE_TITLE}</span>` : `<span class="ttl">${esc(t('app.title'))}</span><span class="he">${HE_TITLE}</span>`}</button></h1>${langMenu()}<button class="hdr-help" data-act="help" aria-label="${esc(t('help.title'))}">?</button>`;
+  $('header.top').innerHTML = `<h1 class="hdr-h"><button class="hdr-home" data-act="home" aria-label="${esc(t('tab.home'))}">${lang() === 'he' ? `<span class="ttl stam">${HE_TITLE}</span>` : `<span class="ttl">${esc(t('app.title'))}</span><span class="he">${HE_TITLE}</span>`}</button></h1>${langMenu()}<button class="hdr-help" data-act="help" aria-label="${esc(t('help.title'))}">?</button>`;
   $('nav.tabs').innerHTML = TABS.map(([id, ic]) => `<button data-tab="${id}" class="${(TAB_OF[tab] ?? tab) === id ? 'on' : ''}"><span>${ic}</span>${esc(t(`tab.${id}`))}</button>`).join('');
   setupChannels(t).catch(() => {});
 }
@@ -174,6 +181,54 @@ function toast(text) {
 const btns = (ok, okLabel, extra = '') =>
   `<div class="row end">${extra}<button value="cancel" class="ghost" formnovalidate>${esc(t('cancel'))}</button><button value="ok" class="primary">${esc(okLabel ?? ok)}</button></div>`;
 
+// --- «Назад» ---------------------------------------------------------------------------------
+// Системная кнопка Android и кнопка «Назад» браузера делают то же, что кнопки «←» и «✕» на экране.
+// В истории страницы лежит одна запись-страж, пока есть куда возвращаться; на «Главной» её нет,
+// и «Назад» выходит из приложения.
+/** что сделает «Назад» сейчас; null — возвращаться некуда */
+function backAction() {
+  const dlg = $('#dlg');
+  if (dlg?.open) return () => { dlg.dispatchEvent(new Event('cancel')); dlg.close(); };
+  if ($('#scan')) return closeScan;
+  const lampEl = $('#lamp');
+  if (lampEl && !lampEl.hidden) return lampClose;
+  if (onb) return null; // знакомство закрывается только своими кнопками
+  if (br) return () => $('#break [data-act="br-close"]')?.click();
+  if (tab === 'works' && checkOpen) return () => { checkOpen = false; render(); };
+  if (tab === 'works' && workPage) return () => { workPage = null; render(); window.scrollTo(0, 0); };
+  if (tab === 'settings' && setPage) return () => { setPage = null; render(); window.scrollTo(0, 0); };
+  if (TAB_OF[tab]) return () => go(TAB_OF[tab]);
+  if (tab !== 'home') return () => go('home');
+  return null;
+}
+let backArmed = false;
+let backSkip = 0;
+function syncBack() {
+  if (backSkip) return; // запись-страж ещё снимается — сверимся, когда браузер закончит
+  const can = !!backAction();
+  if (can && !backArmed) {
+    history.pushState({ soferBack: 1 }, '');
+    backArmed = true;
+  } else if (!can && backArmed) {
+    backArmed = false;
+    backSkip++;
+    history.back();
+  }
+}
+window.addEventListener('popstate', () => {
+  if (backSkip) {
+    backSkip--;
+    return syncBack();
+  }
+  if (!backArmed) return;
+  backArmed = false;
+  backAction()?.();
+  syncBack();
+});
+// экраны и окна открываются из многих мест — состояние сверяется после каждого действия
+for (const ev of ['click', 'change', 'close', 'visibilitychange']) document.addEventListener(ev, () => setTimeout(syncBack, 0), true);
+setInterval(syncBack, 1000);
+
 // --- вкладки ---------------------------------------------------------------------------------
 function go(name) {
   if (tab === 'light' && name !== 'light') light.stop(); // датчик освещённости нужен только на своём экране
@@ -184,7 +239,10 @@ function go(name) {
 }
 function render() {
   const main = $('#main');
-  if (tab === 'home') main.innerHTML = viewHome();
+  if (tab === 'home') {
+    main.innerHTML = viewHome();
+    hydrate(main);
+  }
   else if (tab === 'store') main.innerHTML = viewStore();
   else if (tab === 'tools') main.innerHTML = viewTools();
   else if (tab === 'gaps') {
@@ -224,34 +282,75 @@ function render() {
   }
 }
 
-// --- главный экран: четыре плитки ------------------------------------------------------------
+// --- главный экран: текущая задача, перерыв, срочное, быстрые действия -------------------------
+/** полосы-напоминания над экраном: канун Шабата, новая версия, установка приложения, давний архив */
+function strips(iso) {
+  return `${erevStrip(iso)}
+    ${native && localStorage.getItem('sofer_day_upd') ? `<section class="dl-strip"><span>🔄 ${esc(t('about.newVer', { v: localStorage.getItem('sofer_day_upd') }))}</span><button class="primary small" data-act="about">${esc(t('about.open'))}</button></section>` : ''}
+    ${!native && !localStorage.getItem('sofer_day_dl_hide') ? `<section class="dl-strip"><span>📲 ${esc(t('dl.short'))}</span><button class="primary small" data-act="dl-show">${esc(t('dl.get'))}</button><button class="ghost small" data-act="dl-hide" aria-label="${esc(t('dl.hide'))}">✕</button></section>` : ''}
+    ${archiveDue() ? `<section class="dl-strip warn"><span>💾 ${esc(S.lastArchive ? t('day.archiveOld', { n: Math.floor((Date.now() - S.lastArchive) / 864e5) }) : t('day.archiveNone'))}</span><button class="primary small" data-act="archive">${esc(t('day.archiveBtn'))}</button></section>` : ''}`;
+}
+// Пришло время перерыва, а страница открыта: вместо окна на весь экран — полоса. Софер может дописывать слово
+// или Имя, поэтому начинает перерыв он сам.
+let dueNow = null; // { kind: 'break' | 'micro', at }
+function dueStrip() {
+  if (!dueNow || br) return '';
+  if (Date.now() - dueNow.at > 20 * 60000) { dueNow = null; return ''; }
+  return `<section class="dl-strip due"><span>⏱ ${esc(t(dueNow.kind === 'micro' ? 'due.micro' : 'due.break'))}</span><button class="primary small" data-act="due-start">${esc(t('due.start'))}</button><button class="ghost small" data-act="due-later">${esc(t('due.later'))}</button></section>`;
+}
+/** состояние дня одной строкой: рабочий день, выходной, Шабат, день закончен */
+function dayStateLine(iso, day, rest) {
+  if (rest) return t('day.rest', { what: t(`rest.${rest}`) });
+  if (day.off) return t('hs.off');
+  if (day.endedAt) return t('hs.done', { time: clock(day.endedAt) });
+  const from = at(iso, toMin(S.settings.start)).getTime(); // часы рабочего дня из настроек; конец — с учётом кануна Шабата
+  const to = dayEnd(S, iso);
+  const now = Date.now();
+  return now < from ? t('hs.before', { time: clock(from) }) : now >= to ? t('hs.after', { time: clock(to) }) : t('hs.work', { time: clock(to) });
+}
+function planCard(iso) {
+  const p = planFor(S, iso);
+  if (!p) return '';
+  return `<section class="card plan"><div class="card-h"><h3>${esc(t('plan.today'))}</h3><span class="muted small">${esc(t('plan.from', { date: shortDate(at(p.from, 12).getTime()) }))}</span></div>
+    <p class="pre">${esc(p.text)}</p><div class="row"><button class="small" data-act="plan-done">✓ ${esc(t('plan.done'))}</button></div></section>`;
+}
+/** ближайший перерыв: время, сколько осталось и полоса от прошлого перерыва (или начала письма) до следующего */
+function breakStrip(iso, day, rest) {
+  if (!S.settings.breaksOn || rest || day.off || day.endedAt) return '';
+  const nb = nextBreak(S);
+  if (!nb) {
+    const waiting = S.settings.breaksBy === 'session' && dayEnd(S, iso) > Date.now();
+    return !isRunning(S) && (waiting || day.pausedAt) ? `<section class="card brk"><p class="muted">⏱ ${esc(t(S.session ? 'hb.paused' : 'hb.wait'))}</p></section>` : '';
+  }
+  const now = Date.now();
+  const prev = Math.max(...breakTimes(S, iso).filter((x) => x <= now), day.startedAt ?? 0, nb - S.settings.interval * 60000);
+  const pct = Math.max(0, Math.min(100, Math.round((100 * (now - prev)) / Math.max(1, nb - prev))));
+  return `<section class="card brk" data-tab="day">
+    <div class="brk-h"><span>⏱ ${esc(t('hb.next'))}</span><b>${clock(nb)}</b><small id="nb-in" data-nb="${nb}">${esc(t('day.inMin', { min: Math.max(1, Math.round((nb - now) / 60000)) }))}</small></div>
+    <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><i style="width:${pct}%"></i></div></section>`;
+}
+function quickActions() {
+  const fresh = portal.data ? newRequests(portal.data.requests).length : 0;
+  const q = (attr, ic, name, note = '') => `<button class="quick ${note ? 'hot' : ''}" ${attr}><span class="tile-ic">${ic}</span><b>${esc(name)}</b>${note ? `<small>${esc(note)}</small>` : ''}</button>`;
+  return `<section class="card"><h3>${esc(t('q.title'))}</h3><div class="quicks">
+    ${q('data-act="start-mezuzah"', '✍️', t('q.mezuzah'))}
+    ${q('data-act="new-work"', '➕', t('q.work'))}
+    ${q('data-act="chk-open"', '🔍', t('q.check'))}
+    ${q('data-tab="works"', '🗂', t('q.works'))}
+    ${q('data-tab="store"', '🏪', t('q.store'), fresh ? t('q.reqs', { n: fresh }) : '')}
+    ${q('data-act="day-report"', '📋', t('q.report'))}
+  </div></section>`;
+}
 function viewHome() {
   const iso = today();
   const day = S.days[iso] ?? {};
   const rest = restReason(iso);
-  const nb = nextBreak(S);
-  const sw = sessWork();
-  const dayLine = sw ? t('home.dayWriting', { work: workLabel(sw) })
-    : rest ? t('day.rest', { what: t(`rest.${rest}`) })
-    : nb && S.settings.breaksOn && !day.off ? t('home.dayBreak', { time: clock(nb) })
-    : t('home.daySub');
-  // по текущему этапу: «в работе» — ещё не проверены; «ждут передачи» — проверены и лежат у софера
-  // (отданные и проданные сюда не входят, иначе число росло бы вечно); долг — ушло, цена есть, оплаты нет
-  const stageId = (w) => stageOf(w)?.id ?? 'started';
-  const inWork = S.works.filter((w) => stageId(w) === 'started').length;
-  const ready = S.works.filter((w) => stageId(w) === 'checked').length;
-  const owed = S.works.filter(owes).length;
-  const d = portal.data;
-  const fresh = d ? newRequests(d.requests).length : 0;
-  const storeLine = !portalKey() ? t('home.storeOff') : fresh ? t('pt.reqNew', { n: fresh }) : d ? t('pt.dayOn', { n: d.items?.length ?? 0 }) : t('home.storeSub');
-  const tile = (go, ic, name, sub, hot = false) => `<button class="hm-tile ${hot ? 'hot' : ''}" data-tab="${go}"><span class="tile-ic">${ic}</span><b>${esc(name)}</b><small>${esc(sub)}</small></button>`;
-  return `<section class="card head compact"><b>${esc(civilDate(iso))}</b><span class="he-date">${esc(jewishDate(iso))}</span></section>
-    <div class="hm-tiles">
-      ${tile('day', '☀️', t('home.day'), dayLine)}
-      ${tile('works', '✍️', t('home.works'), t('home.worksSub', { a: inWork, b: ready }) + (owed ? t('home.worksOwe', { n: owed }) : ''))}
-      ${tile('store', '🏪', t('home.store'), storeLine, fresh > 0)}
-      ${tile('tools', '🧰', t('home.tools'), t('home.toolsSub'))}
-    </div>`;
+  return `<section class="card head compact"><b>${esc(civilDate(iso))}</b><span class="he-date">${esc(jewishDate(iso))}</span><span class="day-state">${esc(dayStateLine(iso, day, rest))}</span></section>
+    ${strips(iso)}${dueStrip()}${planCard(iso)}
+    ${dayWorkCard(iso, rest, day)}
+    ${breakStrip(iso, day, rest)}
+    ${dayAttentionCard(iso)}
+    ${quickActions()}`;
 }
 function viewStore() {
   return `<h2 class="pg-h">🏪 ${esc(t('home.store'))}</h2>${dayPortalCard()}`;
@@ -306,10 +405,6 @@ function stageEvents(from, to) {
   for (const w of S.works) for (const st of STAGES) if (inRange(w.stages?.[st.id], from, to)) c[st.id]++;
   return c;
 }
-const priceNum = (v) => {
-  const n = parseFloat(String(v ?? '').replace(/\s/g, '').replace(/[^\d.,-]/g, '').replace(',', '.'));
-  return Number.isFinite(n) ? n : 0;
-};
 const money = (n) => (Math.round(n * 100) / 100).toLocaleString(LANGS[lang()]?.locale);
 const byUpdated = (a, b) => (b.updated ?? 0) - (a.updated ?? 0);
 function thumb(w, cls = 'thumb') {
@@ -377,7 +472,7 @@ function erevStrip(iso) {
   const line = cl !== null && cl !== undefined
     ? t('cal.candlesLine', { what, city: cityName(c), time: clock(cl), end: clock(dayEnd(S, iso)) })
     : t('cal.erevFixed', { what, end: clock(dayEnd(S, iso)) });
-  return chol + `<section class="dl-strip erev"><span>🕯 ${esc(line)}</span>${c ? '' : `<button class="ghost small" data-go="settings">${esc(t('cal.pickCity'))}</button>`}</section>`;
+  return chol + `<section class="dl-strip erev"><span>🕯 ${esc(line)}</span>${c ? '' : `<button class="ghost small" data-sec="calendar">${esc(t('cal.pickCity'))}</button>`}</section>`;
 }
 
 // --- чек-лист перед письмом ------------------------------------------------------------------
@@ -449,10 +544,7 @@ function viewDay() {
       <b>${esc(civilDate(iso))}</b><span class="he-date">${esc(jewishDate(iso))}</span>
     </section>
     <div id="warn"></div>
-    ${erevStrip(iso)}
-    ${native && localStorage.getItem('sofer_day_upd') ? `<section class="dl-strip"><span>🔄 ${esc(t('about.newVer', { v: localStorage.getItem('sofer_day_upd') }))}</span><button class="primary small" data-act="about">${esc(t('about.open'))}</button></section>` : ''}
-    ${!native && !localStorage.getItem('sofer_day_dl_hide') ? `<section class="dl-strip"><span>📲 ${esc(t('dl.short'))}</span><button class="primary small" data-act="dl-show">${esc(t('dl.get'))}</button><button class="ghost small" data-act="dl-hide" aria-label="${esc(t('dl.hide'))}">✕</button></section>` : ''}
-    ${archiveDue() ? `<section class="dl-strip warn"><span>💾 ${esc(S.lastArchive ? t('day.archiveOld', { n: Math.floor((Date.now() - S.lastArchive) / 864e5) }) : t('day.archiveNone'))}</span><button class="primary small" data-act="archive">${esc(t('day.archiveBtn'))}</button></section>` : ''}
+    ${strips(iso)}${dueStrip()}${planCard(iso)}
     ${dayWorkCard(iso, rest, day)}
     <section class="card health">
       <div class="card-h"><h3>⏱ ${esc(t('day.health'))}</h3><span class="muted small">${esc(t('day.breaksDone', { n: done.length }))}${times.length ? ` / ${times.length}` : ''}</span></div>
@@ -468,7 +560,7 @@ function viewDay() {
         <button data-act="micro">${esc(t('day.microBtn'))}</button>
       </div>
     </section>
-    ${dayAttentionCard(iso)}
+    ${dayJournalCard(iso, day)}
     <section class="card" data-go="study">
       <h3>📖 ${esc(t('day.study'))}</h3>
       <div id="study-sum"><p class="muted">…</p></div>
@@ -499,8 +591,8 @@ function checklistLine(day) {
   return `<p class="chk-line">${day.check ? `✅ ${esc(t('chk.doneAt', { time: clock(day.check.at), n: day.check.n, m: day.check.of }))} <button class="link" data-act="checklist">${esc(t('chk.again'))}</button>` : `<button class="link" data-act="checklist">📋 ${esc(t('chk.title'))} →</button>`}</p>`;
 }
 function workHead(w, sub) {
-  const st = stageOf(w) ?? STAGES[0];
-  return `<div class="work-h cur" data-open="${w.id}">${thumb(w, 'thumb big')}<span class="wl-t"><b>${esc(workLabel(w))}</b><small>${esc(sub)}</small></span><em style="--c:${st.color}">${esc(t(w.writtenAt && st.id === 'started' ? 'ses.written' : `stage.${st.id}`))}</em></div>`;
+  const st = prodOf(w);
+  return `<div class="work-h cur" data-open="${w.id}">${thumb(w, 'thumb big')}<span class="wl-t"><b>${esc(workLabel(w))}</b><small>${esc(sub)}</small></span><em style="--c:${st.color}">${esc(t(`prod.${st.id}`))}</em></div>`;
 }
 const otherWorks = (list) => `<ul class="wlist">${list.map((w) => `<li>${thumb(w)}<span class="wl-t" data-open="${w.id}"><b>${esc(workLabel(w))}</b></span><button class="small" data-sess="${w.id}">${esc(t('ses.write'))}</button></li>`).join('')}</ul>`;
 function dayWorkCard(iso, rest, day) {
@@ -524,6 +616,7 @@ function dayWorkCard(iso, rest, day) {
         <button class="small" data-act="sess-open">🗂 ${esc(t('ses.card'))}</button>
       </div>
       ${todayLine}${checklistLine(day)}
+      <p class="day-links"><button class="link" data-act="day-end">${esc(t('day.end'))}</button></p>
       ${others.length ? `<p class="muted small">${esc(t('ses.switch'))}</p>${otherWorks(others)}` : ''}
     </section>`;
   }
@@ -531,9 +624,9 @@ function dayWorkCard(iso, rest, day) {
   if (day.off || day.endedAt)
     return `<section class="card mywork"><h3>✍️ ${esc(t('ses.myDay'))}</h3>
       <p class="big">${esc(t(day.off ? 'ses.dayOff' : 'ses.dayDone'))}</p>${todayLine}
-      <div class="row"><button class="primary" data-act="day-on">${esc(t('ses.back'))}</button></div></section>`;
+      <div class="row"><button class="primary" data-act="day-on">${esc(t('ses.back'))}</button>${day.report ? `<button data-act="day-report">📋 ${esc(t('cl.report'))}</button>` : ''}</div></section>`;
   const mine = writingWorks();
-  const dayLinks = S.settings.breaksOn ? `<p class="day-links"><button class="link" data-act="day-end">${esc(t('day.end'))}</button><button class="link" data-act="day-off">${esc(t('day.offBtn'))}</button></p>` : '';
+  const dayLinks = `<p class="day-links"><button class="link" data-act="day-end">${esc(t('day.end'))}</button><button class="link" data-act="day-off">${esc(t('day.offBtn'))}</button></p>`;
   if (!mine.length)
     return `<section class="card mywork">
       <h3>✍️ ${esc(t('ses.myDay'))}</h3>
@@ -545,9 +638,85 @@ function dayWorkCard(iso, rest, day) {
     ${workHead(w, `${t('ses.startedOn', { date: shortDate(w.stages.started) })}${workMs(S, w.id) >= 60000 ? ` · ${t('ses.total', { time: dur(workMs(S, w.id)) })}` : ''}`)}
     <button class="primary big wide" data-sess="${w.id}">${esc(t('ses.resume'))}</button>
     ${more.length ? otherWorks(more.slice(0, 2)) : ''}
-    ${more.length > 2 ? `<button class="link" data-filter="started">${esc(t('day.allWorks', { n: mine.length }))} →</button>` : ''}
+    ${more.length > 2 ? `<button class="link" data-filter="writing">${esc(t('day.allWorks', { n: mine.length }))} →</button>` : ''}
     <p class="muted small">${esc(t('ses.orNew'))}</p>
     ${startRow(false)}${todayLine}${checklistLine(day)}${dayLinks}</section>`;
+}
+// --- журнал дня, план и закрытие дня ---------------------------------------------------------
+const reportRows = (s) => `<table class="kv">
+    <tr><td>${esc(t('jr.written'))}</td><td>${esc(dur(s.ms))}</td></tr>
+    <tr><td>${esc(t('jr.items'))}</td><td>${s.works}</td></tr>
+    <tr><td>${esc(t('jr.breaks'))}</td><td>${esc(t('jr.breaksV', { n: s.done, s: s.skipped }))}</td></tr></table>`;
+function sessionsList(s) {
+  const name = (id) => { const w = S.works.find((x) => x.id === id); return w ? workLabel(w) : '—'; };
+  const rows = s.sessions.map((r) => `<li><small>${clock(r.start)}–${clock(r.end)}</small> ${esc(name(r.workId))} · ${esc(dur(r.ms))}${r.part ? ` · ${esc(partLabel(r.part))}` : ''}${r.note ? ` — ${esc(r.note)}` : ''}</li>`);
+  if (s.running) rows.push(`<li><small>${clock(S.session.start)}–…</small> ${esc(name(S.session.workId))} · ${esc(dur(sessionMs(S)))} · <b class="ok">${esc(t('jr.running'))}</b></li>`);
+  return rows.length ? `<h4>${esc(t('jr.sessions'))}</h4><ul class="hist">${rows.join('')}</ul>` : `<p class="muted">${esc(t('jr.none'))}</p>`;
+}
+function dayJournalCard(iso, day) {
+  const s = dayStats(S, iso);
+  const past = pastDays(S, iso);
+  return `<section class="card journal">
+    <div class="card-h"><h3>📋 ${esc(t('jr.title'))}</h3>${day.endedAt ? `<span class="muted small">${esc(t('cl.closedAt', { time: clock(day.endedAt) }))}</span>` : ''}</div>
+    ${reportRows(s)}
+    ${sessionsList(s)}
+    ${day.note ? `<h4>${esc(t('jr.note'))}</h4><p class="pre">${esc(day.note)}</p>` : ''}
+    ${day.plan ? `<h4>${esc(t('jr.plan'))}</h4><p class="pre">${esc(day.plan)}</p>` : ''}
+    <div class="row"><button data-act="day-note">📝 ${esc(t('jr.edit'))}</button>${day.endedAt || day.off ? '' : `<button data-act="day-end">${esc(t('day.end'))}</button>`}</div>
+    ${past.length ? `<details><summary>${esc(t('jr.past'))}</summary><ul class="hist">${past.map((d) => `<li><small>${esc(shortDate(at(d.iso, 12).getTime()))}</small> ${esc(t('jr.pastRow', { time: dur(d.ms), n: d.works, b: d.done }))}${d.note ? `<br><span class="muted">${esc(d.note)}</span>` : ''}</li>`).join('')}</ul></details>` : ''}
+  </section>`;
+}
+const noteFields = (day) => `<label>${esc(t('cl.note'))}<textarea name="note" rows="2">${esc(day.note ?? '')}</textarea></label>
+     <label>${esc(t('cl.plan'))}<textarea name="plan" rows="2">${esc(day.plan ?? '')}</textarea></label>`;
+async function dayNote() {
+  const day = (S.days[today()] ??= {});
+  const r = await dialog(`<h3>📝 ${esc(t('jr.edit'))}</h3>${noteFields(day)}${btns(t('save'))}`, (f) => f.note.focus());
+  if (r.v !== 'ok') return;
+  day.note = r.form.note.value.trim();
+  day.plan = r.form.plan.value.trim();
+  commit();
+  toast(t('jr.saved'));
+  render();
+}
+/**
+ * «Закончить день»: итог (письмо, изделия, перерывы), идущая сессия, незаконченные дела, заметка и план на завтра.
+ * Необязательные поля не мешают закрыть день. Отчёт сохраняется в S.days[день].report.
+ */
+async function closeDay() {
+  const iso = today();
+  const day = (S.days[iso] ??= {});
+  const s = dayStats(S, iso);
+  const cur = sessWork();
+  const left = attention(S.works, iso, dayDiff, 7, 5);
+  const why = (x) => (x.why === 'overdue' ? t('att.overdue', { n: x.days }) : x.why === 'due' ? (x.days ? t('att.due', { n: x.days }) : t('att.dueToday')) : t(`att.${x.why}`));
+  const r = await dialog(
+    `<h3>${esc(t('cl.title'))}</h3>
+     <h4>${esc(t('cl.sum'))}</h4>${reportRows(s)}
+     ${S.session && cur ? `<p class="warn-t">${esc(t('cl.session', { work: workLabel(cur), time: dur(sessionMs(S)) }))}</p>` : ''}
+     <h4>${esc(t('cl.open'))}</h4>
+     ${left.length ? `<ul class="hist">${left.map((x) => `<li>${esc(workLabel(x.work))} — ${esc(why(x))}</li>`).join('')}</ul>` : `<p class="muted">${esc(t('cl.openNone'))}</p>`}
+     ${noteFields(day)}
+     ${btns(t('cl.ok'))}`,
+  );
+  if (r.v !== 'ok') return;
+  closeSession('');
+  delete day.pausedAt;
+  day.endedAt = Date.now();
+  day.note = r.form.note.value.trim();
+  day.plan = r.form.plan.value.trim();
+  day.report = dayReport(S, iso);
+  commit(true);
+  toast(t('cl.saved'));
+  render();
+}
+async function showDayReport() {
+  const iso = today();
+  const day = S.days[iso] ?? {};
+  const s = dayStats(S, iso);
+  await dialog(`<h3>📋 ${esc(t('cl.report'))}</h3><p class="muted">${esc(civilDate(iso))}${day.endedAt ? ` · ${esc(t('cl.closedAt', { time: clock(day.endedAt) }))}` : ''}</p>
+    ${reportRows(s)}${sessionsList(s)}
+    ${day.note ? `<h4>${esc(t('jr.note'))}</h4><p class="pre">${esc(day.note)}</p>` : ''}${day.plan ? `<h4>${esc(t('jr.plan'))}</h4><p class="pre">${esc(day.plan)}</p>` : ''}
+    <div class="row end"><button value="cancel" class="primary">${esc(t('hs.ok'))}</button></div>`);
 }
 function dayAttentionCard(iso) {
   const items = attention(S.works, iso, dayDiff);
@@ -609,6 +778,7 @@ function dayPortalCard() {
   return `<section class="card portal-card">
     <div class="card-h"><h3>🏪 ${esc(t('pt.title'))}</h3>${d ? `<span class="muted small">${esc(t('pt.dayOn', { n }))}</span>` : ''}</div>
     ${portal.err ? `<p class="warn-t">${esc(t(portal.err === 'key' ? 'pt.errKey' : 'pt.errNet'))}</p>` : `<p class="muted small">${esc(t('pt.dayHelp'))}</p>`}
+    ${d?.stats ? `<p class="small ${d.stats.unanswered ? 'warn-t' : 'muted'}">${esc(t('pt.stats', { v: d.stats.views, r: d.stats.requests, u: d.stats.unanswered }))}</p>` : ''}
     <div class="row">
       ${storeLink() ? `<a class="btn primary" href="${esc(storeLink())}" ${ext()}>${esc(t('pt.store'))}</a>` : ''}
       ${d ? `<button data-act="portal-req">${esc(t('pt.reqBtn'))}${d.requests.length ? ` (${newRequests(d.requests).length || d.requests.length})` : ''}</button>` : ''}
@@ -802,6 +972,7 @@ async function portalPublish() {
     if (picked && !photoBad) await addPhoto(w.id, picked, 'done').then(refreshPhotos).catch(() => {});
     w.portal = { ...np, id: saved.id, at: Date.now() };
     delete w.portal.gone;
+    delete w.cancelled; // снова выставлено — «Отменено» больше не показываем (запись об отмене осталась в истории)
     if (!p.id) logEvent(w, 'portal');
     w.updated = Date.now();
     commit();
@@ -887,16 +1058,8 @@ async function portalSync(w) {
   }
 }
 
-function unwritten() {
+
   const w = S.works.find((x) => x.id === workPage);
-  if (!w?.writtenAt) return;
-  delete w.writtenAt;
-  logEvent(w, 'unwritten');
-  w.updated = Date.now();
-  commit();
-  render();
-  toast(t('saved'));
-}
 // --- что именно пишется: амуд Сефер Торы, часть тфилина ---------------------------------------
 const TEF_PARTS = ['yad', 'r1', 'r2', 'r3', 'r4']; // шель яд; шель рош — 4 паршиот по порядку
 const TORAH_AMUDIM = 245;
@@ -1000,7 +1163,7 @@ async function startWriting(id) {
   delete day.endedAt;
   delete day.pausedAt;
   commit(true);
-  if (tab !== 'day') go('day');
+  if (tab !== 'day' && tab !== 'home') go('home'); // идущая работа — на «Главной»
   else render();
   toast(t('ses.startToast', { what: workLabel(w) }));
 }
@@ -1318,11 +1481,22 @@ function matches(w, q) {
   const hay = fold([workLabel(w), w.num, w.size, kindName(w.kind), w.title, w.client, w.buyer, w.magiah, w.note, w.klaf, w.ink, w.price, ...Object.values(w.info ?? {})].join(' '));
   return fold(q).split(/\s+/).filter(Boolean).every((part) => hay.includes(part.replace(/^№/, '')));
 }
+// Отбор в списке — по состоянию изделия: производство, продажа и долг считаются отдельно, поэтому одна работа
+// может попасть в «Продано» и в «Долг» сразу.
+const atSofer = (w) => !w.stages.sold && !w.stages.given;
+const WORK_FILTERS = {
+  active: (w) => !w.stages.sold,
+  writing: (w) => atSofer(w) && !isFinished(w) && !w.sentAt,
+  oncheck: (w) => atSofer(w) && !isFinished(w) && !!w.sentAt,
+  ready: (w) => atSofer(w) && isFinished(w),
+  sold: (w) => !!w.stages.sold,
+  debt: owes,
+  all: () => true,
+};
+const FILTER_NAME = { active: 'w.notSold', writing: 'w.fWriting', oncheck: 'w.fCheck', ready: 'w.fReady', sold: 'w.fSold', debt: 'w.fDebt', all: 'w.all' };
 function worksList() {
-  const shown = S.works.filter((w) => {
-    const st = stageOf(w)?.id ?? 'started';
-    return (workQuery || workFilter === 'all' || (workFilter === 'active' ? st !== 'sold' : st === workFilter)) && matches(w, workQuery);
-  });
+  const pick = WORK_FILTERS[workFilter] ?? WORK_FILTERS.active;
+  const shown = S.works.filter((w) => (workQuery || pick(w)) && matches(w, workQuery));
   return (workQuery ? `<p class="muted">${esc(t('w.found', { n: shown.length }))}</p>` : '') +
     (shown.length ? shown.map(workCard).join('') : `<p class="muted center">${esc(t(workQuery ? 'w.nothing' : 'w.empty'))}</p>`);
 }
@@ -1330,18 +1504,14 @@ function viewWorks() {
   if (checkOpen) return viewCheck();
   if (workPage && S.works.some((w) => w.id === workPage)) return viewWorkPage(workPage);
   workPage = null;
-  const counts = { all: S.works.length, active: 0 };
-  for (const st of STAGES) counts[st.id] = 0;
-  for (const w of S.works) {
-    const st = stageOf(w)?.id ?? 'started';
-    counts[st]++;
-    if (st !== 'sold') counts.active++;
-  }
-  const filters = [['active', t('w.notSold')], ...STAGES.map((s) => [s.id, t(`stage.${s.id}`)]), ['all', t('w.all')]];
+  if (!WORK_FILTERS[workFilter]) workFilter = 'active';
+  const counts = Object.fromEntries(Object.entries(WORK_FILTERS).map(([id, f]) => [id, S.works.filter(f).length]));
+  // пустые отборы не показываем (кроме выбранного, «Не продано» и «Все») — полоса не растягивается впустую
+  const filters = Object.keys(WORK_FILTERS).filter((id) => counts[id] || id === workFilter || id === 'active' || id === 'all').map((id) => [id, t(FILTER_NAME[id])]);
   const seg = `<div class="seg">${[['list', t('w.modeList')], ['cal', t('w.modeCal')]].map(([id, name]) => `<button class="${workMode === id ? 'on' : ''}" data-wmode="${id}">${esc(name)}</button>`).join('')}</div>`;
   if (workMode === 'cal') return seg + viewCalendar();
-  workQuery = '';
   return seg + `
+    <input type="search" id="wsearch" class="search" value="${esc(workQuery)}" placeholder="${esc(t('w.search'))}" aria-label="${esc(t('w.search'))}" autocomplete="off" enterkeyhint="search">
     <div class="chips">${filters.map(([id, name]) => `<button class="chip ${!workQuery && workFilter === id ? 'on' : ''}" data-filter="${id}">${esc(name)} <b>${counts[id]}</b></button>`).join('')}</div>
     <div class="row"><button class="primary" data-act="start-mezuzah">${esc(t('w.startMezuzah'))}</button><button data-act="start-tefillin">${esc(t('w.startTefillin'))}</button><button data-act="new-work">${esc(t('w.other'))}</button></div>
     <div id="wlist">${worksList()}</div>`;
@@ -1385,7 +1555,9 @@ function viewCheck() {
       ${chk.what === 'amud' ? `<input type="number" inputmode="numeric" min="1" max="245" data-chkamud value="${esc(chk.amud)}" placeholder="1–${AMUDIM}">` : ''}
       <div class="row"><label class="btn primary ${chk.busy ? 'off' : ''}">${esc(t(r ? 'fc.again' : 'fc.pick'))}<input type="file" accept="image/*" data-checkphoto hidden ${chk.busy ? 'disabled' : ''}></label></div>
       ${chk.busy ? `<p class="chk-wait"><i class="spin"></i> ${esc(t(`fc.stage.${chk.stage || 'python'}`))}</p>` : ''}
+      ${chk.failed && !chk.busy ? autoBanner(null) : ''}
       ${chk.error ? `<p class="warn-t">${esc(chk.error)}</p>` : ''}
+      ${chk.failed && !chk.busy && chk.file ? `<div class="row"><button data-act="chk-retry">${esc(t('ac.retry'))}</button></div>` : ''}
       ${!r && chk.msg ? `<p class="chk-ok">${esc(chk.msg)}</p>` : ''}
       ${chk.outbox ? `<p class="muted small">${esc(t('fc.share.wait', { n: chk.outbox }))}</p>` : ''}
     </section>`;
@@ -1409,17 +1581,20 @@ function viewCheck() {
       const n = byLevel(r.found, level).length;
       return n ? `<section class="card ${cls}"><h3>${esc(t(title, { n }))}</h3><ul class="chk-list">${li(level)}</ul></section>` : '';
     };
-    const nHard = byLevel(r.found, 'hard').length;
     const blocks = `${block('hard', 'chk-hard', 'fc.hard')}${block('soft', 'chk-soft', 'fc.soft')}${block('layout', 'chk-soft', 'fc.layout')}${block('gap', '', 'fc.gap')}`;
     h += `<section class="card">
         <h3>${esc(r.kind === 'mezuzah' ? t('fc.res.mezuzah') : t('fc.res.amud', { n: r.amud }))}</h3>
         <p>${esc(sumText(r))}</p>
         ${byLevel(r.found, 'warning').map((f) => `<p class="warn-t">${esc(findingText(f, t))}</p>`).join('')}
-        ${chk.verdict ? '' : statusHtml(r)}
+        ${autoBanner(r)}
         <p class="muted small">${esc(t('fc.notKosher'))}</p>
-        ${verdictHtml()}
-        <div class="row">${reviewItems().length ? `<button class="${chk.verdict ? '' : 'primary'}" data-act="rv-open" ${chk.busy ? 'disabled' : ''}>${esc(t(chk.verdict ? 'rv.again' : 'rv.open', { n: reviewItems().length }))}</button>` : chk.verdict ? '' : `<button class="primary" data-act="rv-confirm" ${chk.busy ? 'disabled' : ''}>${esc(t('rv.confirmClean'))}</button>`}
-          ${chk.full ? '' : `<button data-act="chk-full" ${chk.busy ? 'disabled' : ''}>📄 ${esc(t('fc.full.btn'))}</button>`}</div>
+        ${chk.full ? '' : `<div class="row"><button data-act="chk-full" ${chk.busy ? 'disabled' : ''}>📄 ${esc(t('fc.full.btn'))}</button></div>`}
+        <h4>${esc(t('sc.title'))}</h4>
+        ${verdictHtml() || `<p class="muted">${esc(t(reviewItems().length ? 'sc.none' : 'sc.noneClean'))}</p>`}
+        <div class="row">${reviewItems().length ? `<button class="${chk.verdict ? '' : 'primary'}" data-act="rv-open" ${chk.busy ? 'disabled' : ''}>${esc(t(chk.verdict ? 'rv.again' : 'rv.open', { n: reviewItems().length }))}</button>` : chk.verdict || r.poor ? '' : `<button class="primary" data-act="rv-confirm" ${chk.busy ? 'disabled' : ''}>${esc(t('rv.confirmClean'))}</button>`}</div>
+        <h4>${esc(t('mc.title'))}</h4>
+        <p class="muted small">${esc(t('mc.where'))}</p>
+        ${recordHtml()}
       </section>
       ${blocks}
       ${chk.full ? fullReportHtml(lang) : ''}
@@ -1575,69 +1750,128 @@ function rvAnswer(a) {
   rv.pos++;
   rvRender();
 }
-/** просмотр окончен: итог запоминается, буквы «всё в порядке» становятся образцами почерка */
+/** итог автоматического разбора — одной из четырёх плашек; res = null — разбор не получился */
+function autoBanner(res) {
+  const v = autoVerdict(res, chk.quality ?? []);
+  const q = (chk.quality ?? []).map((x) => t(`pq.${x}`)).join(', ');
+  const n = v.why === 'hard' ? v.hard : v.why === 'soft' ? v.soft || v.doubtful : v.layout;
+  return `<div class="auto-v ${v.level}" id="chk-auto"><small>${esc(t('ac.title'))}</small><b>${esc(t(`ac.${v.level}`))}</b>
+    <p>${esc(t(`ac.note.${v.why || 'green'}`, { n }))}</p>${q ? `<p class="small">${esc(t('pq.is', { q }))}</p>` : ''}</div>`;
+}
+/** просмотр окончен: итог запоминается. Буквы образцами почерка сами не становятся — только по отдельной кнопке */
 async function rvDone() {
   const items = reviewItems();
   const ans = items.map((_, i) => rv.ans[i] ?? 'ok');
-  chk.verdict = { at: Date.now(), ans, errors: ans.filter((a) => a === 'err').length, total: items.length, marked: chk.verdict?.marked ?? null };
+  chk.verdict = { at: Date.now(), ans, errors: ans.filter((a) => a === 'err').length, total: items.length };
   rvClose();
-  // при повторном просмотре софер мог назвать ошибкой букву, которая уже стала образцом почерка: её нужно убрать.
+  // при повторном просмотре софер мог назвать ошибкой букву, которую уже добавил в образцы почерка: её нужно убрать.
   // Убрать можно только всё добавленное из этой проверки разом — убираем и возвращаем остальное.
   const errIds = new Set(items.filter((it, i) => ans[i] === 'err' && it.d).map((it) => it.d.i));
-  let keep = [];
   if ([...errIds].some((i) => chk.learned.has(i))) {
-    keep = [...chk.learned].filter((i) => !errIds.has(i));
+    const keep = [...chk.learned].filter((i) => !errIds.has(i));
     const all = chk.addedAll;
     await chkForget(chk.res.tag);
     if (all && !chk.error) await chkLearn('ok');
+    if (keep.length && !chk.error) await chkLearn(keep);
   }
-  const good = [...new Set([...keep, ...items.filter((it, i) => ans[i] === 'ok' && it.d).map((it) => it.d.i)])].filter((i) => !chk.learned.has(i));
-  if (good.length && !chk.error) await chkLearn(good);
-  // работа уже отмечена по прежнему итогу — отметка должна говорить то же, что итог на экране
-  const w = chk.verdict.marked && S.works.find((x) => x.id === chk.verdict.marked);
-  if (w && w.photoCheck?.errors !== chk.verdict.errors) {
-    w.photoCheck = { at: chk.verdict.at, errors: chk.verdict.errors };
+  const w = chk.rec && S.works.find((x) => x.id === chk.rec.workId);
+  if (w && setSofer(w, chk.rec.id, chk.verdict)) {
     logEvent(w, 'photocheck', { n: chk.verdict.errors });
     w.updated = Date.now();
     commit();
-    toast(t('rv.remarked'));
   }
   chk.msg = '';
   render();
   $('#chk-verdict')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
-/** итог проверки, подтверждённый софером, — в карточке результата */
+/** буквы, которые софер при просмотре назвал правильными и которые ещё не добавлены в образцы */
+const rvGood = () => (chk.verdict ? reviewItems().filter((it, i) => chk.verdict.ans[i] === 'ok' && it.d && !chk.learned.has(it.d.i)).map((it) => it.d.i) : []);
+/** просмотр софера — в карточке результата, отдельно от итога программы */
 function verdictHtml() {
   const v = chk.verdict;
   if (!v) return '';
   const lang = document.documentElement.lang || 'ru';
   const errs = reviewItems().filter((_, i) => v.ans[i] === 'err');
-  const w = v.marked && S.works.find((x) => x.id === v.marked);
+  const good = rvGood();
   return `<div class="verdict ${v.errors ? 'bad' : 'good'}" id="chk-verdict">
     <p class="rv-big ${v.errors ? 'bad' : 'good'}">${esc(v.errors ? t('rv.sumErr', { n: v.errors }) : t('rv.sumOk'))}</p>
     <p class="muted small">${esc(t('rv.by', { date: shortDate(v.at) }))}</p>
     ${errs.length ? `<ul class="chk-list">${errs.map((it) => rvLine(it, lang)).join('')}</ul>` : ''}
-    ${w ? `<p class="chk-ok">${esc(t('rv.marked', { work: workLabel(w) }))}</p>` : `<div class="row"><button class="primary" data-act="rv-mark">${esc(t('rv.mark'))}</button></div>`}
+    ${good.length ? `<div class="row"><button class="small" data-act="rv-learn" ${chk.busy ? 'disabled' : ''}>${esc(t('sc.learn', { n: good.length }))}</button></div><p class="muted small">${esc(t('sc.learnNote'))}</p>` : ''}
   </div>`;
 }
-/** отметка в работе: «проверена по фото» — запись в истории и значок; этап «проверено магиа» не трогается */
+/** запись проверки в изделие: кнопка или отметка, что уже записано */
+function recordHtml() {
+  const w = chk.rec && S.works.find((x) => x.id === chk.rec.workId);
+  return w ? `<p class="chk-ok">${esc(t('ck.recorded', { work: workLabel(w) }))} <button class="link" data-open="${w.id}">${esc(t('ses.card'))} →</button></p>`
+    : `<div class="row"><button class="${chk.verdict ? 'primary' : ''}" data-act="rv-mark" ${chk.busy ? 'disabled' : ''}>${esc(t('ck.rec'))}</button></div>`;
+}
+/**
+ * Запись проверки в изделие: всегда новая запись истории — итог программы, версия, ктав. Просмотр софера
+ * дописывается в эту же запись, заключение магиа — в карточке изделия. Этап «проверено магиа» не трогается.
+ */
 async function rvMark() {
-  const v = chk.verdict;
-  if (!v) return;
-  const kind = chk.res?.kind === 'mezuzah' ? 'mezuzah' : null;
-  const list = S.works.filter((w) => !w.stages.sold && !w.stages.given && (!kind || w.kind === kind));
+  if (!chk.res || chk.rec) return;
+  const kind = chk.res.kind === 'mezuzah' ? 'mezuzah' : null;
+  const list = S.works.filter((w) => !w.stages.given && !w.cancelled && (!kind || w.kind === kind));
   if (!list.length) return toast(t('rv.noWorks'));
-  const r = await dialog(`<h3>${esc(t('rv.markQ'))}</h3><label><select name="w">${list.map((w) => `<option value="${w.id}">${esc(workLabel(w))}</option>`).join('')}</select></label><p class="muted small">${esc(t('rv.markNote'))}</p>${btns(t('rv.mark'))}`);
+  const r = await dialog(`<h3>${esc(t('ck.recQ'))}</h3><label><select name="w">${list.map((w) => `<option value="${w.id}">${esc(workLabel(w))}</option>`).join('')}</select></label><p class="muted small">${esc(t('ck.recNote'))}</p>${btns(t('ck.rec'))}`);
   if (r.v !== 'ok') return;
   const w = S.works.find((x) => x.id === r.form.w.value);
   if (!w) return;
-  w.photoCheck = { at: v.at, errors: v.errors };
-  logEvent(w, 'photocheck', { n: v.errors });
+  const rec = addCheck(w, newCheck(chk.res, { algo: VERSION, ktav: ktavShare.chosenKtav(), quality: chk.quality ?? [] }));
+  logEvent(w, 'autocheck', { res: rec.auto.level });
+  if (chk.verdict && setSofer(w, rec.id, chk.verdict)) logEvent(w, 'photocheck', { n: chk.verdict.errors });
   w.updated = Date.now();
-  v.marked = w.id;
+  chk.rec = { workId: w.id, id: rec.id };
   commit();
   render();
-  toast(t('rv.markedToast'));
+  toast(t('ck.toast'));
+}
+/** история проверок по фото в карточке изделия: программа, софер и магиа — тремя раздельными строками */
+function checkRow(c, n, w) {
+  const a = c.auto;
+  const meta = [shortDate(c.at), c.prev ? t('ck.re') : '', c.algo ? t('ck.algo', { v: c.algo }) : '', c.ktav ? t(`fc.ktav.${c.ktav}`) : ''].filter(Boolean).join(' · ');
+  const q = a?.quality?.length ? ` · ${t('pq.is', { q: a.quality.map((x) => t(`pq.${x}`)).join(', ') })}` : '';
+  const mg = c.magiah;
+  return `<div class="ck" data-check="${c.id}">
+    <p class="ck-h"><b>${esc(t('ck.n', { n }))}</b> <small>${esc(meta)}</small></p>
+    <table class="kv">
+      <tr><td>${esc(t('ck.auto'))}</td><td>${a ? `<i class="dot ${a.level}"></i>${esc(t(`ac.${a.level}`))}${a.level === 'red' || a.level === 'orange' ? `<br><small>${esc(t('ck.counts', { hard: a.hard, soft: a.soft || (a.hard ? 0 : a.doubtful) }))}${esc(q)}</small>` : q ? `<br><small>${esc(q.slice(3))}</small>` : ''}` : `<span class="muted">${esc(t('ck.autoNone'))}</span>`}</td></tr>
+      <tr><td>${esc(t('ck.sofer'))}</td><td>${c.sofer ? `${esc(c.sofer.errors ? t('ck.soferErr', { n: c.sofer.errors }) : t('ck.soferOk'))}<br><small>${esc(shortDate(c.sofer.at))}</small>` : `<span class="muted">${esc(t('ck.soferNone'))}</span>`}</td></tr>
+      <tr><td>${esc(t('ck.magiah'))}</td><td>${mg ? `${esc(t(`mc.r.${mg.result}`))}<br><small>${esc([mg.by, shortDate(mg.at)].filter(Boolean).join(' · '))}${mg.note ? ` — ${esc(mg.note)}` : ''}</small>` : `<span class="muted">${esc(t('mc.none'))}</span>`}</td></tr>
+    </table>
+    <div class="row"><button class="small" data-magiah="${c.id}">${esc(t(mg ? 'mc.change' : 'mc.add'))}</button></div></div>`;
+}
+function checksCard(w) {
+  const list = w.checks ?? [];
+  if (!list.length) return '';
+  const rows = list.map((c, i) => checkRow(c, i + 1, w)).reverse();
+  return `<section class="card checks"><h3>🔍 ${esc(t('ck.title'))}</h3>
+    ${rows[0]}
+    ${rows.length > 1 ? `<details><summary>${esc(t('ck.older', { n: rows.length - 1 }))}</summary>${rows.slice(1).join('')}</details>` : ''}
+    <p class="muted small">${esc(t('fc.notKosher'))}</p></section>`;
+}
+async function magiahDialog(workId, checkId) {
+  const w = S.works.find((x) => x.id === workId);
+  const c = w?.checks?.find((x) => x.id === checkId);
+  if (!c) return;
+  const m = c.magiah;
+  const iso = (ms) => { const d = new Date(ms); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+  const r = await dialog(`<h3>${esc(t('mc.title'))}</h3>
+    <label>${esc(t('mc.result'))}<select name="result">${MAGIAH.map((x) => `<option value="${x}" ${m?.result === x ? 'selected' : ''}>${esc(t(`mc.r.${x}`))}</option>`).join('')}</select></label>
+    <label>${esc(t('mc.by'))}<input name="by" value="${esc(m?.by ?? w.magiah ?? '')}"></label>
+    <label>${esc(t('mc.date'))}<input type="date" name="on" value="${iso(m?.at ?? Date.now())}" max="${iso(Date.now())}"></label>
+    <label>${esc(t('mc.note'))}<textarea name="note" rows="2">${esc(m?.note ?? '')}</textarea></label>
+    <p class="muted small">${esc(t('mc.hint'))}</p>${btns(t('save'))}`);
+  if (r.v !== 'ok') return;
+  const f = r.form;
+  const at = f.on.value ? noonOf(f.on.value) : Date.now();
+  if (!setMagiah(w, c.id, { at, by: f.by.value, result: f.result.value, note: f.note.value })) return;
+  logEvent(w, 'magiahcheck', { res: f.result.value, ...(f.by.value.trim() ? { info: f.by.value.trim() } : {}) });
+  w.updated = Date.now();
+  commit();
+  render();
 }
 /** полный отчёт: каждая буква алфавита — названием и листом всех её вырезок, чтобы софер увидел разбор глазами */
 // готовый HTML: буква — в <bdi>, иначе число после неё встаёт не на своё место
@@ -1680,7 +1914,7 @@ ${f.letters.map((l) => `<h2>${fullTitle(l, lang)} — ${l.n}${fullMeta(l) ? ` <s
 const dropFull = () => { chk.full?.letters.forEach((l) => URL.revokeObjectURL(l.url)); chk.full = null; };
 const COV_MIN = 5; // как MIN_SAMPLES в check_photo.py
 const AMUDIM = 245; // амудим в эталоне свитка (reference.json)
-const MARK_COLOR = { ok: '#2E9E5B', unsure: '#E08A00', bad: '#D92D20' };
+const MARK_COLOR = { ok: '#2F7D55', unsure: '#C97A12', bad: '#B3372B' };
 function fillCheck() {
   const r = chk.res;
   const c = $('#chk-canvas');
@@ -1782,9 +2016,15 @@ function runCheck(file) {
     chk.res.doubtful.forEach((d) => URL.revokeObjectURL(d.url));
   }
   dropFull();
-  Object.assign(chk, { res: null, msg: '', learned: new Set(), addedAll: false, verdict: null });
+  Object.assign(chk, { res: null, msg: '', learned: new Set(), addedAll: false, verdict: null, rec: null, quality: [], failed: false, file });
   return chkBusy(async (stage) => {
-    chk.res = await photoCheck.checkPhoto(file, what, stage);
+    chk.quality = await photoCheck.quality(file).catch(() => []);
+    try {
+      chk.res = await photoCheck.checkPhoto(file, what, stage);
+    } catch (e) {
+      chk.failed = true; // разбор не получился: серый итог и предложение повторить
+      throw e;
+    }
     chk.cov = await photoCheck.start();
     chk.cov = { ...chk.cov, ...(await photoCheck.coverageNow()) };
   });
@@ -1857,18 +2097,29 @@ const chkForget = (tag) => chkBusy(async (stage) => {
 });
 
 const overdue = (w) => w.due && !w.stages.sold && !w.stages.given && w.due < today();
+/** плашки состояния: производство всегда, продажа, оплата и передача — когда есть что показать */
+function lifeChips(w) {
+  const pr = prodOf(w);
+  const sale = saleOf(w);
+  const pay = payOf(w);
+  const chip = (text, color, cls = '') => `<i class="lchip ${cls}" style="--c:${color}">${esc(text)}</i>`;
+  return `<div class="lchips">${chip(t(`prod.${pr.id}`), pr.color)}${sale !== 'none' ? chip(t(`sale.${sale}`), SALE_COLOR[sale]) : ''}${
+    pay.state === 'paid' || pay.state === 'part' || owes(w) ? chip(pay.state === 'part' ? `${t('pay.part')} · ${t('pay.left', { n: money(pay.left) })}` : t(`pay.${pay.state}`), pay.state === 'paid' ? '#315B4B' : '#8A5A0B', pay.state === 'paid' ? '' : 'hollow') : ''}${
+    handOf(w) === 'given' ? chip(t('hand.given'), '#5E4A8A') : ''}</div>`;
+}
 function workCard(w) {
-  const nx = nextStage(w);
+  const nx = atSofer(w) ? prodNext(w) : null;
   const ps = photoSum[w.id];
   const meta = [w.client && `${t('w.client')}: ${w.client}`, w.due && `${t('w.due')}: ${shortDate(at(w.due, 12).getTime())}`].filter(Boolean);
   return `
     <section class="card work">
       <div class="work-h" data-open="${w.id}">${thumb(w)}<span class="wl-t"><b>${esc(workLabel(w))}</b>${meta.length ? `<small>${esc(meta.join(' · '))}</small>` : ''}</span>
-        <span class="badges">${ps ? `<i class="badge">${esc(t('w.photoN', { n: ps.n }))}</i>` : ''}${w.photoCheck ? `<i class="badge ${w.photoCheck.errors ? 'late' : 'paid'}">${esc(t(w.photoCheck.errors ? 'w.pcErr' : 'w.pcOk', { n: w.photoCheck.errors }))}</i>` : ''}${w.price ? `<i class="badge ${w.paid ? 'paid' : 'unpaid'}">${esc(t(w.paid ? 'w.paid' : 'w.unpaid'))}</i>` : ''}${overdue(w) ? `<i class="badge late">${esc(t('w.overdue'))}</i>` : ''}</span></div>
-      <ol class="line">${STAGES.map((st) => `<li class="${w.stages[st.id] ? 'on' : ''}" style="--c:${st.color}"><span>${esc(t(`stage.${st.id}`))}</span><small>${w.stages[st.id] ? shortDate(w.stages[st.id]) : '—'}</small>${w.info?.[st.id] ? `<small class="info">${esc(w.info[st.id])}</small>` : ''}</li>`).join('')}</ol>
+        <span class="badges">${ps ? `<i class="badge">${esc(t('w.photoN', { n: ps.n }))}</i>` : ''}${w.photoCheck ? `<i class="badge ${w.photoCheck.errors ? 'late' : 'paid'}">${esc(t(w.photoCheck.errors ? 'w.pcErr' : 'w.pcOk', { n: w.photoCheck.errors }))}</i>` : ''}${overdue(w) ? `<i class="badge late">${esc(t('w.overdue'))}</i>` : ''}</span></div>
+      ${lifeChips(w)}
       ${w.note ? `<p class="muted">${esc(w.note)}</p>` : ''}
       <div class="row">
-        ${nx ? `<button class="primary" style="background:${nx.color}" data-advance="${w.id}">✓ ${esc(t(`stage.${nx.id}`))}</button>` : `<span class="muted">${esc(t('w.doneSold'))}</span>`}
+        ${nx ? `<button class="primary" style="background:${nx.color}" data-advance="${w.id}">✓ ${esc(t(`prod.${nx.id}`))}</button>` : ''}
+        ${owes(w) ? `<button data-life="pay" data-id="${w.id}">${esc(t('life.payAdd'))}</button>` : ''}
         <button class="ghost" data-open="${w.id}">${esc(t('w.open'))}</button>
       </div>
     </section>`;
@@ -1919,7 +2170,7 @@ function viewCalendar() {
   const late = dues.filter((w) => w.due < iso);
   const soon = dues.filter((w) => w.due >= iso && w.due <= addDays(iso, 30));
   const toCheck = S.works.filter((w) => !w.stages.checked && !w.stages.given && !w.stages.sold);
-  const toGive = S.works.filter((w) => w.stages.checked && !w.stages.given && !w.stages.sold);
+  const toGive = S.works.filter((w) => (isFinished(w) || w.stages.sold) && !w.stages.given);
   const checks = S.settings.recheckOn === false ? [] : S.works.map((w) => ({ w, d: nextCheck(w) })).filter((x) => x.d && x.d <= addDays(iso, 60)).sort((a, b) => (a.d < b.d ? -1 : 1));
   const h = hebrewParts(iso);
   const elul = S.settings.elulOn !== false && h.month === 'Elul' ? clientItems(S.works, at(addDays(iso, 1 - h.day), 0).getTime()) : [];
@@ -1940,7 +2191,7 @@ function viewCalendar() {
       ${block(t('cal.lateT'), late, (w) => agendaRow(w, dueText(w), 'late'))}
       ${block(t('cal.soonT'), soon, (w) => agendaRow(w, dueText(w), w.due <= addDays(iso, 2) ? 'near' : ''))}
       ${block(t('cal.toCheck'), toCheck, (w) => agendaRow(w, t('cal.since', { n: dayDiff(iso, isoOf(w.stages.started)) })))}
-      ${block(t('cal.toGive'), toGive, (w) => agendaRow(w, t('cal.since', { n: dayDiff(iso, isoOf(w.stages.checked)) })))}
+      ${block(t('cal.toGive'), toGive, (w) => agendaRow(w, t('cal.since', { n: dayDiff(iso, isoOf(w.stages.sold || w.stages.checked || w.readyAt)) })))}
       ${elul.length ? `<h4>🕯 ${esc(t('rc.elulT'))} <span class="muted">${elul.length}</span></h4><p class="muted small">${esc(t('rc.elulNote'))}</p><ul class="wlist">${elul.map((w) => agendaRow(w, String(new Date(w.stages.given || w.stages.sold).getFullYear()))).join('')}</ul>` : ''}
       ${checks.length ? `<h4>${esc(t('rc.calT'))} <span class="muted">${checks.length}</span></h4><ul class="wlist">${checks.slice(0, 12).map(({ w, d }) => agendaRow(w, d < iso ? t('cal.late', { n: dayDiff(iso, d) }) : yearDate(d), d < iso ? 'late' : '')).join('')}</ul>` : ''}
       ${late.length + soon.length + toCheck.length + toGive.length + checks.length + elul.length ? '' : `<p class="muted">${esc(t('cal.empty'))}</p>`}
@@ -2040,26 +2291,190 @@ async function scanPhoto(file) {
   else toast(t('qr.notFound'));
 }
 const defaultCat = (w) => (w.stages.sold || w.stages.given ? 'done' : w.stages.checked ? 'check' : photoSum[w.id] ? 'process' : 'start');
+const MARKS = [...PROD.map((x) => x.id), 'sold', 'given'];
+const markName = (what) => t(PROD.some((x) => x.id === what) ? `prod.${what}` : what === 'given' ? 'hand.given' : `sale.${what}`);
+function histText(h) {
+  const why = h.why ? ` — ${t('h.why', { why: h.why })}` : '';
+  const info = h.info ? ` — ${h.info}` : '';
+  const on = h.on ? ` (${shortDate(h.on)})` : '';
+  switch (h.type) {
+    case 'started': case 'written': case 'sent': case 'checked': case 'ready': case 'sold': case 'reserved': case 'given':
+      return `${markName(h.type)}${info}${on}`;
+    case 'payment':
+      return h.sum ? `${t('h.payment', { n: money(h.sum) })}${h.how ? ` · ${t(`pay.how.${h.how}`)}` : ''}${info}${h.on ? ` · ${t('h.on', { date: shortDate(h.on) })}` : ''}` : t('h.paymentFlag');
+    case 'payvoid': return `${h.sum ? t('h.payvoid', { n: money(h.sum) }) : t('h.payvoidFlag')}${why}`;
+    case 'undo': return `${t('h.undo', { what: markName(h.what), date: shortDate(h.was) })}${info}${why}`;
+    case 'date': return t('h.date', { what: markName(h.what), from: shortDate(h.was), to: shortDate(h.to) });
+    case 'field': {
+      const show = (v) => (!v ? '—' : h.what === 'due' ? shortDate(at(v, 12).getTime()) : v);
+      return t('h.field', { what: t(`w.${h.what}`), from: show(h.from), to: show(h.to) });
+    }
+    case 'doc': return t('h.doc', { name: t(`doc.${h.doc}`), num: h.num, n: h.ver });
+    case 'photo': return t('h.photo', { n: h.n ?? 1 });
+    case 'photocheck': return t(h.n ? 'h.photocheckErr' : 'h.photocheckOk', { n: h.n });
+    case 'autocheck': return t('h.autocheck', { res: t(`ac.${h.res}`) });
+    case 'magiahcheck': return `${t('h.magiahcheck', { res: t(`mc.r.${h.res}`) })}${info}`;
+    case 'session': return `${t('h.session', { time: dur(h.ms ?? 0) })}${h.part ? ` — ${partLabel(h.part)}` : ''}${info}`;
+    default: return `${t(`h.${h.type}`)}${h.type === 'unportal' ? info : ''}`;
+  }
+}
+/**
+ * «Состояние изделия»: производство, продажа, оплата и передача — четыре строки, у каждой своё состояние и свои
+ * действия. Продать можно и неоплаченное, и непереданное; отмена спрашивает причину и остаётся в истории.
+ */
+function lifeBlock(w) {
+  const pr = prodOf(w);
+  const nx = prodNext(w);
+  const sale = saleOf(w);
+  const pay = payOf(w);
+  const given = w.stages.given;
+  const btn = (act, text, cls = '', arg = '') => `<button class="${cls}" data-life="${act}" data-id="${w.id}"${arg ? ` data-arg="${arg}"` : ''}>${esc(text)}</button>`;
+  const undo = (what) => btn('undo', t('life.undo'), 'link', what);
+  const line = (key, state, color, note, acts) => `
+    <div class="life-row" data-row="${key}">
+      <span class="life-k">${esc(t(`life.${key}`))}</span>
+      <span class="life-v"><b style="--c:${color}">${esc(state)}</b>${note ? `<small>${esc(note)}</small>` : ''}</span>
+      <span class="life-a">${acts}</span>
+    </div>`;
+  const prodNote = [shortDate(prodAt(w, pr.id)), (pr.id === 'sent' || pr.id === 'checked') && w.magiah].filter(Boolean).join(' · ');
+  const saleNote =
+    sale === 'sold' ? [shortDate(w.stages.sold), w.buyer].filter(Boolean).join(' · ')
+    : sale === 'reserved' ? [shortDate(w.reserved.at), w.reserved.for && t('life.for', { name: w.reserved.for })].filter(Boolean).join(' · ')
+    : sale === 'listed' ? t('life.listedNote')
+    : sale === 'cancelled' ? [shortDate(w.cancelled.at), w.cancelled.why && t('life.cancelWhy', { why: w.cancelled.why })].filter(Boolean).join(' · ')
+    : '';
+  const payNote = pay.total > 0 ? [t('pay.got', { got: money(pay.got), total: money(pay.total) }), pay.left > 0 && pay.got > 0 && t('pay.left', { n: money(pay.left) })].filter(Boolean).join(' · ') : pay.state === 'paid' && w.paid ? shortDate(w.paid) : '';
+  return `
+    <h3>${esc(t('life.title'))}</h3>
+    <div class="life">
+      ${line('prod', t(`prod.${pr.id}`), pr.color, prodNote, `${nx ? btn('prod', `✓ ${t(`prod.${nx.id}`)}`, 'primary') : ''}${pr.id !== 'started' ? undo(pr.id) : ''}`)}
+      <ol class="line">${PROD.map((x) => `<li class="${prodAt(w, x.id) ? 'on' : ''}" style="--c:${x.color}"><span>${esc(t(`prod.${x.id}`))}</span><small>${prodAt(w, x.id) ? shortDate(prodAt(w, x.id)) : '—'}</small></li>`).join('')}</ol>
+      ${line('sale', t(`sale.${sale}`), SALE_COLOR[sale], saleNote,
+        sale === 'sold' ? undo('sold') : `${btn('sell', `✓ ${t('life.sell')}`, 'primary')}${sale === 'reserved' ? undo('reserved') : btn('reserve', t('life.reserve'))}`)}
+      ${line('pay', t(`pay.${pay.state}`), pay.state === 'paid' ? '#315B4B' : pay.state === 'none' ? '#7D7468' : '#8A5A0B', payNote,
+        pay.state === 'paid' ? (pay.total > 0 ? '' : btn('payclear', t('life.undo'), 'link')) : btn('pay', t('life.payAdd'), pay.state === 'none' ? '' : 'primary'))}
+      ${line('hand', t(`hand.${given ? 'given' : 'not'}`), given ? '#5E4A8A' : '#7D7468', given ? [shortDate(given), w.info?.given].filter(Boolean).join(' · ') : '',
+        given ? undo('given') : btn('hand', `✓ ${t('life.handOver')}`, sale === 'sold' ? 'primary' : ''))}
+    </div>`;
+}
+/** паспорт изделия по разделам: идентификация, материалы, производство, проверка, продажа, оплата, передача, обслуживание */
+function passport(w) {
+  const row = (k, v, raw = false) => (v ? `<tr><td>${esc(t(k))}</td><td>${raw ? v : esc(v)}</td></tr>` : '');
+  const day = (ts) => (ts ? civilDate(todayISO(new Date(ts))) : '');
+  const part = (key, rows) => (rows ? `<tr class="kv-h"><th colspan="2">${esc(t(`ps.${key}`))}</th></tr>${rows}` : '');
+  const pay = payOf(w);
+  const sale = saleOf(w);
+  const sessions = S.sessions.filter((r) => r.workId === w.id).length + (S.session?.workId === w.id ? 1 : 0);
+  const pays = Array.isArray(w.payments) ? [...w.payments].sort((a, b) => a.at - b.at) : [];
+  const payRows = pays.map((p) => `<tr class="${p.void ? 'void' : ''}"><td>${esc(shortDate(p.at))}${p.how ? ` · ${esc(t(`pay.how.${p.how}`))}` : ''}${p.note ? `<br><small class="muted">${esc(p.note)}</small>` : ''}${
+    p.void ? `<br><small class="muted">${esc(t('pay.voided'))} ${esc(shortDate(p.void.at))}${p.void.why ? ` — ${esc(p.void.why)}` : ''}</small>` : ''}</td><td><span class="sum">${esc(money(p.sum))}</span>${
+    p.void ? '' : `<br><button class="link" data-life="void" data-id="${w.id}" data-arg="${esc(p.id)}">${esc(t('pay.void'))}</button>`}</td></tr>`).join('');
+  return `<table class="kv">
+    ${part('id', row('w.number', String(w.num)) + row('w.what', kindName(w.kind)) + row('w.size', w.size) + row('w.title', w.title) + row('w.started', day(w.stages.started)) + row('ps.uid', `<code>${esc(w.id)}</code>`, true))}
+    ${part('materials', row('w.klaf', w.klaf) + row('w.ink', w.ink))}
+    ${part('prod', (workMs(S, w.id) >= 60000 ? row('ps.writing', t('ps.sessions', { time: dur(workMs(S, w.id)), n: sessions })) : '') + row('prod.written', day(w.writtenAt))
+      + (hasParts(w) && partsSummary(w) ? row(w.kind === 'sefer' ? 'part.amudim' : 'part.parts', partsSummary(w)) : '')
+      + (w.due ? row('w.due', `${esc(civilDate(w.due))}${overdue(w) ? ` · <b class="warn-t">${esc(t('w.overdue'))}</b>` : ''}`, true) : '') + row('prod.ready', day(w.readyAt)))}
+    ${part('check', row('w.magiah', w.magiah) + row('prod.sent', day(w.sentAt)) + row('prod.checked', day(w.stages.checked))
+      + (w.photoCheck ? row('ps.photoCheck', t(w.photoCheck.errors ? 'w.pcErr' : 'w.pcOk', { n: w.photoCheck.errors })) : ''))}
+    ${part('sale', (sale !== 'none' ? row('life.sale', t(`sale.${sale}`)) : '') + row('w.client', w.client) + row('w.buyer', w.buyer) + row('ps.reservedFor', w.reserved?.for) + row('w.price', w.price) + row('sale.sold', day(w.stages.sold)))}
+    ${part('pay', pay.state === 'none' ? '' : row('life.pay', `<b class="${pay.state === 'paid' ? 'ok' : 'warn-t'}">${esc(t(`pay.${pay.state}`))}</b>${pay.total > 0 && pay.left > 0 ? ` · ${esc(t('pay.left', { n: money(pay.left) }))}` : ''}`, true) + payRows)}
+    ${part('hand', (w.stages.given ? row('hand.given', day(w.stages.given)) + row('ps.receiver', w.info?.given) : '') + row('w.phone', w.phone))}
+    ${part('service', nextCheck(w) ? row('rc.next', `${esc(yearDate(nextCheck(w)))}${nextCheck(w) < today() ? ` · <b class="warn-t">${esc(t('rc.overdue'))}</b>` : ''}${w.lastCheck ? `<br><small class="muted">${esc(t('rc.last', { d: shortDate(w.lastCheck) }))}</small>` : ''}`, true) : '')}
+    ${row('w.note', w.note)}
+  </table>`;
+}
+// --- документы изделия -----------------------------------------------------------------------
+const DOC_ICON = { card: '🪪', magiah: '🔍', receipt: '🧾', handover: '🤝', service: '🗓' };
+const DOC_PHOTOS = 6;
+function docsCard(w) {
+  const issued = [...(w.docs ?? [])].sort((a, b) => b.at - a.at);
+  return `<section class="card">
+    <h3>📄 ${esc(t('doc.title'))}</h3>
+    <p class="muted small">${esc(t('doc.intro'))}</p>
+    <div class="doc-btns">${DOC_TYPES.map((d) => `<button data-doc="${d}"><span>${DOC_ICON[d]}</span>${esc(t(`doc.${d}`))}</button>`).join('')}</div>
+    ${issued.length ? `<h4>${esc(t('doc.issued'))}</h4><ul class="hist">${issued.map((d) => `<li><small>${esc(shortDate(d.at))}</small> ${esc(t(`doc.${d.type}`))} · ${esc(t('doc.num', { num: d.num }))} · ${esc(t('doc.ver', { n: d.ver }))}</li>`).join('')}</ul>` : ''}
+  </section>`;
+}
+/** документ пишется на выбранном языке: на время сборки язык приложения переключается и возвращается обратно */
+async function inLang(code, fn) {
+  const was = lang();
+  setLang(code);
+  setDateLang(LANGS[lang()].locale);
+  try {
+    return await fn();
+  } finally {
+    setLang(was);
+    setDateLang(LANGS[lang()].locale);
+  }
+}
+async function makeDoc(id, type) {
+  const w = S.works.find((x) => x.id === id);
+  if (!w || !DOC_TYPES.includes(type)) return;
+  const st = S.settings;
+  const photos = type === 'card' ? await listPhotos(w.id).catch(() => []) : [];
+  const r = await dialog(
+    `<h3>${DOC_ICON[type]} ${esc(t(`doc.${type}`))}</h3>
+     <p class="muted">${esc(workLabel(w))}</p>
+     ${type === 'card' ? `<p class="muted small">${esc(t('doc.cardWho'))}</p>` : ''}
+     <label>${esc(t('doc.lang'))}</label><select name="lang">${Object.entries(LANGS).map(([k, v]) => `<option value="${k}" ${k === lang() ? 'selected' : ''}>${esc(v.name)}</option>`).join('')}</select>
+     ${photos.length ? `<label class="sw"><input type="checkbox" name="photos" checked> ${esc(t('doc.withPhotos', { n: DOC_PHOTOS }))}</label>` : ''}
+     <details ${st.docName ? '' : 'open'}><summary>${esc(t('doc.seller'))}</summary>
+       <label>${esc(t('doc.sName'))}<input name="sname" autocomplete="name" value="${esc(st.docName || portal.data?.sofer?.name || '')}"></label>
+       <label>${esc(t('doc.sContact'))}<input name="scontact" autocomplete="off" value="${esc(st.docContact)}"></label>
+       <label>${esc(t('doc.sDetails'))}<textarea name="sdetails" rows="2">${esc(st.docDetails)}</textarea></label>
+       <p class="muted small">${esc(t('doc.sNote'))}</p></details>
+     ${btns(t('doc.make'))}`,
+  );
+  if (r.v !== 'ok') return;
+  const f = r.form;
+  Object.assign(st, { docName: f.sname.value.trim(), docContact: f.scontact.value.trim(), docDetails: f.sdetails.value.trim() });
+  const withPhotos = !!f.photos?.checked;
+  const code = f.lang.value;
+  toast(t('doc.busy'));
+  try {
+    // сначала готовая работа, потом остальные — самые новые; в документ идёт не больше шести снимков
+    const picked = withPhotos ? [...photos].sort((a, b) => (b.cat === 'done') - (a.cat === 'done') || (b.at ?? 0) - (a.at ?? 0)).slice(0, DOC_PHOTOS) : [];
+    const urls = (await Promise.all(picked.map((ph) => photoUrl(ph.id).catch(() => '')))).filter(Boolean);
+    const doc = issueDoc(S, w, type);
+    const { bytes, title } = await inLang(code, async () => {
+      const sessions = S.sessions.filter((x) => x.workId === w.id).length + (S.session?.workId === w.id ? 1 : 0);
+      const day = (ts) => (ts ? yearDate(todayISO(new Date(ts))) : '');
+      const spec = docSpec(type, w, {
+        t, day, money, label: workLabel(w), kind: kindName(w.kind), size: w.size ? sizeLabel(w) : '', doc,
+        seller: { name: st.docName, contact: st.docContact, details: st.docDetails },
+        writing: workMs(S, w.id) >= 60000 ? t('ps.sessions', { time: dur(workMs(S, w.id)), n: sessions }) : '',
+        parts: hasParts(w) ? partsSummary(w) : '', partsLabel: t(w.kind === 'sefer' ? 'part.amudim' : 'part.parts'),
+        nextCheck: nextCheck(w) ? yearDate(nextCheck(w)) : '', hist: histText, photos: urls.length,
+      });
+      return {
+        title: spec.title,
+        bytes: await renderPdf(spec, { dir: dir(), qr: qrText(w), photos: urls, page: (n, of) => t('doc.page', { n, of }),
+          info: { title: `${spec.title} ${doc.num}`, author: st.docName, subject: `${workLabel(w)} · ID ${w.id}`, at: doc.at } }),
+      };
+    });
+    commit();
+    render();
+    toast(t('doc.done', { num: doc.num }));
+    await shareFile(bytes, `${doc.num}.pdf`, title, 'application/pdf');
+  } catch (e) {
+    console.warn(e);
+    toast(t('doc.err'));
+    render();
+  }
+}
 function viewWorkPage(id) {
   const w = S.works.find((x) => x.id === id);
-  const nx = nextStage(w);
-  const st = stageOf(w) ?? STAGES[0];
-  const row = (k, v) => (v ? `<tr><td>${esc(t(k))}</td><td>${esc(v)}</td></tr>` : '');
   const hist = [...(w.history ?? [])].sort((a, b) => b.at - a.at);
-  const histText = (h) =>
-    STAGES.some((x) => x.id === h.type) ? `${t(`stage.${h.type}`)}${h.info ? ` — ${h.info}` : ''}` : h.type === 'photo' ? t('h.photo', { n: h.n ?? 1 }) : h.type === 'photocheck' ? t(h.n ? 'h.photocheckErr' : 'h.photocheckOk', { n: h.n }) : h.type === 'session' ? `${t('h.session', { time: dur(h.ms ?? 0) })}${h.part ? ` — ${partLabel(h.part)}` : ''}${h.info ? ` — ${h.info}` : ''}` : `${t(`h.${h.type}`)}${h.type === 'unportal' && h.info ? ` — ${h.info}` : ''}`;
   return `
     <button class="ghost back" data-act="wp-back">${esc(t('w.back'))}</button>
     <section class="card work">
-      <div class="work-h">${thumb(w, 'thumb big')}<span class="wl-t"><b>${esc(workLabel(w))}</b><em style="--c:${st.color}">${esc(t(`stage.${st.id}`))}</em></span></div>
-      <ol class="line">${STAGES.map((x) => `<li class="${w.stages[x.id] ? 'on' : ''}" style="--c:${x.color}"><span>${esc(t(`stage.${x.id}`))}</span><small>${w.stages[x.id] ? shortDate(w.stages[x.id]) : '—'}</small></li>`).join('')}</ol>
+      <div class="work-h">${thumb(w, 'thumb big')}<span class="wl-t"><b>${esc(workLabel(w))}</b>${w.client || w.buyer ? `<small>${esc(w.buyer || w.client)}</small>` : ''}</span></div>
+      ${lifeBlock(w)}
       <div class="row">
-        ${nx ? `<button class="primary" style="background:${nx.color}" data-advance="${w.id}">✓ ${esc(t(`stage.${nx.id}`))}</button>` : `<span class="muted">${esc(t('w.doneSold'))}</span>`}
         <button data-edit="${w.id}">${esc(t('w.edit'))}</button>
-        ${!w.stages.checked && !(S.session?.workId === w.id && isRunning(S)) ? `<button data-sess="${w.id}">✍️ ${esc(t('ses.write'))}</button>` : ''}
+        ${!isFinished(w) && atSofer(w) && !(S.session?.workId === w.id && isRunning(S)) ? `<button data-sess="${w.id}">✍️ ${esc(t('ses.write'))}</button>` : ''}
       </div>
-      ${workMs(S, w.id) >= 60000 ? `<p class="muted">✍️ ${esc(t('ses.workTime', { time: dur(workMs(S, w.id)), n: S.sessions.filter((r) => r.workId === w.id).length + (S.session?.workId === w.id ? 1 : 0) }))}</p>` : ''}
-      ${w.writtenAt ? `<p class="muted">${esc(t('ses.writtenOn', { date: shortDate(w.writtenAt) }))} <button class="link" data-act="unwritten">${esc(t('ses.unwritten'))}</button></p>` : ''}
     </section>
     <section class="card">
       <h3>📷 ${esc(t('w.photos'))} <span class="muted" id="pcount"></span></h3>
@@ -2074,21 +2489,13 @@ function viewWorkPage(id) {
     </section>
     <section class="card">
       <h3>${esc(t('w.passport'))}</h3>
-      <table class="kv">
-        ${row('w.number', String(w.num))}${row('w.what', kindName(w.kind))}${row('w.size', w.size)}${row('w.title', w.title)}
-        ${row('w.started', w.stages.started ? civilDate(todayISO(new Date(w.stages.started))) : '')}
-        ${row('w.client', w.client)}${row('w.buyer', w.buyer)}${row('w.magiah', w.magiah)}
-        ${w.price ? `<tr><td>${esc(t('w.price'))}</td><td>${esc(w.price)} · <b class="${w.paid ? 'ok' : 'warn-t'}">${esc(t(w.paid ? 'w.paid' : 'w.unpaid'))}</b>${w.paid ? ` ${shortDate(w.paid)}` : ''}</td></tr>` : ''}
-        ${row('w.klaf', w.klaf)}${row('w.ink', w.ink)}
-        ${w.due ? `<tr><td>${esc(t('w.due'))}</td><td>${esc(civilDate(w.due))}${overdue(w) ? ` · <b class="warn-t">${esc(t('w.overdue'))}</b>` : ''}</td></tr>` : ''}
-        ${row('w.phone', w.phone)}
-        ${nextCheck(w) ? `<tr><td>${esc(t('rc.next'))}</td><td>${esc(yearDate(nextCheck(w)))}${nextCheck(w) < today() ? ` · <b class="warn-t">${esc(t('rc.overdue'))}</b>` : ''}${w.lastCheck ? `<br><small class="muted">${esc(t('rc.last', { d: shortDate(w.lastCheck) }))}</small>` : ''}</td></tr>` : ''}
-        ${hasParts(w) && partsSummary(w) ? `<tr><td>${esc(t(w.kind === 'sefer' ? 'part.amudim' : 'part.parts'))}</td><td>${esc(partsSummary(w))}</td></tr>` : ''}
-        ${row('w.note', w.note)}
-      </table>
-      <div class="row"><button data-qr="${w.id}">${esc(t('qr.btn'))}</button>${w.price ? `<button data-act="toggle-paid">${esc(t(w.paid ? 'w.markUnpaid' : 'w.markPaid'))}</button>` : ''}<button class="ghost" data-edit="${w.id}">${esc(t('w.edit'))}</button></div>
+      ${passport(w)}
+      <p class="muted small">${esc(t('ps.note'))}</p>
+      <div class="row"><button data-qr="${w.id}">${esc(t('qr.btn'))}</button><button class="ghost" data-edit="${w.id}">${esc(t('w.edit'))}</button></div>
       ${(w.stages.given || w.stages.sold) && ['mezuzah', 'tefillin'].includes(w.kind) ? `<div class="row"><button data-act="rechecked">✓ ${esc(t('rc.done'))}</button><button data-act="rc-msg">💬 ${esc(t('rc.msg'))}</button></div>` : ''}
     </section>
+    ${checksCard(w)}
+    ${docsCard(w)}
     ${portalWorkCard(w)}
     <section class="card">
       <h3>${esc(t('w.history'))}</h3>
@@ -2114,6 +2521,7 @@ async function fillWorkPage(id) {
 }
 function openWork(id) {
   workPage = id;
+  checkOpen = false; // из «Проверки по фото» — в карточку изделия
   tab = 'works';
   document.querySelectorAll('nav.tabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === 'works'));
   render();
@@ -2229,49 +2637,145 @@ async function quickStart(kindId) {
 }
 const quickTefillin = () => quickStart('tefillin');
 const quickMezuzah = () => quickStart('mezuzah');
-async function advance(id) {
+// --- состояние изделия: действия -------------------------------------------------------------
+/** одно изменение состояния: сохранить, перерисовать и, если статус для портала стал другим, обновить карточку там */
+function lifeDo(w, change, text) {
+  const was = statusOf(w);
+  if (change() === false) return false;
+  w.updated = Date.now();
+  commit(true);
+  if (text) toast(text);
+  render();
+  if (statusOf(w) !== was) portalSync(w);
+  return true;
+}
+const noonOf = (iso) => { const [y, m, d] = iso.split('-').map(Number); return new Date(y, m - 1, d, 12).getTime(); };
+/** следующий (или названный) шаг производства */
+async function lifeProd(id, step) {
   const w = S.works.find((x) => x.id === id);
-  const st = w && nextStage(w);
-  if (!st) return;
+  const st = w && PROD.find((x) => x.id === (step || prodNext(w)?.id));
+  if (!st || prodAt(w, st.id)) return;
+  const name = t(`prod.${st.id}`);
   let info = '';
-  if (st.id === 'sold') {
-    // продажа — это цена, покупатель и оплата: они идут в паспорт работы (выручка, долг), а не в свободную заметку
+  if (st.ask) {
     const r = await dialog(
-      `<h3>${esc(workLabel(w))}: ${esc(t('stage.sold'))}</h3>
-       <label>${esc(t('w.price'))}<input name="price" inputmode="decimal" autocomplete="off" value="${esc(w.price)}"></label>
-       <label>${esc(t('w.buyer'))}<input name="buyer" autocomplete="off" value="${esc(w.buyer)}"></label>
-       <label class="sw"><input type="checkbox" name="paid" ${w.paid ? 'checked' : ''}> ${esc(t('w.paid'))}</label>
-       ${btns(t('stage.sold'))}`,
-      (f) => f.price.focus(),
-    );
-    if (r.v !== 'ok') return;
-    const f = r.form;
-    w.price = f.price.value.trim();
-    w.buyer = f.buyer.value.trim();
-    if (f.paid.checked !== !!w.paid) {
-      w.paid = f.paid.checked ? Date.now() : 0;
-      logEvent(w, w.paid ? 'paid' : 'unpaid');
-    }
-    info = [w.price, w.buyer].filter(Boolean).join(', ');
-  } else if (st.ask) {
-    const r = await dialog(
-      `<h3>${esc(workLabel(w))}: ${esc(t(`stage.${st.id}`))}</h3>
-       <label>${esc(t(`ask.${st.id}`))}</label><input name="info" autocomplete="off">
-       ${btns(t(`stage.${st.id}`))}`,
+      `<h3>${esc(workLabel(w))}: ${esc(name)}</h3>
+       <label>${esc(t(`ask.${st.id}`))}</label><input name="info" autocomplete="off" value="${esc(w.magiah)}">
+       ${btns(name)}`,
       (f) => f.info.focus(),
     );
     if (r.v !== 'ok') return;
     info = r.form.info.value.trim();
   }
-  w.stages[st.id] = Date.now();
-  if (info) (w.info ??= {})[st.id] = info;
-  if (st.id === 'checked' && info && !w.magiah) w.magiah = info;
-  logEvent(w, st.id, info ? { info } : {});
-  w.updated = Date.now();
-  commit(!!w.due);
-  toast(`${t(`stage.${st.id}`)}: ${workLabel(w)}`);
-  render();
-  portalSync(w);
+  lifeDo(w, () => markProd(w, st.id, info), t('life.done', { what: name, work: workLabel(w) }));
+}
+async function lifeReserve(w) {
+  const r = await dialog(
+    `<h3>${esc(workLabel(w))}: ${esc(t('sale.reserved'))}</h3>
+     <label>${esc(t('life.reserveFor'))}</label><input name="who" autocomplete="off" value="${esc(w.buyer || w.client)}">
+     ${btns(t('life.reserve'))}`,
+    (f) => f.who.focus(),
+  );
+  if (r.v !== 'ok') return;
+  lifeDo(w, () => reserve(w, r.form.who.value.trim()), t('life.done', { what: t('sale.reserved'), work: workLabel(w) }));
+}
+/** продажа — цена и покупатель; деньги, полученные сразу, записываются платежом, передача отмечается отдельно */
+async function lifeSell(w) {
+  const r = await dialog(
+    `<h3>${esc(workLabel(w))}: ${esc(t('sale.sold'))}</h3>
+     <label>${esc(t('w.price'))}<input name="price" inputmode="decimal" autocomplete="off" value="${esc(w.price)}"></label>
+     <label>${esc(t('w.buyer'))}<input name="buyer" autocomplete="off" value="${esc(w.buyer || w.reserved?.for || w.client)}"></label>
+     ${payOf(w).state === 'paid' ? '' : `<label>${esc(t('pay.now'))}<input name="got" inputmode="decimal" autocomplete="off"></label>`}
+     <p class="muted small">${esc(t('life.sellNote'))}</p>
+     ${btns(t('life.sell'))}`,
+    (f) => f.price.focus(),
+  );
+  if (r.v !== 'ok') return;
+  const f = r.form;
+  lifeDo(w, () => {
+    changeField(w, 'price', f.price.value.trim());
+    changeField(w, 'buyer', f.buyer.value.trim());
+    sell(w);
+    const got = priceNum(f.got?.value);
+    if (got > 0) addPayment(w, { sum: got });
+  }, t('life.done', { what: t('sale.sold'), work: workLabel(w) }));
+}
+async function lifePay(w) {
+  const pay = payOf(w);
+  if (pay.state === 'paid') return toast(t('pay.nothing'));
+  const priced = pay.total > 0;
+  const r = await dialog(
+    `<h3>${esc(workLabel(w))}: ${esc(t('life.payAdd'))}</h3>
+     ${priced ? `<p class="muted">${esc(t('pay.got', { got: money(pay.got), total: money(pay.total) }))} · ${esc(t('pay.left', { n: money(pay.left) }))}</p>` : `<p class="muted">${esc(t('pay.noPrice'))}</p>`}
+     <label>${esc(t('pay.sum'))}<input name="sum" inputmode="decimal" autocomplete="off" value="${priced ? pay.left : ''}" ${priced ? 'required' : ''}></label>
+     <label>${esc(t('pay.date'))}<input type="date" name="date" value="${today()}" max="${today()}" required></label>
+     <label>${esc(t('pay.how'))}</label><select name="how"><option value=""></option>${['cash', 'transfer', 'card', 'other'].map((h) => `<option value="${h}">${esc(t(`pay.how.${h}`))}</option>`).join('')}</select>
+     <label>${esc(t('pay.note'))}<input name="note" autocomplete="off"></label>
+     ${btns(t('life.payAdd'))}`,
+    (f) => f.sum.select(),
+  );
+  if (r.v !== 'ok') return;
+  const f = r.form;
+  const sum = priceNum(f.sum.value);
+  if (priced && !(sum > 0)) return;
+  const at = f.date.value && f.date.value !== today() ? noonOf(f.date.value) : 0;
+  let saved = null;
+  lifeDo(w, () => (saved = addPayment(w, { sum, at, how: f.how.value, note: f.note.value.trim() })) !== null, null);
+  if (saved) toast(saved.sum ? t('pay.saved', { n: money(saved.sum) }) : t('pay.paid'));
+}
+async function lifeHand(w) {
+  const r = await dialog(
+    `<h3>${esc(workLabel(w))}: ${esc(t('hand.given'))}</h3>
+     <label>${esc(t('life.handTo'))}</label><input name="who" autocomplete="off" value="${esc(w.buyer || w.reserved?.for || w.client)}">
+     ${btns(t('life.handOver'))}`,
+    (f) => f.who.focus(),
+  );
+  if (r.v !== 'ok') return;
+  lifeDo(w, () => handOver(w, r.form.who.value.trim()), t('life.done', { what: t('hand.given'), work: workLabel(w) }));
+}
+/** вопрос «почему?» перед отменой: отметка уходит, запись о ней и причина остаются в истории */
+async function askWhy(title, note) {
+  const r = await dialog(
+    `<h3>${esc(title)}</h3>
+     <label>${esc(t('life.why'))}</label><input name="why" autocomplete="off">
+     <p class="muted small">${esc(note)}</p>
+     ${btns(t('life.undo'))}`,
+    (f) => f.why.focus(),
+  );
+  return r.v === 'ok' ? r.form.why.value.trim() : null;
+}
+async function lifeUndo(w, what) {
+  if (!MARKS.includes(what) && what !== 'reserved') return;
+  if (what === 'started' || !markAt(w, what)) return;
+  const why = await askWhy(`${workLabel(w)}: ${t('life.undoQ', { what: markName(what) })}`, t('life.undoNote'));
+  if (why === null) return;
+  lifeDo(w, () => undoMark(w, what, why), t('life.undone', { what: markName(what) }));
+}
+async function lifeVoid(w, payId) {
+  const p = livePayments(w).find((x) => x.id === payId);
+  if (!p) return;
+  const why = await askWhy(`${workLabel(w)}: ${t('pay.voidQ', { n: money(p.sum), date: shortDate(p.at) })}`, t('pay.voidNote'));
+  if (why === null) return;
+  lifeDo(w, () => voidPayment(w, payId, why), t('life.undone', { what: t('h.payment', { n: money(p.sum) }) }));
+}
+async function lifePayClear(w) {
+  const why = await askWhy(`${workLabel(w)}: ${t('pay.clear')}?`, t('life.undoNote'));
+  if (why === null) return;
+  lifeDo(w, () => clearPaidFlag(w, why), t('life.undone', { what: t('pay.paid') }));
+}
+function lifeAct(act, id, arg) {
+  const w = S.works.find((x) => x.id === id);
+  if (!w) return;
+  switch (act) {
+    case 'prod': return lifeProd(id, arg);
+    case 'reserve': return lifeReserve(w);
+    case 'sell': return lifeSell(w);
+    case 'pay': return lifePay(w);
+    case 'payclear': return lifePayClear(w);
+    case 'hand': return lifeHand(w);
+    case 'undo': return lifeUndo(w, arg);
+    case 'void': return lifeVoid(w, arg);
+  }
 }
 const dateInput = (ts) => (ts ? todayISO(new Date(ts)) : '');
 async function editWork(id) {
@@ -2286,8 +2790,7 @@ async function editWork(id) {
      <label>${esc(t('w.client'))}</label><input name="client" value="${esc(w.client)}">
      <label>${esc(t('w.buyer'))}</label><input name="buyer" value="${esc(w.buyer)}">
      <label>${esc(t('w.magiah'))}</label><input name="magiah" value="${esc(w.magiah)}">
-     <div class="row tight"><div><label>${esc(t('w.price'))}</label><input name="price" inputmode="decimal" value="${esc(w.price)}"></div>
-       <label class="check"><input type="checkbox" name="paid" ${w.paid ? 'checked' : ''}> ${esc(t('w.paid'))}</label></div>
+     <label>${esc(t('w.price'))}</label><input name="price" inputmode="decimal" value="${esc(w.price)}">
      <label>${esc(t('w.klaf'))}</label><input name="klaf" value="${esc(w.klaf)}">
      <label>${esc(t('w.ink'))}</label><input name="ink" value="${esc(w.ink)}">
      <label>${esc(t('w.due'))}</label><input type="date" name="due" value="${esc(w.due)}">
@@ -2295,7 +2798,8 @@ async function editWork(id) {
      <label>${esc(t('rc.every'))}</label><select name="recheck">${[['', t('rc.auto')], ['42', t('rc.42')], ['12', t('rc.12')], ['84', t('rc.84')], ['300', t('rc.300')], ['none', t('rc.none')]].map(([v, l]) => `<option value="${v}" ${(w.recheck || '') === v ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>
      <label>${esc(t('rc.dueManual'))}</label><input type="date" name="checkDue" value="${esc(w.checkDue)}">
      <label>${esc(t('w.note'))}</label><textarea name="note" rows="2">${esc(w.note)}</textarea>
-     ${STAGES.map((st) => `<label>${esc(t(`stage.${st.id}`))}</label><div class="row tight"><input type="date" name="d_${st.id}" value="${dateInput(w.stages[st.id])}">${st.ask ? `<input name="i_${st.id}" placeholder="${esc(t(`ask.${st.id}`))}" value="${esc(w.info?.[st.id] ?? '')}">` : ''}</div>`).join('')}
+     <h4>${esc(t('ed.dates'))}</h4><p class="muted small">${esc(t('ed.datesNote'))}</p>
+     ${MARKS.map((m) => `<label>${esc(markName(m))}</label><input type="date" name="d_${m}" value="${dateInput(markAt(w, m))}" max="${today()}">`).join('')}
      ${btns(t('save'), null, `<button value="delete" class="ghost danger" formnovalidate>${esc(t('chk.del'))}</button>`)}`,
   );
   if (r.v === 'delete') {
@@ -2321,33 +2825,22 @@ async function editWork(id) {
   }
   if (r.v !== 'ok') return;
   const f = r.form;
-  const wasPaid = !!w.paid;
   const wasStatus = statusOf(w);
   Object.assign(w, {
-    kind: f.kind.value, size: f.size.value.trim(), num: Number(f.num.value) || w.num, title: f.title.value.trim(), client: f.client.value.trim(), note: f.note.value.trim(),
-    buyer: f.buyer.value.trim(), magiah: f.magiah.value.trim(), price: f.price.value.trim(), klaf: f.klaf.value.trim(), ink: f.ink.value.trim(), due: f.due.value,
-    phone: f.phone.value.trim(), recheck: f.recheck.value, checkDue: f.checkDue.value,
+    kind: f.kind.value, size: f.size.value.trim(), num: Number(f.num.value) || w.num, title: f.title.value.trim(), note: f.note.value.trim(),
+    klaf: f.klaf.value.trim(), ink: f.ink.value.trim(), phone: f.phone.value.trim(), recheck: f.recheck.value, checkDue: f.checkDue.value,
   });
-  if (f.paid.checked !== wasPaid) {
-    w.paid = f.paid.checked ? Date.now() : 0;
-    logEvent(w, f.paid.checked ? 'paid' : 'unpaid');
-  }
-  w.updated = Date.now();
-  w.info ??= {};
-  for (const st of STAGES) {
-    const v = f[`d_${st.id}`].value;
-    if (!v) delete w.stages[st.id];
-    else if (v !== dateInput(w.stages[st.id])) {
-      const [y, m, d] = v.split('-').map(Number);
-      w.stages[st.id] = new Date(y, m - 1, d, 12).getTime();
-    }
-    if (st.ask) {
-      const i = f[`i_${st.id}`].value.trim();
-      if (i) w.info[st.id] = i;
-      else delete w.info[st.id];
-    }
+  // цена, люди и срок: прежнее значение остаётся в истории
+  for (const k of ['client', 'buyer', 'magiah', 'price', 'due']) changeField(w, k, k === 'due' ? f.due.value : f[k].value.trim());
+  // даты отметок: новая дата — запись «дата изменена», пустое поле — отмена отметки, дата без отметки — отметка задним числом
+  for (const m of MARKS) {
+    const v = f[`d_${m}`].value;
+    const was = markAt(w, m);
+    if (!v) { if (was && m !== 'started') undoMark(w, m, ''); }
+    else if (v !== dateInput(was)) was ? changeDate(w, m, noonOf(v)) : markOn(w, m, noonOf(v));
   }
   if (!w.stages.started) w.stages.started = Date.now();
+  w.updated = Date.now();
   commit(true); // срок мог измениться — переставить напоминания
   render();
   if (statusOf(w) !== wasStatus) portalSync(w); // даты этапов правили вручную — статус на портале меняется вместе с ними
@@ -2464,8 +2957,8 @@ function viewStats() {
   const toCheck = avg(S.works.filter((w) => w.stages.started && inRange(w.stages.checked, from, to)).map((w) => w.stages.checked - w.stages.started));
   const toSold = avg(S.works.filter((w) => w.stages.started && inRange(w.stages.sold, from, to)).map((w) => w.stages.sold - w.stages.started));
   const revenue = S.works.filter((w) => inRange(w.stages?.sold, from, to)).reduce((n, w) => n + priceNum(w.price), 0);
-  const received = S.works.filter((w) => inRange(w.paid, from, to)).reduce((n, w) => n + priceNum(w.price), 0);
-  const unpaidNow = S.works.filter((w) => w.stages?.sold && !w.paid && priceNum(w.price)).reduce((n, w) => n + priceNum(w.price), 0);
+  const received = receivedIn(S.works, from, to); // по датам платежей, частичные тоже
+  const unpaidNow = S.works.filter(owes).reduce((n, w) => n + payOf(w).left, 0);
   const now = { started: 0, checked: 0, given: 0 };
   for (const w of S.works) {
     const st = stageOf(w)?.id ?? 'started';
@@ -3086,7 +3579,10 @@ document.addEventListener('click', async (e) => {
     return render();
   }
   if (d.act === 'prog-reset') return programReset();
-  if (d.advance) return advance(d.advance);
+  if (d.advance) return lifeProd(d.advance);
+  if (d.life) return lifeAct(d.life, d.id || workPage, d.arg);
+  if (d.doc) return makeDoc(workPage, d.doc);
+  if (d.magiah) return magiahDialog(workPage, d.magiah);
   if (d.edit) return editWork(d.edit);
   if (d.mode) {
     studyMode = d.mode;
@@ -3141,7 +3637,7 @@ document.addEventListener('click', async (e) => {
     if (on) toast(t('study.readToast'));
     return render();
   }
-  if (d.go && !e.target.closest('button')) return go(d.go);
+  if (d.go) return go(d.go);
   const iso = today();
   switch (d.act) {
     case 'break': return openBreak();
@@ -3205,12 +3701,22 @@ document.addEventListener('click', async (e) => {
     case 'sess-note': return sessNote();
     case 'sess-part': return sessChangePart();
     case 'sess-end': return sessEnd();
-    case 'day-end':
-      closeSession('');
-      delete day.pausedAt;
-      day.endedAt = Date.now();
-      commit(true);
-      toast(t('day.endToast'));
+    case 'day-end': return closeDay();
+    case 'day-note': return dayNote();
+    case 'day-report': return showDayReport();
+    case 'plan-done': {
+      const p = planFor(S, today());
+      if (p) (S.days[today()] ??= {}).planDone = p.from;
+      commit();
+      return render();
+    }
+    case 'due-start': {
+      const k = dueNow?.kind;
+      dueNow = null;
+      return k === 'micro' ? openMicro() : openBreak();
+    }
+    case 'due-later':
+      dueNow = null;
       return render();
     case 'day-off':
       closeSession('');
@@ -3226,8 +3732,7 @@ document.addEventListener('click', async (e) => {
       commit(true);
       return render();
     case 'start-mezuzah': return quickMezuzah();
-    case 'new-work': return workForm('other', tab === 'day');
-    case 'unwritten': return unwritten();
+    case 'new-work': return workForm('other', tab === 'day' || tab === 'home');
     case 'sess-open': return S.session && openWork(S.session.workId);
     case 'perm':
       await permission(true);
@@ -3286,6 +3791,8 @@ document.addEventListener('click', async (e) => {
     case 'rv-done': return rvDone();
     case 'rv-confirm': rv.ans = []; return rvDone();
     case 'rv-mark': return rvMark();
+    case 'rv-learn': { const good = rvGood(); return good.length ? chkLearn(good) : null; }
+    case 'chk-retry': return chk.file && runCheck(chk.file);
     case 'chk-addok': return chkLearn('ok');
     case 'chk-forget': return chkForget(chk.res.tag);
     case 'chk-base': return chkBusy(async (stage) => (chk.cov = await photoCheck.start(stage)));
@@ -3316,15 +3823,6 @@ document.addEventListener('click', async (e) => {
     case 'rc-msg': {
       const w = S.works.find((x) => x.id === workPage);
       return w && shareMsg(recheckMsg(w));
-    }
-    case 'toggle-paid': {
-      const w = S.works.find((x) => x.id === workPage);
-      if (!w) return;
-      w.paid = w.paid ? 0 : Date.now();
-      logEvent(w, w.paid ? 'paid' : 'unpaid');
-      w.updated = Date.now();
-      commit();
-      return render();
     }
     case 'stats-month':
       statPeriod = 'month';
@@ -3457,10 +3955,10 @@ setInterval(() => {
   if (!native && !br) {
     if (b) {
       if (window.Notification?.permission === 'granted') new Notification(t('n.break.title'), { body: notifText().breakBody(0) });
-      openBreak();
-    } else if (m) openMicro();
+      dueNow = { kind: 'break', at: now }; // окно перерыва само не открывается: софер начинает его, когда допишет
+    } else if (m && dueNow?.kind !== 'break') dueNow = { kind: 'micro', at: now };
   }
-  if (tab === 'day' && !$('#dlg').open && !br) render();
+  if ((tab === 'day' || tab === 'home') && !$('#dlg').open && !br && !document.activeElement?.matches?.('input, textarea, select')) render();
 }, 30000);
 
 /** адрес из QR-кода (#w=<id>): открыть работу, если она есть на этом устройстве */
@@ -3519,4 +4017,5 @@ async function start() {
   const h = location.hash.slice(1);
   go(TABS.some(([id]) => id === h) ? h : 'home');
 }
+iconize();
 start();

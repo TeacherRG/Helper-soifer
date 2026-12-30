@@ -72,3 +72,38 @@ CREATE TABLE IF NOT EXISTS ktav_photos (
 );
 CREATE INDEX IF NOT EXISTS ktav_photos_by_ktav ON ktav_photos(ktav, created_ts DESC);
 CREATE INDEX IF NOT EXISTS ktav_photos_by_ip ON ktav_photos(ip_hash, created_ts);
+
+-- Витрина: профиль софера, сведения для фильтров, просмотры и ответы на заявки.
+-- Отдельные таблицы, а не новые столбцы: этот файл можно запускать на рабочей базе повторно.
+CREATE TABLE IF NOT EXISTS sofer_profiles (
+  sofer_id   INTEGER PRIMARY KEY REFERENCES sofers(id),
+  city       TEXT NOT NULL DEFAULT '',
+  country    TEXT NOT NULL DEFAULT '',
+  about      TEXT NOT NULL DEFAULT '',
+  verified   INTEGER NOT NULL DEFAULT 0,    -- профиль подтверждён администратором портала
+  updated_ts INTEGER NOT NULL DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS item_extra (
+  item_id  TEXT PRIMARY KEY,
+  sofer_id INTEGER NOT NULL,
+  kind     TEXT NOT NULL DEFAULT '',        -- mezuzah | tefillin | megillah | sefer | other
+  size     TEXT NOT NULL DEFAULT '',
+  magiah   TEXT NOT NULL DEFAULT '',        -- имя магиа, если софер его указал
+  checked  INTEGER NOT NULL DEFAULT 0,      -- софер отметил, что проверка магиа записана
+  views    INTEGER NOT NULL DEFAULT 0       -- открытий паспорта покупателями (один адрес — раз в день)
+);
+CREATE INDEX IF NOT EXISTS item_extra_by_sofer ON item_extra(sofer_id);
+CREATE TABLE IF NOT EXISTS item_view_ip (
+  item_id TEXT NOT NULL,
+  ip_hash TEXT NOT NULL,
+  day     TEXT NOT NULL,                    -- ГГГГ-ММ-ДД, строки старше двух дней удаляются
+  PRIMARY KEY (item_id, ip_hash, day)
+);
+CREATE INDEX IF NOT EXISTS item_view_ip_by_day ON item_view_ip(day);
+CREATE TABLE IF NOT EXISTS request_state (
+  request_id  TEXT PRIMARY KEY,
+  sofer_id    INTEGER NOT NULL,
+  kind        TEXT NOT NULL DEFAULT 'order', -- order — заявка на изделие, question — вопрос соферу
+  answered_ts INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS request_state_by_sofer ON request_state(sofer_id);

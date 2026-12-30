@@ -9,7 +9,7 @@
 
 Кто что может:
   покупатель (без ключа) — видит изделия и оставляет заявку;
-  владелец (с ключом)    — публикует и правит изделия, видит заявки. Ключ создаётся при первом запуске
+  владелец (с ключом)    — публикует, правит и снимает изделия, видит заявки. Ключ создаётся при первом запуске
                            и лежит в portal/owner_key.txt; ссылку с ключом показывает экран софера.
 Заявки — это чужие имена и телефоны, поэтому без ключа они не отдаются никому.
 
@@ -27,11 +27,14 @@ import threading
 import time
 from pathlib import Path
 
-STATUSES = ("ready", "magia", "sold")
+STATUSES = ("ready", "magia", "reserved", "sold")
 MAX_PHOTO = 1_500_000            # символов в data-URL (около 1 МБ картинки)
 MAX_ITEMS, MAX_REQUESTS = 500, 2000
 _PHOTO = re.compile(r"data:image/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+")
 _ID = re.compile(r"[A-Za-z0-9_\-]{1,64}")
+
+
+KINDS = ("mezuzah", "tefillin", "megillah", "sefer", "other")
 
 
 class PortalError(ValueError):
@@ -126,6 +129,9 @@ class Portal:
             "magia_summary": _text(raw, "magia_summary", 500),
             "price": _text(raw, "price", 80) or "По запросу",
             "updated_at": time.strftime("%Y-%m-%d", time.localtime(now)),
+            # для фильтров покупателя и отметок «что указал софер» — как на общем портале
+            "kind": raw.get("kind") if raw.get("kind") in KINDS else "",
+            "size": _text(raw, "size", 20), "magiah": _text(raw, "magiah", 80), "checked": 1 if raw.get("checked") else 0,
         }
         photo = raw.get("photo_data") or ""
         if photo:
@@ -149,6 +155,18 @@ class Portal:
             self._save()
             return dict(item)
 
+    def remove_item(self, item_id: str) -> dict:
+        """Снять изделие с витрины. Заявки по нему остаются у владельца: это история переписки."""
+        with self.lock:
+            item = next((i for i in self.data["items"] if i["id"] == item_id), None)
+            if item is None:
+                raise PortalError("такого изделия на портале нет")
+            self.data["items"].remove(item)
+            if self.data.get("scroll_item_id") == item_id:
+                self.data["scroll_item_id"] = ""
+            self._save()
+            return {"id": item_id, "title": item["title"]}
+
     def add_request(self, raw: dict, now: float = None) -> dict:
         """Заявка покупателя на изделие."""
         if not isinstance(raw, dict):
@@ -163,8 +181,11 @@ class Portal:
                 "buyer_name": _text(raw, "buyer_name", 100, required=True),
                 "contact": _text(raw, "contact", 120, required=True),
                 "comment": _text(raw, "comment", 1000),
+                "kind": "question" if raw.get("kind") == "question" else "order",
                 "created_at": time.strftime("%Y-%m-%d %H:%M", time.localtime(now)),
             }
+            if req["kind"] == "question" and not req["comment"]:
+                raise PortalError("напишите вопрос")
             self.data["requests"].insert(0, req)
             del self.data["requests"][MAX_REQUESTS:]
             self._save()

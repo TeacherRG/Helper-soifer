@@ -2,6 +2,8 @@
 // (Python в WebAssembly, см. check-worker.js и py/phone.py). В интернет ничего не уходит.
 // Буквы, которые софер подтвердил («дообучение»), хранятся в телефоне (IndexedDB) и подмешиваются
 // к встроенной базе почерка при каждом запуске проверки.
+import { photoQuality } from './checklog.js';
+
 const DB = 'sofer_day_ktav';
 const STORE = 'samples';
 // длинная сторона снимка, который уходит в разбор: меньше — быстрее и легче для памяти телефона.
@@ -148,6 +150,30 @@ export async function checkPhoto(file, what, stage) {
   res.imageUrl = URL.createObjectURL(new Blob([res.image], { type: 'image/jpeg' }));
   for (const d of res.doubtful) d.url = URL.createObjectURL(new Blob([d.png], { type: 'image/png' }));
   return res;
+}
+/** замечания к снимку до разбора: маленький, тёмный, засвеченный, без контраста, нерезкий (см. photoQuality) */
+export async function quality(file) {
+  let bmp;
+  try {
+    bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
+  } catch {
+    bmp = await createImageBitmap(file);
+  }
+  const side = Math.max(bmp.width, bmp.height);
+  const k = Math.min(1, 640 / side);
+  const c = document.createElement('canvas');
+  c.width = Math.max(1, Math.round(bmp.width * k));
+  c.height = Math.max(1, Math.round(bmp.height * k));
+  const x = c.getContext('2d', { willReadFrequently: true });
+  x.imageSmoothingQuality = 'high';
+  x.drawImage(bmp, 0, 0, c.width, c.height);
+  bmp.close?.();
+  const d = x.getImageData(0, 0, c.width, c.height).data;
+  const px = new Uint8Array(c.width * c.height);
+  for (let i = 0; i < px.length; i++) px[i] = (d[i * 4] * 299 + d[i * 4 + 1] * 587 + d[i * 4 + 2] * 114) / 1000;
+  const out = photoQuality(px, c.width, c.height, side);
+  c.width = c.height = 0;
+  return out;
 }
 /** Полный отчёт последней проверки: { missing, letters: [{ letter, n, unsure, bad, jpg, url }] } — лист вырезок на букву. */
 export async function fullReport() {

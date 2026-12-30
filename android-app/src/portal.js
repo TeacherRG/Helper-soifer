@@ -84,13 +84,20 @@ async function call(path, method, body) {
 export const portalSave = (item) => call('/api/portal/items', 'POST', item);
 export const portalDelete = (id) => call(`/api/portal/items/${encodeURIComponent(id)}`, 'DELETE');
 
-/** этап работы -> статус на портале: отдано или продано — «передано», проверено — «готово», иначе — «на проверке» */
-export const statusOf = (w) => (w.stages?.sold || w.stages?.given ? 'sold' : w.stages?.checked ? 'ready' : 'magia');
+/**
+ * состояние изделия -> статус на портале: продано или передано — «передано», отложено покупателю — «зарезервировано»,
+ * проверено или готово — «готово», иначе — «на проверке»
+ */
+export const statusOf = (w) => (w.stages?.sold || w.stages?.given ? 'sold' : w.reserved?.at ? 'reserved' : w.stages?.checked || w.readyAt ? 'ready' : 'magia');
+const PORTAL_KINDS = ['mezuzah', 'tefillin', 'megillah', 'sefer'];
 /** карточка для портала из работы и того, что софер ввёл при публикации (w.portal) */
 export function itemFromWork(w, p = w.portal ?? {}) {
   const item = {
     title: p.title, type: p.type, status: statusOf(w),
     klaf_batch_id: p.klaf ?? '', dio_batch_id: p.dio ?? '', magia_summary: p.summary ?? '', price: p.price || '',
+    // для фильтров покупателя и отметок «что указал софер»: вид, размер, имя магиа, отмечена ли проверка
+    kind: PORTAL_KINDS.includes(w.kind) ? w.kind : 'other', size: String(w.size ?? '').trim(), magiah: String(w.magiah ?? '').trim(),
+    checked: w.stages?.checked ? 1 : 0,
   };
   if (p.id) item.id = p.id;
   return item;

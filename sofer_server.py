@@ -95,6 +95,7 @@ def load_everything(ref_path: Path, ktav_dir: Path):
     DB = kc.KtavDB.load(ktav_dir)
     cursor = restore_position(stream)
     SESSION = Session(stream, cursor=cursor)
+    restore_review(stream)
     counts = DB.counts()
     print(f"эталон: {stream.letter_count} букв, амуды {stream.amudim[0]}–{stream.amudim[-1]}; "
           f"база почерка: {len(DB)} образцов, букв алфавита: {len(counts)} из 27")
@@ -129,10 +130,33 @@ def restore_position(stream) -> int:
     return 0
 
 
+def restore_review(stream):
+    """
+    Тревога и список «проверить глазами» переживают перезапуск: иначе выключенный компьютер стирает
+    то, что софер ещё не посмотрел. Номера букв годятся только для того же эталона; список — за сегодня
+    (вчерашний уже лежит в журнале вчерашнего дня).
+    """
+    try:
+        st = json.loads(CFG["state_file"].read_text(encoding="utf-8"))
+    except (ValueError, OSError):
+        return
+    if not isinstance(st, dict) or st.get("ref") != stream.fingerprint():
+        return
+    today = st.get("date") == time.strftime("%Y-%m-%d")
+    SESSION.restore_review(st.get("alarm"), st.get("doubts") if today else None)
+    ja = st.get("journal_alarm")
+    if (today and SESSION.alarm and isinstance(ja, list) and len(ja) == 2 and ja[0] == SESSION.alarm["index"]
+            and isinstance(ja[1], str)):
+        _J["alarm"] = (ja[0], ja[1])       # запись для магиа уже есть — вторую не заводим
+
+
 def position_record() -> dict:
     s = SESSION.stream[SESSION.cursor]
-    return {"cursor": SESSION.cursor, "amud": s["amud"], "line": s["line"], "pos": s["pos_in_line"],
-            "letter": s["letter"], "ref": SESSION.stream.fingerprint()}
+    rec = {"cursor": SESSION.cursor, "amud": s["amud"], "line": s["line"], "pos": s["pos_in_line"],
+           "letter": s["letter"], "ref": SESSION.stream.fingerprint(), "date": time.strftime("%Y-%m-%d"),
+           "journal_alarm": list(_J["alarm"]) if _J["alarm"] else None}
+    rec.update(SESSION.review_record())
+    return rec
 
 
 def ticker():
@@ -143,12 +167,13 @@ def ticker():
         try:
             SESSION.tick()
             journal_tick(time.time())
-            if SESSION.cursor != last_saved:
+            rec = position_record()
+            if rec != last_saved:
                 # сначала во временный файл, потом подмена: при сбое питания позиция не потеряется
                 tmp = CFG["state_file"].with_suffix(".tmp")
-                tmp.write_text(json.dumps(position_record(), ensure_ascii=False), encoding="utf-8")
+                tmp.write_text(json.dumps(rec, ensure_ascii=False), encoding="utf-8")
                 os.replace(tmp, CFG["state_file"])
-                last_saved = SESSION.cursor
+                last_saved = rec
         except Exception as e:  # поток не должен умирать
             print("ticker:", e)
 
@@ -267,6 +292,17 @@ async def portal_item(request: Request, key: str = ""):
         return PORTAL.save_item(await read_json(request, 2_200_000))
     except PortalError as e:
         return JSONResponse({"ok": False, "reason": str(e)}, status_code=400)
+
+
+@app.delete("/api/portal/items/{item_id}")
+def portal_item_remove(item_id: str, key: str = ""):
+    if not PORTAL.is_owner(key):
+        return JSONResponse({"ok": False, "reason": "снять изделие может только владелец: откройте портал по ссылке "
+                                                    "с экрана софера"}, status_code=403)
+    try:
+        return dict(PORTAL.remove_item(item_id), ok=True)
+    except PortalError as e:
+        return JSONResponse({"ok": False, "reason": str(e)}, status_code=404)
 
 
 @app.post("/api/portal/requests")
@@ -436,6 +472,7 @@ DASHBOARD = r"""<!doctype html>
   #hints { display:flex; gap:8px; justify-content:center; flex-wrap:wrap; min-height: 34px; margin-top:8px; }
   .chip { border-radius:999px; padding:4px 12px; font-size:15px; border:1px solid var(--line); color:var(--dim); }
   .chip.shem { color:#14171b; background:var(--shem); border-color:var(--shem); font-weight:600; }
+  .chip.mark { color:#14171b; background:var(--gold); border-color:var(--gold); font-weight:600; }
   .chip.brk { color:#14171b; background:#7fb7f5; border-color:#7fb7f5; font-weight:600; }
   #alarm { display:none; background:var(--bad); color:#fff; border-radius:14px; padding:16px; margin-bottom:12px;
            font-size:22px; font-weight:700; }
@@ -545,7 +582,7 @@ DASHBOARD = r"""<!doctype html>
       <label>Партия клафа<input id="pKlaf"></label><label>Партия дьо<input id="pDio"></label>
       <label>Цена или условия<input id="pPrice"></label>
       <label>Статус<select id="pStatus"><option value="magia">На проверке מגיה</option>
-        <option value="ready">Готово к продаже</option><option value="sold">Передано / Продано</option></select></label>
+        <option value="ready">Готово к продаже</option><option value="reserved">Зарезервировано</option><option value="sold">Передано / Продано</option></select></label>
       <label>Сводка для покупателя<textarea id="pSummary" rows="2"></textarea></label>
       <button class="sec" onclick="fillProgress()">Подставить ход письма</button>
       <div class="meta">На портал уйдёт только то, что в этих полях. Журнал дня, заметки и записи для магиа остаются у вас.</div>
@@ -701,8 +738,13 @@ function render(d) {
   if (d.break_before === 'petucha') chip('перед этой буквой — פ (открытая глава)', 'brk');
   if (d.break_before === 'setuma') chip('перед этой буквой — ס (закрытая глава)', 'brk');
   if (d.line_start && !d.break_before) chip('новая строка');
-  if (d.shem) chip('Имя — לשם קדושת השם', 'shem');
-  if (d.large) chip('большая буква');
+  // всё, что суфлёр говорит голосом об этой букве, видно и на экране: звук может быть выключен
+  if (d.shem) chip(d.shem_kind === 2 ? 'сафек кодеш — ספק קודש' : d.shem_kind === 3 ? 'сафек лехумра — ספק לחומרא' : 'Имя — לשם קדושת השם', 'shem');
+  if (d.large) chip('большая буква', 'mark');
+  if (d.small) chip('малая буква', 'mark');
+  if (d.dotted) chip('точка над буквой', 'mark');
+  if (d.ktia) chip('вав кти́а — разорванная', 'mark');
+  if (d.alert) chip(d.alert, 'mark');
   if (d.next_letter) chip('потом: ' + d.next_letter);
 
   $('alarm').style.display = d.alarm ? 'block' : 'none';
@@ -748,7 +790,10 @@ async function poll() {
   catch (e) { $('meta').textContent = 'Нет связи с сервером'; }
 }
 document.addEventListener('keydown', e => {
-  if (e.target.tagName === 'INPUT') return;
+  // в полях ввода, заметках и списках клавиши печатают текст, а не двигают письмо
+  const tg = e.target;
+  if (tg && (['INPUT', 'TEXTAREA', 'SELECT'].includes(tg.tagName) || tg.isContentEditable)) return;
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); post($('alarm').style.display === 'block' ? '/api/accept' : '/api/step?delta=1'); }
   if (e.key === 'Backspace') { e.preventDefault(); post('/api/step?delta=-1'); }
 });

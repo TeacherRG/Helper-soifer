@@ -16,6 +16,7 @@
 //   POST /api/admin/sofers/<slug>/active      {active: true|false} — включить или отключить софера
 //   GET  /api/admin/applications              заявки соферов на регистрацию
 //   POST /api/admin/applications/<id>/approve {slug, name?} → софер создан, ключ и ссылка-приглашение
+//        когда бесплатные места заняты — 409 {places_full: true}; сверх них: {beyond_free: true}
 //   POST /api/admin/applications/<id>/reject  отклонить заявку
 //   GET  /api/admin/ktav                      общая база почерков: сколько снимков каждого ктава, последние снимки
 //   GET  /api/admin/ktav/<id>                 сам снимок (JPEG)
@@ -27,7 +28,7 @@
 // Заявки — чужие имена и телефоны: каждый софер видит только заявки на свои изделия.
 // Ключи хранятся только в виде SHA-256.
 
-const STATUSES = ["ready", "magia", "sold"];
+const STATUSES = ["ready", "magia", "reserved", "sold"];
 const MAX_PHOTO = 1_500_000;          // символов в data-URL (около 1 МБ картинки)
 const MAX_ITEMS_PER_SOFER = 500;
 const MAX_REQUESTS_PER_IP_HOUR = 10;
@@ -43,7 +44,7 @@ const MAX_KTAV_PER_DAY = 1500;          // всего за сутки, со вс
 const SET_RE = /^[a-f0-9]{8,32}$/;
 
 class HttpError extends Error {
-  constructor(status, reason) { super(reason); this.status = status; }
+  constructor(status, reason, extra) { super(reason); this.status = status; this.extra = extra; }
 }
 
 const CORS = {
@@ -136,7 +137,13 @@ function pageLink(env, params) {
 }
 
 const ITEM_COLS = "i.id, i.title, i.type, i.status, i.klaf_batch_id, i.dio_batch_id, i.magia_summary, i.price, " +
-  "i.photo_data, i.updated_at, s.slug AS sofer_slug, s.name AS sofer_name";
+  "i.photo_data, i.updated_at, s.slug AS sofer_slug, s.name AS sofer_name, " +
+  "COALESCE(x.kind, '') AS kind, COALESCE(x.size, '') AS size, COALESCE(x.magiah, '') AS magiah, COALESCE(x.checked, 0) AS checked, " +
+  "COALESCE(pr.city, '') AS sofer_city, COALESCE(pr.country, '') AS sofer_country, COALESCE(pr.verified, 0) AS sofer_verified";
+const ITEM_FROM = "FROM items i JOIN sofers s ON s.id = i.sofer_id " +
+  "LEFT JOIN item_extra x ON x.item_id = i.id LEFT JOIN sofer_profiles pr ON pr.sofer_id = s.id";
+const KINDS = ["mezuzah", "tefillin", "megillah", "sefer", "other"];
+const REQUEST_KINDS = ["order", "question"];
 
 // --- покупатель и софер ------------------------------------------------------------------------
 
@@ -148,31 +155,126 @@ async function places(env) {
   return { total: FREE_PLACES, taken, left: FREE_PLACES - taken };
 }
 
+// Бесплатные места — правило сервера, а не только счётчик на странице: когда все FREE_PLACES заняты,
+// нового софера можно зарегистрировать лишь с явным подтверждением администратора (beyond_free: true).
+// В счёт идут все зарегистрированные, включая отключённых: место выдаётся один раз.
+const PLACES_FULL = `все ${FREE_PLACES} бесплатных мест заняты — чтобы зарегистрировать софера сверх них, подтвердите это явно`;
+async function requireFreePlace(env, raw) {
+  if (raw.beyond_free === true) return;
+  const r = await env.DB.prepare("SELECT COUNT(*) AS n FROM sofers").first();
+  if ((Number(r?.n) || 0) >= FREE_PLACES) throw new HttpError(409, PLACES_FULL, { places_full: true });
+}
+/** После записи: место софера по порядку регистрации. Два одобрения разом не займут одно последнее место. */
+async function keepFreePlace(env, raw, id) {
+  const r = await env.DB.prepare("SELECT COUNT(*) AS n FROM sofers WHERE id <= ?").bind(id).first();
+  const free = (Number(r?.n) || 0) <= FREE_PLACES;
+  if (!free && raw.beyond_free !== true) {
+    await env.DB.prepare("DELETE FROM sofers WHERE id = ?").bind(id).run();
+    throw new HttpError(409, PLACES_FULL, { places_full: true });
+  }
+  return free;
+}
+
 async function getPortal(env, request, url) {
   const key = bearer(request, url);
   if (key) {
     const sofer = await soferByKey(env, key);
     if (!sofer) throw new HttpError(403, "ключ софера не подходит или отключён");
     const items = await env.DB.prepare(
-      `SELECT ${ITEM_COLS} FROM items i JOIN sofers s ON s.id = i.sofer_id WHERE i.sofer_id = ? ORDER BY i.updated_ts DESC`
+      `SELECT ${ITEM_COLS}, COALESCE(x.views, 0) AS views ${ITEM_FROM} WHERE i.sofer_id = ? ORDER BY i.updated_ts DESC`
     ).bind(sofer.id).all();
     const reqs = await env.DB.prepare(
-      "SELECT id, item_id, item_title, buyer_name, contact, comment, created_at FROM requests WHERE sofer_id = ? ORDER BY created_ts DESC LIMIT 500"
+      "SELECT r.id, r.item_id, r.item_title, r.buyer_name, r.contact, r.comment, r.created_at, COALESCE(q.kind, 'order') AS kind, COALESCE(q.answered_ts, 0) AS answered_ts " +
+      "FROM requests r LEFT JOIN request_state q ON q.request_id = r.id WHERE r.sofer_id = ? ORDER BY r.created_ts DESC LIMIT 500"
     ).bind(sofer.id).all();
     return json({
       owner: true,
-      sofer: { slug: sofer.slug, name: sofer.name, page: pageLink(env, { sofer: sofer.slug }) },
-      items: items.results, requests: reqs.results, places: await places(env),
+      sofer: { slug: sofer.slug, name: sofer.name, page: pageLink(env, { sofer: sofer.slug }), ...(await profileOf(env, sofer.id)) },
+      items: items.results, requests: reqs.results, places: await places(env), stats: await statsOf(env, sofer.id),
     });
   }
   const slug = url.searchParams.get("sofer") || "";
   const sofers = (await env.DB.prepare(
-    "SELECT s.slug, s.name, COUNT(i.id) AS items FROM sofers s JOIN items i ON i.sofer_id = s.id WHERE s.active = 1 GROUP BY s.id ORDER BY s.name"
+    "SELECT s.slug, s.name, COUNT(i.id) AS items, COALESCE(pr.city, '') AS city, COALESCE(pr.country, '') AS country, COALESCE(pr.about, '') AS about, COALESCE(pr.verified, 0) AS verified " +
+    "FROM sofers s JOIN items i ON i.sofer_id = s.id LEFT JOIN sofer_profiles pr ON pr.sofer_id = s.id WHERE s.active = 1 GROUP BY s.id ORDER BY s.name"
   ).all()).results;
   const items = slug
-    ? await env.DB.prepare(`SELECT ${ITEM_COLS} FROM items i JOIN sofers s ON s.id = i.sofer_id WHERE s.active = 1 AND s.slug = ? ORDER BY i.updated_ts DESC`).bind(slug).all()
-    : await env.DB.prepare(`SELECT ${ITEM_COLS} FROM items i JOIN sofers s ON s.id = i.sofer_id WHERE s.active = 1 ORDER BY i.updated_ts DESC LIMIT 1000`).all();
+    ? await env.DB.prepare(`SELECT ${ITEM_COLS} ${ITEM_FROM} WHERE s.active = 1 AND s.slug = ? ORDER BY i.updated_ts DESC`).bind(slug).all()
+    : await env.DB.prepare(`SELECT ${ITEM_COLS} ${ITEM_FROM} WHERE s.active = 1 ORDER BY i.updated_ts DESC LIMIT 1000`).all();
   return json({ owner: false, sofers, items: items.results, places: await places(env) });
+}
+
+/** профиль софера: город, страна, о себе; подтверждение ставит только администратор */
+async function profileOf(env, soferId) {
+  const p = await env.DB.prepare("SELECT city, country, about, verified FROM sofer_profiles WHERE sofer_id = ?").bind(soferId).first();
+  return { city: p?.city || "", country: p?.country || "", about: p?.about || "", verified: p?.verified ? 1 : 0 };
+}
+async function saveProfile(env, request, url) {
+  const sofer = await soferByKey(env, bearer(request, url));
+  if (!sofer) throw new HttpError(403, "нужен действующий ключ софера");
+  const raw = await readJson(request, 5000);
+  const city = text(raw, "city", 60), country = text(raw, "country", 60), about = text(raw, "about", 600, { multiline: true });
+  await env.DB.prepare(
+    "INSERT INTO sofer_profiles (sofer_id, city, country, about, updated_ts) VALUES (?,?,?,?,?) " +
+    "ON CONFLICT(sofer_id) DO UPDATE SET city = excluded.city, country = excluded.country, about = excluded.about, updated_ts = excluded.updated_ts"
+  ).bind(sofer.id, city, country, about, Date.now()).run();
+  return json(await profileOf(env, sofer.id));
+}
+
+/**
+ * Статистика витрины для софера. Просмотры — открытия паспорта покупателями (один адрес — раз в день),
+ * считаются с момента появления счётчика; конверсия — заявки и вопросы за то же время к просмотрам.
+ */
+async function statsOf(env, soferId) {
+  const v = await env.DB.prepare("SELECT COALESCE(SUM(views), 0) AS n FROM item_extra WHERE sofer_id = ?").bind(soferId).first();
+  const all = await env.DB.prepare("SELECT COUNT(*) AS n FROM requests WHERE sofer_id = ?").bind(soferId).first();
+  const q = await env.DB.prepare(
+    "SELECT COUNT(*) AS n, COALESCE(SUM(CASE WHEN q.answered_ts = 0 THEN 1 ELSE 0 END), 0) AS open, " +
+    "COALESCE(SUM(CASE WHEN q.kind = 'question' THEN 1 ELSE 0 END), 0) AS questions, " +
+    "AVG(CASE WHEN q.answered_ts > 0 THEN q.answered_ts - r.created_ts END) AS avg_ms " +
+    "FROM request_state q JOIN requests r ON r.id = q.request_id WHERE q.sofer_id = ?"
+  ).bind(soferId).first();
+  const popular = (await env.DB.prepare(
+    "SELECT i.id, i.title, COALESCE(x.views, 0) AS views, (SELECT COUNT(*) FROM requests r WHERE r.item_id = i.id AND r.sofer_id = i.sofer_id) AS requests " +
+    "FROM items i LEFT JOIN item_extra x ON x.item_id = i.id WHERE i.sofer_id = ? ORDER BY views DESC, requests DESC, i.updated_ts DESC LIMIT 5"
+  ).bind(soferId).all()).results.filter((x) => x.views || x.requests);
+  const views = Number(v.n) || 0, tracked = Number(q.n) || 0;
+  return {
+    views, requests: Number(all.n) || 0, questions: Number(q.questions) || 0, unanswered: Number(q.open) || 0,
+    conversion: views ? Math.round((1000 * tracked) / views) / 10 : null,          // проценты, один знак
+    response_hours: q.avg_ms ? Math.round(q.avg_ms / 360000) / 10 : null,          // среднее время ответа, часы
+    popular,
+  };
+}
+
+/** просмотр паспорта покупателем: один адрес считается раз в день */
+async function addView(env, request, id) {
+  const item = await env.DB.prepare("SELECT i.id, i.sofer_id FROM items i JOIN sofers s ON s.id = i.sofer_id WHERE i.id = ? AND s.active = 1").bind(id).first();
+  if (!item) throw new HttpError(404, "такого изделия на портале нет");
+  const day = new Date().toISOString().slice(0, 10);
+  const old = new Date(Date.now() - 2 * 86400_000).toISOString().slice(0, 10);
+  await env.DB.prepare("DELETE FROM item_view_ip WHERE day < ?").bind(old).run();
+  const ins = await env.DB.prepare("INSERT OR IGNORE INTO item_view_ip (item_id, ip_hash, day) VALUES (?,?,?)").bind(item.id, await ipHashOf(env, request), day).run();
+  if (ins.meta.changes) {
+    await env.DB.prepare(
+      "INSERT INTO item_extra (item_id, sofer_id, views) VALUES (?,?,1) ON CONFLICT(item_id) DO UPDATE SET views = views + 1"
+    ).bind(item.id, item.sofer_id).run();
+  }
+  return json({ counted: !!ins.meta.changes });
+}
+
+/** софер отметил заявку отвеченной (или снял отметку) */
+async function answerRequest(env, request, url, id) {
+  const sofer = await soferByKey(env, bearer(request, url));
+  if (!sofer) throw new HttpError(403, "нужен действующий ключ софера");
+  const raw = await readJson(request, 200);
+  const req = await env.DB.prepare("SELECT id FROM requests WHERE id = ? AND sofer_id = ?").bind(id, sofer.id).first();
+  if (!req) throw new HttpError(404, "такой заявки у вас нет");
+  const ts = raw.answered === false ? 0 : Date.now();
+  await env.DB.prepare(
+    "INSERT INTO request_state (request_id, sofer_id, kind, answered_ts) VALUES (?,?,'order',?) ON CONFLICT(request_id) DO UPDATE SET answered_ts = excluded.answered_ts"
+  ).bind(id, sofer.id, ts).run();
+  return json({ id, answered_ts: ts });
 }
 
 async function saveItem(env, request, url) {
@@ -189,6 +291,10 @@ async function saveItem(env, request, url) {
     magia_summary: text(raw, "magia_summary", 500),
     price: text(raw, "price", 80) || "По запросу",
     updated_at: now.toISOString().slice(0, 10),
+  };
+  const extra = {
+    kind: KINDS.includes(raw.kind) ? raw.kind : "",
+    size: text(raw, "size", 20), magiah: text(raw, "magiah", 80), checked: raw.checked ? 1 : 0,
   };
   const photo = raw.photo_data || "";
   if (photo && (typeof photo !== "string" || photo.length > MAX_PHOTO || !PHOTO_RE.test(photo))) {
@@ -213,7 +319,12 @@ async function saveItem(env, request, url) {
     ).bind(item.id, sofer.id, item.title, item.type, item.status, item.klaf_batch_id, item.dio_batch_id, item.magia_summary,
       item.price, item.photo_data, item.updated_at, now.getTime()).run();
   }
-  return json({ ...item, sofer_slug: sofer.slug, sofer_name: sofer.name, link: pageLink(env, { item: item.id }) });
+  // сведения для фильтров и отметок доверия; счётчик просмотров при правке сохраняется
+  await env.DB.prepare(
+    "INSERT INTO item_extra (item_id, sofer_id, kind, size, magiah, checked) VALUES (?,?,?,?,?,?) " +
+    "ON CONFLICT(item_id) DO UPDATE SET kind = excluded.kind, size = excluded.size, magiah = excluded.magiah, checked = excluded.checked"
+  ).bind(item.id, sofer.id, extra.kind, extra.size, extra.magiah, extra.checked).run();
+  return json({ ...item, ...extra, sofer_slug: sofer.slug, sofer_name: sofer.name, link: pageLink(env, { item: item.id }) });
 }
 
 async function deleteItem(env, request, url, id) {
@@ -221,6 +332,8 @@ async function deleteItem(env, request, url, id) {
   if (!sofer) throw new HttpError(403, "нужен действующий ключ софера");
   const r = await env.DB.prepare("DELETE FROM items WHERE id = ? AND sofer_id = ?").bind(id, sofer.id).run();
   if (!r.meta.changes) throw new HttpError(404, "такого изделия у вас нет");
+  await env.DB.prepare("DELETE FROM item_extra WHERE item_id = ?").bind(id).run();
+  await env.DB.prepare("DELETE FROM item_view_ip WHERE item_id = ?").bind(id).run();
   return json({ deleted: id });
 }
 
@@ -242,10 +355,13 @@ async function addRequest(env, request) {
     comment: text(raw, "comment", 1000, { multiline: true }),
     created_at: new Date(now).toISOString(),
   };
+  const kind = REQUEST_KINDS.includes(raw.kind) ? raw.kind : "order";
+  if (kind === "question" && !req.comment) throw new HttpError(400, "напишите вопрос");
   await env.DB.prepare(
     "INSERT INTO requests (id, sofer_id, item_id, item_title, buyer_name, contact, comment, created_at, created_ts, ip_hash) VALUES (?,?,?,?,?,?,?,?,?,?)"
   ).bind(req.id, item.sofer_id, req.item_id, req.item_title, req.buyer_name, req.contact, req.comment, req.created_at, now, ipHash).run();
-  return json({ id: req.id, item_id: req.item_id, created_at: req.created_at });
+  await env.DB.prepare("INSERT INTO request_state (request_id, sofer_id, kind) VALUES (?,?,?)").bind(req.id, item.sofer_id, kind).run();
+  return json({ id: req.id, item_id: req.item_id, kind, created_at: req.created_at });
 }
 
 // --- заявка софера на регистрацию -----------------------------------------------------------------
@@ -358,15 +474,18 @@ async function adminApprove(env, request, id) {
   const slug = String(raw.slug || "").trim().toLowerCase();
   if (!SLUG_RE.test(slug)) throw new HttpError(400, "slug: 2–40 латинских букв, цифр и дефисов, например ivan-petrov");
   const name = text(raw, "name", 80) || app.name;
+  await requireFreePlace(env, raw);
   const key = newKey();
+  let row;
   try {
-    await env.DB.prepare("INSERT INTO sofers (slug, name, key_hash, active, created_at) VALUES (?,?,?,1,?)")
+    row = await env.DB.prepare("INSERT INTO sofers (slug, name, key_hash, active, created_at) VALUES (?,?,?,1,?)")
       .bind(slug, name, await sha256(key), new Date().toISOString()).run();
   } catch {
     throw new HttpError(409, "софер с таким slug уже есть");
   }
+  const free = await keepFreePlace(env, raw, row.meta.last_row_id);
   await env.DB.prepare("UPDATE applications SET status = 'approved', slug = ? WHERE id = ?").bind(slug, id).run();
-  return json({ ...invite(env, { slug, name }, key), application: id, places: await places(env) }, 201);
+  return json({ ...invite(env, { slug, name }, key), application: id, free, places: await places(env) }, 201);
 }
 
 async function adminReject(env, id) {
@@ -380,7 +499,8 @@ async function adminReject(env, id) {
 async function adminList(env) {
   const r = await env.DB.prepare(
     "SELECT s.slug, s.name, s.active, s.created_at, (SELECT COUNT(*) FROM items i WHERE i.sofer_id = s.id) AS items, " +
-    "(SELECT COUNT(*) FROM requests q WHERE q.sofer_id = s.id) AS requests FROM sofers s ORDER BY s.created_at"
+    "(SELECT COUNT(*) FROM requests q WHERE q.sofer_id = s.id) AS requests, " +
+    "COALESCE((SELECT verified FROM sofer_profiles pr WHERE pr.sofer_id = s.id), 0) AS verified FROM sofers s ORDER BY s.created_at"
   ).all();
   return json({ sofers: r.results });
 }
@@ -399,14 +519,17 @@ async function adminCreate(env, request) {
   const slug = String(raw.slug || "").trim().toLowerCase();
   if (!SLUG_RE.test(slug)) throw new HttpError(400, "slug: 2–40 латинских букв, цифр и дефисов, например ivan-petrov");
   const name = text(raw, "name", 80, { required: true });
+  await requireFreePlace(env, raw);
   const key = newKey();
+  let row;
   try {
-    await env.DB.prepare("INSERT INTO sofers (slug, name, key_hash, active, created_at) VALUES (?,?,?,1,?)")
+    row = await env.DB.prepare("INSERT INTO sofers (slug, name, key_hash, active, created_at) VALUES (?,?,?,1,?)")
       .bind(slug, name, await sha256(key), new Date().toISOString()).run();
   } catch {
     throw new HttpError(409, "софер с таким slug уже есть");
   }
-  return json(invite(env, { slug, name }, key), 201);
+  const free = await keepFreePlace(env, raw, row.meta.last_row_id);
+  return json({ ...invite(env, { slug, name }, key), free, places: await places(env) }, 201);
 }
 
 async function adminRekey(env, slug) {
@@ -415,6 +538,17 @@ async function adminRekey(env, slug) {
   const key = newKey();
   await env.DB.prepare("UPDATE sofers SET key_hash = ? WHERE slug = ?").bind(await sha256(key), slug).run();
   return json(invite(env, s, key));
+}
+
+/** «профиль подтверждён»: администратор убедился, что за страницей стоит настоящий софер */
+async function adminVerified(env, request, slug) {
+  const raw = await readJson(request, 200);
+  const s = await env.DB.prepare("SELECT id FROM sofers WHERE slug = ?").bind(slug).first();
+  if (!s) throw new HttpError(404, "нет такого софера");
+  await env.DB.prepare(
+    "INSERT INTO sofer_profiles (sofer_id, verified, updated_ts) VALUES (?,?,?) ON CONFLICT(sofer_id) DO UPDATE SET verified = excluded.verified, updated_ts = excluded.updated_ts"
+  ).bind(s.id, raw.verified ? 1 : 0, Date.now()).run();
+  return json({ slug, verified: !!raw.verified });
 }
 
 async function adminActive(env, request, slug) {
@@ -440,6 +574,11 @@ async function route(request, env) {
   let r = p.match(/^\/api\/portal\/items\/([A-Za-z0-9_\-]{1,64})$/);
   if (r && m === "DELETE") return deleteItem(env, request, url, r[1]);
   if (p === "/api/portal/requests" && m === "POST") return addRequest(env, request);
+  if (p === "/api/portal/profile" && m === "POST") return saveProfile(env, request, url);
+  r = p.match(/^\/api\/portal\/items\/([A-Za-z0-9_\-]{1,64})\/view$/);
+  if (r && m === "POST") return addView(env, request, r[1]);
+  r = p.match(/^\/api\/portal\/requests\/([A-Za-z0-9_\-]{1,64})\/answered$/);
+  if (r && m === "POST") return answerRequest(env, request, url, r[1]);
   if (p === "/api/portal/applications" && m === "POST") return addApplication(env, request);
   if (p === "/api/ktav/photos" && m === "POST") return addKtavPhoto(env, request, url);
 
@@ -447,8 +586,8 @@ async function route(request, env) {
     await requireAdmin(env, request, url);
     if (p === "/api/admin/sofers" && m === "GET") return adminList(env);
     if (p === "/api/admin/sofers" && m === "POST") return adminCreate(env, request);
-    r = p.match(/^\/api\/admin\/sofers\/([a-z0-9\-]{2,40})\/(key|active)$/);
-    if (r && m === "POST") return r[2] === "key" ? adminRekey(env, r[1]) : adminActive(env, request, r[1]);
+    r = p.match(/^\/api\/admin\/sofers\/([a-z0-9\-]{2,40})\/(key|active|verified)$/);
+    if (r && m === "POST") return r[2] === "key" ? adminRekey(env, r[1]) : r[2] === "verified" ? adminVerified(env, request, r[1]) : adminActive(env, request, r[1]);
     if (p === "/api/admin/applications" && m === "GET") return adminApplications(env);
     r = p.match(/^\/api\/admin\/applications\/(\d{1,9})\/(approve|reject)$/);
     if (r && m === "POST") return r[2] === "approve" ? adminApprove(env, request, Number(r[1])) : adminReject(env, Number(r[1]));
@@ -464,7 +603,7 @@ export default {
     try {
       return await route(request, env);
     } catch (e) {
-      if (e instanceof HttpError) return json({ reason: e.message }, e.status);
+      if (e instanceof HttpError) return json({ reason: e.message, ...(e.extra || {}) }, e.status);
       console.error(e);
       return json({ reason: "внутренняя ошибка портала" }, 500);
     }
