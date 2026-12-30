@@ -19,6 +19,8 @@ import * as revachim from './revachim.js';
 import * as light from './light.js';
 import { itemFromWork, keyFrom, lostOnPortal, markRequestsSeen, newRequests, photoDataUrl, portalDelete, loadPlaces, portalApply, portalKey, portalLoad, portalPlaces, portalSave, setPortalKey, SITE_URL, statusOf } from './portal.js';
 import { PROD, SALE_COLOR, addPayment, changeDate, changeField, clearPaidFlag, handOf, handOver, isFinished, livePayments, markAt, markOn, markProd, payOf, priceNum, prodAt, prodNext, prodOf, receivedIn, reserve, saleOf, sell, undoMark, voidPayment } from './lifecycle.js';
+import { DOC_TYPES, docSpec, issueDoc } from './docs.js';
+import { renderPdf } from './docrender.js';
 import { attention, owes, clockMs, dropWorkSessions, durText, endSession, isRunning, isWriting, partsMs, pauseSession, resumeSession, sessionMs, settleSession, startSession, workMs, writtenMs } from './session.js';
 import { byLevel, findingText, letterName } from './checktext.js';
 import { checkHelp, dir, LANGS, lang, localItem, localTheme, safety, setLang, soferTip, stopText, t } from './i18n.js';
@@ -2065,6 +2067,7 @@ function histText(h) {
       const show = (v) => (!v ? '—' : h.what === 'due' ? shortDate(at(v, 12).getTime()) : v);
       return t('h.field', { what: t(`w.${h.what}`), from: show(h.from), to: show(h.to) });
     }
+    case 'doc': return t('h.doc', { name: t(`doc.${h.doc}`), num: h.num, n: h.ver });
     case 'photo': return t('h.photo', { n: h.n ?? 1 });
     case 'photocheck': return t(h.n ? 'h.photocheckErr' : 'h.photocheckOk', { n: h.n });
     case 'session': return `${t('h.session', { time: dur(h.ms ?? 0) })}${h.part ? ` — ${partLabel(h.part)}` : ''}${info}`;
@@ -2137,6 +2140,85 @@ function passport(w) {
     ${row('w.note', w.note)}
   </table>`;
 }
+// --- документы изделия -----------------------------------------------------------------------
+const DOC_ICON = { card: '🪪', magiah: '🔍', receipt: '🧾', handover: '🤝', service: '🗓' };
+const DOC_PHOTOS = 6;
+function docsCard(w) {
+  const issued = [...(w.docs ?? [])].sort((a, b) => b.at - a.at);
+  return `<section class="card">
+    <h3>📄 ${esc(t('doc.title'))}</h3>
+    <p class="muted small">${esc(t('doc.intro'))}</p>
+    <div class="doc-btns">${DOC_TYPES.map((d) => `<button data-doc="${d}"><span>${DOC_ICON[d]}</span>${esc(t(`doc.${d}`))}</button>`).join('')}</div>
+    ${issued.length ? `<h4>${esc(t('doc.issued'))}</h4><ul class="hist">${issued.map((d) => `<li><small>${esc(shortDate(d.at))}</small> ${esc(t(`doc.${d.type}`))} · ${esc(t('doc.num', { num: d.num }))} · ${esc(t('doc.ver', { n: d.ver }))}</li>`).join('')}</ul>` : ''}
+  </section>`;
+}
+/** документ пишется на выбранном языке: на время сборки язык приложения переключается и возвращается обратно */
+async function inLang(code, fn) {
+  const was = lang();
+  setLang(code);
+  setDateLang(LANGS[lang()].locale);
+  try {
+    return await fn();
+  } finally {
+    setLang(was);
+    setDateLang(LANGS[lang()].locale);
+  }
+}
+async function makeDoc(id, type) {
+  const w = S.works.find((x) => x.id === id);
+  if (!w || !DOC_TYPES.includes(type)) return;
+  const st = S.settings;
+  const photos = type === 'card' ? await listPhotos(w.id).catch(() => []) : [];
+  const r = await dialog(
+    `<h3>${DOC_ICON[type]} ${esc(t(`doc.${type}`))}</h3>
+     <p class="muted">${esc(workLabel(w))}</p>
+     ${type === 'card' ? `<p class="muted small">${esc(t('doc.cardWho'))}</p>` : ''}
+     <label>${esc(t('doc.lang'))}</label><select name="lang">${Object.entries(LANGS).map(([k, v]) => `<option value="${k}" ${k === lang() ? 'selected' : ''}>${esc(v.name)}</option>`).join('')}</select>
+     ${photos.length ? `<label class="sw"><input type="checkbox" name="photos" checked> ${esc(t('doc.withPhotos', { n: DOC_PHOTOS }))}</label>` : ''}
+     <details ${st.docName ? '' : 'open'}><summary>${esc(t('doc.seller'))}</summary>
+       <label>${esc(t('doc.sName'))}<input name="sname" autocomplete="name" value="${esc(st.docName || portal.data?.sofer?.name || '')}"></label>
+       <label>${esc(t('doc.sContact'))}<input name="scontact" autocomplete="off" value="${esc(st.docContact)}"></label>
+       <label>${esc(t('doc.sDetails'))}<textarea name="sdetails" rows="2">${esc(st.docDetails)}</textarea></label>
+       <p class="muted small">${esc(t('doc.sNote'))}</p></details>
+     ${btns(t('doc.make'))}`,
+  );
+  if (r.v !== 'ok') return;
+  const f = r.form;
+  Object.assign(st, { docName: f.sname.value.trim(), docContact: f.scontact.value.trim(), docDetails: f.sdetails.value.trim() });
+  const withPhotos = !!f.photos?.checked;
+  const code = f.lang.value;
+  toast(t('doc.busy'));
+  try {
+    // сначала готовая работа, потом остальные — самые новые; в документ идёт не больше шести снимков
+    const picked = withPhotos ? [...photos].sort((a, b) => (b.cat === 'done') - (a.cat === 'done') || (b.at ?? 0) - (a.at ?? 0)).slice(0, DOC_PHOTOS) : [];
+    const urls = (await Promise.all(picked.map((ph) => photoUrl(ph.id).catch(() => '')))).filter(Boolean);
+    const doc = issueDoc(S, w, type);
+    const { bytes, title } = await inLang(code, async () => {
+      const sessions = S.sessions.filter((x) => x.workId === w.id).length + (S.session?.workId === w.id ? 1 : 0);
+      const day = (ts) => (ts ? yearDate(todayISO(new Date(ts))) : '');
+      const spec = docSpec(type, w, {
+        t, day, money, label: workLabel(w), kind: kindName(w.kind), size: w.size ? sizeLabel(w) : '', doc,
+        seller: { name: st.docName, contact: st.docContact, details: st.docDetails },
+        writing: workMs(S, w.id) >= 60000 ? t('ps.sessions', { time: dur(workMs(S, w.id)), n: sessions }) : '',
+        parts: hasParts(w) ? partsSummary(w) : '', partsLabel: t(w.kind === 'sefer' ? 'part.amudim' : 'part.parts'),
+        nextCheck: nextCheck(w) ? yearDate(nextCheck(w)) : '', hist: histText, photos: urls.length,
+      });
+      return {
+        title: spec.title,
+        bytes: await renderPdf(spec, { dir: dir(), qr: qrText(w), photos: urls, page: (n, of) => t('doc.page', { n, of }),
+          info: { title: `${spec.title} ${doc.num}`, author: st.docName, subject: `${workLabel(w)} · ID ${w.id}`, at: doc.at } }),
+      };
+    });
+    commit();
+    render();
+    toast(t('doc.done', { num: doc.num }));
+    await shareFile(bytes, `${doc.num}.pdf`, title, 'application/pdf');
+  } catch (e) {
+    console.warn(e);
+    toast(t('doc.err'));
+    render();
+  }
+}
 function viewWorkPage(id) {
   const w = S.works.find((x) => x.id === id);
   const hist = [...(w.history ?? [])].sort((a, b) => b.at - a.at);
@@ -2168,6 +2250,7 @@ function viewWorkPage(id) {
       <div class="row"><button data-qr="${w.id}">${esc(t('qr.btn'))}</button><button class="ghost" data-edit="${w.id}">${esc(t('w.edit'))}</button></div>
       ${(w.stages.given || w.stages.sold) && ['mezuzah', 'tefillin'].includes(w.kind) ? `<div class="row"><button data-act="rechecked">✓ ${esc(t('rc.done'))}</button><button data-act="rc-msg">💬 ${esc(t('rc.msg'))}</button></div>` : ''}
     </section>
+    ${docsCard(w)}
     ${portalWorkCard(w)}
     <section class="card">
       <h3>${esc(t('w.history'))}</h3>
@@ -3252,6 +3335,7 @@ document.addEventListener('click', async (e) => {
   if (d.act === 'prog-reset') return programReset();
   if (d.advance) return lifeProd(d.advance);
   if (d.life) return lifeAct(d.life, d.id || workPage, d.arg);
+  if (d.doc) return makeDoc(workPage, d.doc);
   if (d.edit) return editWork(d.edit);
   if (d.mode) {
     studyMode = d.mode;

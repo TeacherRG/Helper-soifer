@@ -21,7 +21,7 @@ function matrix(text) {
 export function qrSvgFor(text) {
   return matrix(text).createSvgTag({ cellSize: 6, margin: 2, scalable: true });
 }
-function drawQr(ctx, text, x, y, size) {
+export function drawQr(ctx, text, x, y, size) {
   const q = matrix(text);
   const n = q.getModuleCount();
   const cell = size / (n + 4);

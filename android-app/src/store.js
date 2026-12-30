@@ -29,6 +29,9 @@ export const DEFAULTS = {
   cholOff: false,      // не работаю в Холь а-Моэд
   checkOn: true,       // показывать чек-лист перед первой сессией письма за день
   checkEach: false,    // …и перед первой сессией каждой новой работы
+  docName: '',         // данные софера для документов: имя,
+  docContact: '',      // телефон или почта,
+  docDetails: '',      // реквизиты
   breaksBy: 'session', // перерывы считать: 'session' — от начала письма (без сессии их нет), 'clock' — по часам рабочего дня
 };
 
@@ -50,6 +53,7 @@ function blank() {
     studyStart: '',     // первый день «Кесет а-Софер» у этого пользователя ('YYYY-MM-DD'); '' — ставится при первом запуске
     session: null,      // идущая рабочая сессия { id, workId, start, ms, seg } (см. session.js)
     sessions: [],       // законченные сессии [{ id, workId, start, end, ms, note? }]
+    docSeq: 0,          // сквозной счётчик выпущенных документов (docs.js)
   };
 }
 
@@ -62,6 +66,7 @@ function upgrade(s) {
   out.health = { done: 0, ptr: {}, ...(s.health ?? {}) };
   out.health.ptr = { ...(out.health.ptr ?? {}) };
   for (const k of ['works', 'sessions']) if (!Array.isArray(out[k])) out[k] = [];
+  out.docSeq = Number(out.docSeq) || 0;
   if (!out.session || typeof out.session !== 'object' || !out.session.workId) out.session = null;
   // сессия удалённой работы или с испорченным счётом — не восстанавливаем (иначе «призрак» в статистике и NaN)
   if (out.session && (!Number.isFinite(out.session.ms) || !Number.isFinite(out.session.start) || !s.works?.some?.((w) => w?.id === out.session.workId))) out.session = null;
@@ -159,6 +164,7 @@ function upgradeWork(w) {
   for (const k of ['reserved', 'cancelled']) if (!w[k] || typeof w[k] !== 'object' || !Number.isFinite(w[k].at)) delete w[k];
   if (w.payments !== undefined && !Array.isArray(w.payments)) delete w.payments;
   if (Array.isArray(w.payments)) w.payments = w.payments.filter((p) => p && Number.isFinite(p.sum) && Number.isFinite(p.at));
+  if (!Array.isArray(w.docs)) delete w.docs; // выпущенные документы: [{ num, type, at, ver }]
   ensurePayments(w); // прежняя отметка «Оплачено» с ценой — один платёж на всю сумму; поле paid остаётся
   w.stages ??= {};
   w.info ??= {};

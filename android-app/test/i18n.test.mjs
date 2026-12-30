@@ -31,7 +31,8 @@ const { PROD, SALE, PAY_HOW } = await import('../src/lifecycle.js');
 const life = [...PROD.map((x) => `prod.${x.id}`), ...PROD.filter((x) => x.ask).map((x) => `ask.${x.id}`), ...SALE.map((x) => `sale.${x}`), ...PAY_HOW.map((x) => `pay.how.${x}`),
   ...['none', 'unpaid', 'part', 'paid'].map((x) => `pay.${x}`), 'hand.not', 'hand.given', ...['prod', 'sale', 'pay', 'hand'].map((x) => `life.${x}`),
   ...['id', 'materials', 'prod', 'check', 'sale', 'pay', 'hand', 'service'].map((x) => `ps.${x}`), ...['overdue', 'due', 'dueToday', 'unpaid', 'hand', 'check', 'give', 'magiah', 'sell'].map((x) => `att.${x}`),
-  ...['ready', 'magia', 'reserved', 'sold'].map((x) => `pt.st.${x}`), ...['price', 'buyer', 'client', 'magiah', 'due'].map((x) => `w.${x}`)];
+  ...['ready', 'magia', 'reserved', 'sold'].map((x) => `pt.st.${x}`), ...['price', 'buyer', 'client', 'magiah', 'due'].map((x) => `w.${x}`),
+  ...(await import('../src/docs.js')).DOC_TYPES.map((x) => `doc.${x}`)];
 for (const l of langs) {
   for (const id of tabs) for (const k of [`tab.${id}`, `onb.t.${id}`]) assert.ok(dict[l].has(k), `${l}: нет подписи ${k}`);
   for (const id of sections) assert.ok(dict[l].has(`sec.${id}`), `${l}: нет раздела настроек sec.${id}`);
