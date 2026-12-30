@@ -10,6 +10,7 @@
     python portal_admin.py applications                # заявки соферов на регистрацию
     python portal_admin.py approve 3 ivan-petrov       # одобрить заявку № 3 → ключ и ссылка-приглашение
     python portal_admin.py approve 3 ivan-petrov "Иван Петров"   # то же, с другим именем для покупателей
+    python portal_admin.py approve 3 ivan-petrov --beyond-free   # когда бесплатные места заняты: портал иначе откажет
     python portal_admin.py reject 3                    # отклонить заявку
 
 Ключ администратора берётся из переменной PORTAL_ADMIN_KEY, иначе спрашивается при запуске.
@@ -49,6 +50,8 @@ def show_invite(d):
     print(f"ключ:    {d['key']}")
     print(f"ссылка для входа софера на портал: {d['owner_link']}")
     print(f"страница софера для покупателей:   {d['sofer_page']}")
+    if d.get("free") is False:
+        print("зарегистрирован сверх бесплатных мест")
     print("\nКлюч показывается один раз. Софер вставляет ключ или ссылку в программе:\n"
           "экран софера → «Портал изделий» → «Общий портал соферов» → «Подключить».")
 
@@ -61,6 +64,7 @@ def main():
     a = sub.add_parser("add")
     a.add_argument("slug", help="латиница, цифры и дефис: часть адреса страницы софера")
     a.add_argument("name", help="имя, которое видят покупатели")
+    a.add_argument("--beyond-free", action="store_true", help="зарегистрировать, когда бесплатные места уже заняты")
     for c in ("rekey", "disable", "enable"):
         sub.add_parser(c).add_argument("slug")
     sub.add_parser("applications")
@@ -68,10 +72,12 @@ def main():
     a.add_argument("id", type=int, help="номер заявки из команды applications")
     a.add_argument("slug", help="латиница, цифры и дефис: часть адреса страницы софера")
     a.add_argument("name", nargs="?", default="", help="имя для покупателей; по умолчанию — из заявки")
+    a.add_argument("--beyond-free", action="store_true", help="одобрить, когда бесплатные места уже заняты")
     sub.add_parser("reject").add_argument("id", type=int)
     args = ap.parse_args()
 
     admin_key = os.environ.get("PORTAL_ADMIN_KEY") or getpass.getpass("ключ администратора портала: ")
+    beyond = {"beyond_free": True} if getattr(args, "beyond_free", False) else {}
     if args.cmd == "list":
         rows = call(args.api, admin_key, "GET", "/api/admin/sofers")["sofers"]
         if not rows:
@@ -80,7 +86,7 @@ def main():
             print(f"{r['slug']:<24} {r['name']:<28} {'вкл ' if r['active'] else 'ОТКЛ'}  "
                   f"изделий {r['items']:>3}  заявок {r['requests']:>4}  с {r['created_at'][:10]}")
     elif args.cmd == "add":
-        show_invite(call(args.api, admin_key, "POST", "/api/admin/sofers", {"slug": args.slug, "name": args.name}))
+        show_invite(call(args.api, admin_key, "POST", "/api/admin/sofers", dict({"slug": args.slug, "name": args.name}, **beyond)))
     elif args.cmd == "applications":
         d = call(args.api, admin_key, "GET", "/api/admin/applications")
         p = d.get("places") or {}
@@ -92,7 +98,7 @@ def main():
         if not d["applications"]:
             print("заявок пока нет")
     elif args.cmd == "approve":
-        show_invite(call(args.api, admin_key, "POST", f"/api/admin/applications/{args.id}/approve", {"slug": args.slug, "name": args.name}))
+        show_invite(call(args.api, admin_key, "POST", f"/api/admin/applications/{args.id}/approve", dict({"slug": args.slug, "name": args.name}, **beyond)))
     elif args.cmd == "reject":
         call(args.api, admin_key, "POST", f"/api/admin/applications/{args.id}/reject", {})
         print(f"заявка № {args.id} отклонена")

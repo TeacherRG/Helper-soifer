@@ -9,7 +9,7 @@
 
 Кто что может:
   покупатель (без ключа) — видит изделия и оставляет заявку;
-  владелец (с ключом)    — публикует и правит изделия, видит заявки. Ключ создаётся при первом запуске
+  владелец (с ключом)    — публикует, правит и снимает изделия, видит заявки. Ключ создаётся при первом запуске
                            и лежит в portal/owner_key.txt; ссылку с ключом показывает экран софера.
 Заявки — это чужие имена и телефоны, поэтому без ключа они не отдаются никому.
 
@@ -148,6 +148,18 @@ class Portal:
                 self.data["scroll_item_id"] = item["id"]
             self._save()
             return dict(item)
+
+    def remove_item(self, item_id: str) -> dict:
+        """Снять изделие с витрины. Заявки по нему остаются у владельца: это история переписки."""
+        with self.lock:
+            item = next((i for i in self.data["items"] if i["id"] == item_id), None)
+            if item is None:
+                raise PortalError("такого изделия на портале нет")
+            self.data["items"].remove(item)
+            if self.data.get("scroll_item_id") == item_id:
+                self.data["scroll_item_id"] = ""
+            self._save()
+            return {"id": item_id, "title": item["title"]}
 
     def add_request(self, raw: dict, now: float = None) -> dict:
         """Заявка покупателя на изделие."""

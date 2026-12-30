@@ -135,7 +135,7 @@ const D = {
     'qr.sheet': '🏷 Лист наклеек', 'qr.sheetQ': 'Наклейки для непроданных работ: {n} шт., страниц A4: {p}.', 'qr.scan': '📷 Сканировать QR',
     'qr.aim': 'Наведите камеру на QR-код работы', 'qr.photo': '📷 Сфотографировать код', 'qr.noCamera': 'Камера недоступна. Сфотографируйте код кнопкой ниже.',
     'qr.notFound': 'На фото не найден QR-код. Снимите ближе и ровнее.', 'qr.notOurs': 'Это не QR-код «Кабинета софера»', 'qr.notHere': 'Такой работы нет на этом устройстве',
-    'qr.openInApp': 'Эта работа хранится в приложении «Кабинет софера» на телефоне софера. Откройте приложение → «Работы» → «Сканировать QR».',
+    'qr.openInApp': 'Эта работа хранится в приложении «Кабинет софера» на телефоне софера. Откройте приложение → «Инструменты» → «Сканировать QR».',
     'n.due.title': 'Срок заказа', 'n.due.tomorrow': 'Завтра срок: {what}', 'n.due.soon': 'Скоро срок (после Шабата/праздника): {what}', 'n.due.today': 'Сегодня срок: {what}',
     'set.due': 'Сроки заказов', 'set.dueOn': 'Напоминать о сроке накануне и в сам день', 'set.dueNote': 'Уведомление приходит в начале рабочего дня; в Шабат и праздники — нет.',
     'set.theme': 'Оформление', 'set.theme.auto': 'Как в телефоне', 'set.theme.light': 'Светлое', 'set.theme.dark': 'Тёмное',
@@ -182,7 +182,7 @@ const D = {
     'onb.notif': 'Напоминания', 'onb.notifText': 'Чтобы перерывы и учёба приходили вовремя, разрешите уведомления. Android может спросить ещё про «Будильники и напоминания» — тоже разрешите.', 'onb.notifWeb': 'В браузере напоминания приходят, только пока страница открыта. Надёжнее — приложение для Android (раздел «Скачать на телефон» в Настройках).',
     'onb.allow': 'Разрешить уведомления', 'onb.permOk': '✓ Уведомления разрешены', 'onb.permNo': 'Без разрешения напоминаний не будет. Это можно изменить позже.',
     'onb.tour': 'Что где', 'onb.helpHint': 'Значок «?» в шапке — помощь по всем экранам.',
-    'onb.t.day': 'перерывы, работа сегодня, учёба и итоги месяца', 'onb.t.works': 'мезузы и тфилин: этапы, фото, сроки, QR-коды, календарь', 'onb.t.study': '«Кесет а-Софер» по дням и «Буква дня»', 'onb.t.stats': 'работы, деньги, перерывы и учёба за любой период', 'onb.t.settings': 'язык, часы, календарь, программа упражнений, архив',
+    'onb.t.home': 'четыре плитки: день, работы, витрина и инструменты', 'onb.t.tools': 'проверка по фото, сетка, свет, QR, учёба и статистика', 'onb.t.day': 'перерывы, работа сегодня, учёба и итоги месяца', 'onb.t.works': 'мезузы и тфилин: этапы, фото, сроки, календарь', 'onb.t.study': '«Кесет а-Софер» по дням и «Буква дня»', 'onb.t.stats': 'работы, деньги, перерывы и учёба за любой период', 'onb.t.settings': 'язык, часы, календарь, программа упражнений, архив',
     'w.phone': 'Телефон заказчика', 'h.recheck': 'Проверено у заказчика',
     'n.recheck.title': 'Проверка у заказчика', 'n.recheck.week': 'Через неделю пора проверить: {what} · {client}', 'n.recheck.today': 'Сегодня пора проверить: {what} · {client}',
     'n.elul.title': 'Элуль — время проверки', 'n.elul.start': 'Наступил Элуль. По обычаю проверяют тфилин и мезузы: у заказчиков {n} — предложите проверку.', 'n.elul.mid': 'Половина Элуля: ещё {n} у заказчиков не проверены.',
@@ -331,7 +331,7 @@ const D = {
     'qr.sheet': '🏷 דף מדבקות', 'qr.sheetQ': 'מדבקות לעבודות שלא נמכרו: {n}, עמודי A4: {p}.', 'qr.scan': '📷 סריקת QR',
     'qr.aim': 'כוון את המצלמה לקוד ה־QR של העבודה', 'qr.photo': '📷 צלם את הקוד', 'qr.noCamera': 'המצלמה אינה זמינה. צלם את הקוד בכפתור למטה.',
     'qr.notFound': 'לא נמצא קוד QR בתמונה. צלם מקרוב ובישרות.', 'qr.notOurs': 'זה אינו קוד של ״חדר הסופר״', 'qr.notHere': 'עבודה זו אינה במכשיר הזה',
-    'qr.openInApp': 'העבודה שמורה באפליקציית ״חדר הסופר״ בטלפון של הסופר. פתח את האפליקציה ← ״עבודות״ ← ״סריקת QR״.',
+    'qr.openInApp': 'העבודה שמורה באפליקציית ״חדר הסופר״ בטלפון של הסופר. פתח את האפליקציה ← ״כלים״ ← ״סריקת QR״.',
     'n.due.title': 'מועד הזמנה', 'n.due.tomorrow': 'מחר המועד: {what}', 'n.due.soon': 'המועד מתקרב (אחרי שבת/חג): {what}', 'n.due.today': 'היום המועד: {what}',
     'set.due': 'מועדי הזמנות', 'set.dueOn': 'להזכיר על המועד יום לפני וביום עצמו', 'set.dueNote': 'ההתראה מגיעה בתחילת יום העבודה; בשבת ובחג — לא.',
     'set.theme': 'מראה', 'set.theme.auto': 'כמו בטלפון', 'set.theme.light': 'בהיר', 'set.theme.dark': 'כהה',
@@ -378,7 +378,7 @@ const D = {
     'onb.notif': 'תזכורות', 'onb.notifText': 'כדי שההפסקות והלימוד יגיעו בזמן, אשר התראות. אנדרואיד עשוי לשאול גם על ״שעונים מעוררים ותזכורות״ — אשר גם את זה.', 'onb.notifWeb': 'בדפדפן התזכורות מגיעות רק כשהדף פתוח. אמין יותר — האפליקציה לאנדרואיד (״הורדה לטלפון״ בהגדרות).',
     'onb.allow': 'אשר התראות', 'onb.permOk': '✓ ההתראות אושרו', 'onb.permNo': 'בלי אישור לא יהיו תזכורות. אפשר לשנות אחר כך.',
     'onb.tour': 'מה איפה', 'onb.helpHint': 'הסימן ״?״ בכותרת — עזרה לכל המסכים.',
-    'onb.t.day': 'הפסקות, העבודה היום, לימוד וסיכום החודש', 'onb.t.works': 'מזוזות ותפילין: שלבים, תמונות, מועדים, קודי QR, לוח שנה', 'onb.t.study': '״קסת הסופר״ לפי ימים ו״אות היום״', 'onb.t.stats': 'עבודות, כסף, הפסקות ולימוד לכל תקופה', 'onb.t.settings': 'שפה, שעות, לוח, תכנית תרגילים, ארכיון',
+    'onb.t.home': 'ארבעה אריחים: היום, עבודות, החנות וכלים', 'onb.t.tools': 'בדיקה לפי תמונה, רשת, תאורה, QR, לימוד וסטטיסטיקה', 'onb.t.day': 'הפסקות, העבודה היום, לימוד וסיכום החודש', 'onb.t.works': 'מזוזות ותפילין: שלבים, תמונות, מועדים, לוח שנה', 'onb.t.study': '״קסת הסופר״ לפי ימים ו״אות היום״', 'onb.t.stats': 'עבודות, כסף, הפסקות ולימוד לכל תקופה', 'onb.t.settings': 'שפה, שעות, לוח, תכנית תרגילים, ארכיון',
     'w.phone': 'טלפון הלקוח', 'h.recheck': 'נבדק אצל הלקוח',
     'n.recheck.title': 'בדיקה אצל הלקוח', 'n.recheck.week': 'בעוד שבוע זמן לבדוק: {what} · {client}', 'n.recheck.today': 'היום זמן לבדוק: {what} · {client}',
     'n.elul.title': 'אלול — זמן בדיקה', 'n.elul.start': 'הגיע חודש אלול. נוהגים לבדוק תפילין ומזוזות: אצל לקוחות {n} — הצע בדיקה.', 'n.elul.mid': 'חצי אלול: עוד {n} אצל לקוחות לא נבדקו.',
@@ -527,7 +527,7 @@ const D = {
     'qr.sheet': '🏷 Label sheet', 'qr.sheetQ': 'Labels for unsold works: {n}, A4 pages: {p}.', 'qr.scan': '📷 Scan QR',
     'qr.aim': 'Point the camera at a work’s QR code', 'qr.photo': '📷 Photograph the code', 'qr.noCamera': 'Camera unavailable. Photograph the code with the button below.',
     'qr.notFound': 'No QR code found in the photo. Shoot closer and straighter.', 'qr.notOurs': 'This isn’t a Sofer’s Studio code', 'qr.notHere': 'This work isn’t on this device',
-    'qr.openInApp': 'This work is stored in the Sofer’s Studio app on the sofer’s phone. Open the app → “Works” → “Scan QR”.',
+    'qr.openInApp': 'This work is stored in the Sofer’s Studio app on the sofer’s phone. Open the app → “Tools” → “Scan QR”.',
     'n.due.title': 'Order due', 'n.due.tomorrow': 'Due tomorrow: {what}', 'n.due.soon': 'Due soon (after Shabbat/holiday): {what}', 'n.due.today': 'Due today: {what}',
     'set.due': 'Order due dates', 'set.dueOn': 'Remind the day before and on the day', 'set.dueNote': 'The reminder comes at the start of the work day; not on Shabbat or holidays.',
     'set.theme': 'Appearance', 'set.theme.auto': 'Like the phone', 'set.theme.light': 'Light', 'set.theme.dark': 'Dark',
@@ -574,7 +574,7 @@ const D = {
     'onb.notif': 'Reminders', 'onb.notifText': 'Allow notifications so breaks and study arrive on time. Android may also ask about “Alarms & reminders” — allow that too.', 'onb.notifWeb': 'In a browser, reminders come only while the page is open. The Android app is more reliable (“Get it on your phone” in Settings).',
     'onb.allow': 'Allow notifications', 'onb.permOk': '✓ Notifications allowed', 'onb.permNo': 'Without permission there will be no reminders. You can change this later.',
     'onb.tour': 'What’s where', 'onb.helpHint': 'The “?” in the header opens help for every screen.',
-    'onb.t.day': 'breaks, today’s work, study and the month summary', 'onb.t.works': 'mezuzot and tefillin: stages, photos, due dates, QR codes, calendar', 'onb.t.study': 'Keset HaSofer by days and the Letter of the day', 'onb.t.stats': 'works, money, breaks and study for any period', 'onb.t.settings': 'language, hours, calendar, exercise program, archive',
+    'onb.t.home': 'four tiles: day, works, storefront and tools', 'onb.t.tools': 'photo check, grid, light, QR, study and stats', 'onb.t.day': 'breaks, today’s work, study and the month summary', 'onb.t.works': 'mezuzot and tefillin: stages, photos, due dates, calendar', 'onb.t.study': 'Keset HaSofer by days and the Letter of the day', 'onb.t.stats': 'works, money, breaks and study for any period', 'onb.t.settings': 'language, hours, calendar, exercise program, archive',
     'w.phone': 'Client phone', 'h.recheck': 'Checked at the client',
     'n.recheck.title': 'Client check', 'n.recheck.week': 'Due for checking in a week: {what} · {client}', 'n.recheck.today': 'Due for checking today: {what} · {client}',
     'n.elul.title': 'Elul — time to check', 'n.elul.start': 'Elul has begun. It is customary to check tefillin and mezuzot: {n} with clients — offer a check.', 'n.elul.mid': 'Mid-Elul: {n} with clients still unchecked.',
@@ -624,6 +624,8 @@ for (const l of Object.keys(DAY)) Object.assign(D[l], DAY[l]);
 for (const l of Object.keys(REVACHIM)) Object.assign(D[l], REVACHIM[l]);
 for (const l of Object.keys(PORTAL)) Object.assign(D[l], PORTAL[l]);
 for (const l of Object.keys(LIGHT)) Object.assign(D[l], LIGHT[l]);
+/** ключи словаря языка — для проверки полноты переводов (test/i18n.test.mjs) */
+export const keysOf = (l) => Object.keys(D[l] ?? {});
 export const checkHelp = () => CHECK_HELP[cur] ?? CHECK_HELP.ru;
 
 /** строка интерфейса; {имя} — подстановка */

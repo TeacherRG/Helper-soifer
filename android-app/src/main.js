@@ -22,7 +22,8 @@ import { attention, owes, clockMs, dropWorkSessions, durText, endSession, isRunn
 import { byLevel, findingText, letterName } from './checktext.js';
 import { checkHelp, dir, LANGS, lang, localItem, localTheme, safety, setLang, soferTip, stopText, t } from './i18n.js';
 
-const VERSION = '2.28.4';
+// номер версии один на всё: package.json; сюда его подставляет сборка (npm run build)
+const VERSION = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : 'dev';
 // номер релиза на GitHub (общий с программой для компьютера) — подставляется при сборке из файла VERSION
 const RELEASE = typeof __RELEASE__ !== 'undefined' ? __RELEASE__ : '';
 const REPO = 'TeacherRG/Helper-soifer';
@@ -108,7 +109,7 @@ function applyLang() {
   const canon = document.getElementById('canonical');
   if (canon && URL_LANG) canon.href = `${canon.href.split('?')[0]}?lang=${URL_LANG}`; // своя каноническая у каждой языковой версии
   // название — кнопка «домой»; ивритская надпись — шрифтом СТаМ, видна всегда: из любой вкладки и подстраницы на главный экран
-  $('header.top').innerHTML = `<h1 class="hdr-h"><button class="hdr-home" data-act="home" aria-label="${esc(t('tab.day'))}">${lang() === 'he' ? `<span class="ttl stam">${HE_TITLE}</span>` : `<span class="ttl">${esc(t('app.title'))}</span><span class="he">${HE_TITLE}</span>`}</button></h1>${langMenu()}<button class="hdr-help" data-act="help" aria-label="${esc(t('help.title'))}">?</button>`;
+  $('header.top').innerHTML = `<h1 class="hdr-h"><button class="hdr-home" data-act="home" aria-label="${esc(t('tab.home'))}">${lang() === 'he' ? `<span class="ttl stam">${HE_TITLE}</span>` : `<span class="ttl">${esc(t('app.title'))}</span><span class="he">${HE_TITLE}</span>`}</button></h1>${langMenu()}<button class="hdr-help" data-act="help" aria-label="${esc(t('help.title'))}">?</button>`;
   $('nav.tabs').innerHTML = TABS.map(([id, ic]) => `<button data-tab="${id}" class="${(TAB_OF[tab] ?? tab) === id ? 'on' : ''}"><span>${ic}</span>${esc(t(`tab.${id}`))}</button>`).join('');
   setupChannels(t).catch(() => {});
 }
@@ -173,6 +174,54 @@ function toast(text) {
 }
 const btns = (ok, okLabel, extra = '') =>
   `<div class="row end">${extra}<button value="cancel" class="ghost" formnovalidate>${esc(t('cancel'))}</button><button value="ok" class="primary">${esc(okLabel ?? ok)}</button></div>`;
+
+// --- «Назад» ---------------------------------------------------------------------------------
+// Системная кнопка Android и кнопка «Назад» браузера делают то же, что кнопки «←» и «✕» на экране.
+// В истории страницы лежит одна запись-страж, пока есть куда возвращаться; на «Главной» её нет,
+// и «Назад» выходит из приложения.
+/** что сделает «Назад» сейчас; null — возвращаться некуда */
+function backAction() {
+  const dlg = $('#dlg');
+  if (dlg?.open) return () => { dlg.dispatchEvent(new Event('cancel')); dlg.close(); };
+  if ($('#scan')) return closeScan;
+  const lampEl = $('#lamp');
+  if (lampEl && !lampEl.hidden) return lampClose;
+  if (onb) return null; // знакомство закрывается только своими кнопками
+  if (br) return () => $('#break [data-act="br-close"]')?.click();
+  if (tab === 'works' && checkOpen) return () => { checkOpen = false; render(); };
+  if (tab === 'works' && workPage) return () => { workPage = null; render(); window.scrollTo(0, 0); };
+  if (tab === 'settings' && setPage) return () => { setPage = null; render(); window.scrollTo(0, 0); };
+  if (TAB_OF[tab]) return () => go(TAB_OF[tab]);
+  if (tab !== 'home') return () => go('home');
+  return null;
+}
+let backArmed = false;
+let backSkip = 0;
+function syncBack() {
+  if (backSkip) return; // запись-страж ещё снимается — сверимся, когда браузер закончит
+  const can = !!backAction();
+  if (can && !backArmed) {
+    history.pushState({ soferBack: 1 }, '');
+    backArmed = true;
+  } else if (!can && backArmed) {
+    backArmed = false;
+    backSkip++;
+    history.back();
+  }
+}
+window.addEventListener('popstate', () => {
+  if (backSkip) {
+    backSkip--;
+    return syncBack();
+  }
+  if (!backArmed) return;
+  backArmed = false;
+  backAction()?.();
+  syncBack();
+});
+// экраны и окна открываются из многих мест — состояние сверяется после каждого действия
+for (const ev of ['click', 'change', 'close', 'visibilitychange']) document.addEventListener(ev, () => setTimeout(syncBack, 0), true);
+setInterval(syncBack, 1000);
 
 // --- вкладки ---------------------------------------------------------------------------------
 function go(name) {
@@ -377,7 +426,7 @@ function erevStrip(iso) {
   const line = cl !== null && cl !== undefined
     ? t('cal.candlesLine', { what, city: cityName(c), time: clock(cl), end: clock(dayEnd(S, iso)) })
     : t('cal.erevFixed', { what, end: clock(dayEnd(S, iso)) });
-  return chol + `<section class="dl-strip erev"><span>🕯 ${esc(line)}</span>${c ? '' : `<button class="ghost small" data-go="settings">${esc(t('cal.pickCity'))}</button>`}</section>`;
+  return chol + `<section class="dl-strip erev"><span>🕯 ${esc(line)}</span>${c ? '' : `<button class="ghost small" data-sec="calendar">${esc(t('cal.pickCity'))}</button>`}</section>`;
 }
 
 // --- чек-лист перед письмом ------------------------------------------------------------------
@@ -1340,8 +1389,8 @@ function viewWorks() {
   const filters = [['active', t('w.notSold')], ...STAGES.map((s) => [s.id, t(`stage.${s.id}`)]), ['all', t('w.all')]];
   const seg = `<div class="seg">${[['list', t('w.modeList')], ['cal', t('w.modeCal')]].map(([id, name]) => `<button class="${workMode === id ? 'on' : ''}" data-wmode="${id}">${esc(name)}</button>`).join('')}</div>`;
   if (workMode === 'cal') return seg + viewCalendar();
-  workQuery = '';
   return seg + `
+    <input type="search" id="wsearch" class="search" value="${esc(workQuery)}" placeholder="${esc(t('w.search'))}" aria-label="${esc(t('w.search'))}" autocomplete="off" enterkeyhint="search">
     <div class="chips">${filters.map(([id, name]) => `<button class="chip ${!workQuery && workFilter === id ? 'on' : ''}" data-filter="${id}">${esc(name)} <b>${counts[id]}</b></button>`).join('')}</div>
     <div class="row"><button class="primary" data-act="start-mezuzah">${esc(t('w.startMezuzah'))}</button><button data-act="start-tefillin">${esc(t('w.startTefillin'))}</button><button data-act="new-work">${esc(t('w.other'))}</button></div>
     <div id="wlist">${worksList()}</div>`;
@@ -3092,7 +3141,7 @@ document.addEventListener('click', async (e) => {
     if (on) toast(t('study.readToast'));
     return render();
   }
-  if (d.go && !e.target.closest('button')) return go(d.go);
+  if (d.go) return go(d.go);
   const iso = today();
   switch (d.act) {
     case 'break': return openBreak();

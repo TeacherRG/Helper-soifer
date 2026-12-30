@@ -106,4 +106,18 @@ assert.equal(bad.status, 500);
 assert.equal(R2.size, before, 'сирота в хранилище не остаётся');
 delete env.KTAV;
 assert.equal((await up('ktav=ari&set=abcdef0123&n=3', jpg(50))).status, 503);
+
+// бесплатные места — правило сервера: 50 заняты → регистрация только с явным подтверждением
+let n = (await call('GET', '/api/portal')).d.places.taken;
+for (; n < 50; n++) assert.equal((await call('POST', '/api/admin/sofers', { slug: `s-${n}`, name: `С ${n}` }, 'ADMIN')).status, 201);
+r = await call('GET', '/api/portal');
+assert.deepEqual(r.d.places, { total: 50, taken: 50, left: 0 });
+r = await call('POST', '/api/admin/sofers', { slug: 'extra', name: 'Сверх' }, 'ADMIN');
+assert.equal(r.status, 409); assert.equal(r.d.places_full, true, 'мест нет — сервер отказывает');
+r = await call('POST', '/api/admin/applications/3/approve', { slug: 'third' }, 'ADMIN');
+assert.equal(r.status, 409); assert.equal(r.d.places_full, true);
+assert.equal((await call('GET', '/api/admin/applications', null, 'ADMIN')).d.applications.find((a) => a.id === 3).status, 'new', 'заявка осталась неразобранной');
+r = await call('POST', '/api/admin/applications/3/approve', { slug: 'third', beyond_free: true }, 'ADMIN');
+assert.equal(r.status, 201); assert.equal(r.d.free, false, 'сверх бесплатных мест — с пометкой');
+assert.equal((await call('POST', '/api/admin/sofers', { slug: 'extra', name: 'Сверх', beyond_free: 'yes' }, 'ADMIN')).status, 409, 'подтверждение — только true');
 console.log('portal-worker: OK');

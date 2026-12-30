@@ -16,6 +16,7 @@
 //   POST /api/admin/sofers/<slug>/active      {active: true|false} — включить или отключить софера
 //   GET  /api/admin/applications              заявки соферов на регистрацию
 //   POST /api/admin/applications/<id>/approve {slug, name?} → софер создан, ключ и ссылка-приглашение
+//        когда бесплатные места заняты — 409 {places_full: true}; сверх них: {beyond_free: true}
 //   POST /api/admin/applications/<id>/reject  отклонить заявку
 //   GET  /api/admin/ktav                      общая база почерков: сколько снимков каждого ктава, последние снимки
 //   GET  /api/admin/ktav/<id>                 сам снимок (JPEG)
@@ -43,7 +44,7 @@ const MAX_KTAV_PER_DAY = 1500;          // всего за сутки, со вс
 const SET_RE = /^[a-f0-9]{8,32}$/;
 
 class HttpError extends Error {
-  constructor(status, reason) { super(reason); this.status = status; }
+  constructor(status, reason, extra) { super(reason); this.status = status; this.extra = extra; }
 }
 
 const CORS = {
@@ -146,6 +147,26 @@ async function places(env) {
   const r = await env.DB.prepare("SELECT COUNT(*) AS n FROM sofers").first();
   const taken = Math.min(FREE_PLACES, Number(r?.n) || 0);
   return { total: FREE_PLACES, taken, left: FREE_PLACES - taken };
+}
+
+// Бесплатные места — правило сервера, а не только счётчик на странице: когда все FREE_PLACES заняты,
+// нового софера можно зарегистрировать лишь с явным подтверждением администратора (beyond_free: true).
+// В счёт идут все зарегистрированные, включая отключённых: место выдаётся один раз.
+const PLACES_FULL = `все ${FREE_PLACES} бесплатных мест заняты — чтобы зарегистрировать софера сверх них, подтвердите это явно`;
+async function requireFreePlace(env, raw) {
+  if (raw.beyond_free === true) return;
+  const r = await env.DB.prepare("SELECT COUNT(*) AS n FROM sofers").first();
+  if ((Number(r?.n) || 0) >= FREE_PLACES) throw new HttpError(409, PLACES_FULL, { places_full: true });
+}
+/** После записи: место софера по порядку регистрации. Два одобрения разом не займут одно последнее место. */
+async function keepFreePlace(env, raw, id) {
+  const r = await env.DB.prepare("SELECT COUNT(*) AS n FROM sofers WHERE id <= ?").bind(id).first();
+  const free = (Number(r?.n) || 0) <= FREE_PLACES;
+  if (!free && raw.beyond_free !== true) {
+    await env.DB.prepare("DELETE FROM sofers WHERE id = ?").bind(id).run();
+    throw new HttpError(409, PLACES_FULL, { places_full: true });
+  }
+  return free;
 }
 
 async function getPortal(env, request, url) {
@@ -358,15 +379,18 @@ async function adminApprove(env, request, id) {
   const slug = String(raw.slug || "").trim().toLowerCase();
   if (!SLUG_RE.test(slug)) throw new HttpError(400, "slug: 2–40 латинских букв, цифр и дефисов, например ivan-petrov");
   const name = text(raw, "name", 80) || app.name;
+  await requireFreePlace(env, raw);
   const key = newKey();
+  let row;
   try {
-    await env.DB.prepare("INSERT INTO sofers (slug, name, key_hash, active, created_at) VALUES (?,?,?,1,?)")
+    row = await env.DB.prepare("INSERT INTO sofers (slug, name, key_hash, active, created_at) VALUES (?,?,?,1,?)")
       .bind(slug, name, await sha256(key), new Date().toISOString()).run();
   } catch {
     throw new HttpError(409, "софер с таким slug уже есть");
   }
+  const free = await keepFreePlace(env, raw, row.meta.last_row_id);
   await env.DB.prepare("UPDATE applications SET status = 'approved', slug = ? WHERE id = ?").bind(slug, id).run();
-  return json({ ...invite(env, { slug, name }, key), application: id, places: await places(env) }, 201);
+  return json({ ...invite(env, { slug, name }, key), application: id, free, places: await places(env) }, 201);
 }
 
 async function adminReject(env, id) {
@@ -399,14 +423,17 @@ async function adminCreate(env, request) {
   const slug = String(raw.slug || "").trim().toLowerCase();
   if (!SLUG_RE.test(slug)) throw new HttpError(400, "slug: 2–40 латинских букв, цифр и дефисов, например ivan-petrov");
   const name = text(raw, "name", 80, { required: true });
+  await requireFreePlace(env, raw);
   const key = newKey();
+  let row;
   try {
-    await env.DB.prepare("INSERT INTO sofers (slug, name, key_hash, active, created_at) VALUES (?,?,?,1,?)")
+    row = await env.DB.prepare("INSERT INTO sofers (slug, name, key_hash, active, created_at) VALUES (?,?,?,1,?)")
       .bind(slug, name, await sha256(key), new Date().toISOString()).run();
   } catch {
     throw new HttpError(409, "софер с таким slug уже есть");
   }
-  return json(invite(env, { slug, name }, key), 201);
+  const free = await keepFreePlace(env, raw, row.meta.last_row_id);
+  return json({ ...invite(env, { slug, name }, key), free, places: await places(env) }, 201);
 }
 
 async function adminRekey(env, slug) {
@@ -464,7 +491,7 @@ export default {
     try {
       return await route(request, env);
     } catch (e) {
-      if (e instanceof HttpError) return json({ reason: e.message }, e.status);
+      if (e instanceof HttpError) return json({ reason: e.message, ...(e.extra || {}) }, e.status);
       console.error(e);
       return json({ reason: "внутренняя ошибка портала" }, 500);
     }

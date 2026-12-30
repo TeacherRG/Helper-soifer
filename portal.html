@@ -493,7 +493,7 @@
           <p><code>GET /api/portal</code> — изделия (всех соферов, <code>?sofer=…</code> — одного); с ключом — свои изделия и заявки</p>
           <p><code>POST /api/portal/items?key=…</code> — опубликовать или обновить изделие</p>
           <p><code>POST /api/portal/requests</code> — заявка покупателя</p>
-          <p id="apiCentralOnly" class="hidden"><code>DELETE /api/portal/items/&lt;id&gt;?key=…</code> — снять своё изделие с портала</p>
+          <p><code>DELETE /api/portal/items/&lt;id&gt;?key=…</code> — снять своё изделие с портала</p>
         </div>
         <pre id="jsonPreview"></pre>
       </details>
@@ -1084,7 +1084,6 @@
       document.querySelector(".sitelinks").classList.toggle("hidden", isOwner);   // внизу в управлении — только «Политика использования»   // в управлении витриной навигатор не нужен
       $("dash").classList.toggle("hidden", !isOwner);
       $("hero").classList.toggle("hidden", isOwner || currentTab !== "catalog");
-      $("apiCentralOnly").classList.toggle("hidden", !CENTRAL);
       // кабинет
       $("dashTitle").textContent = me ? T("Шалом, {name}", { name: me.name }) : T("Мои изделия");
       $("nAll").textContent = items.length;
@@ -1228,7 +1227,7 @@
       const manage = item => `<div class="own-row">
           <select data-setstatus="${esc(item.id)}" aria-label="${T("Статус")}">${Object.keys(STATUS_RU).map(k => `<option value="${k}" ${item.status === k ? "selected" : ""}>${stLabel(k)}</option>`).join("")}</select>
           <button class="small" data-edit="${esc(item.id)}">${T("Изменить")}</button>
-          ${CENTRAL || !online ? `<button class="small danger" data-del="${esc(item.id)}">${T("Снять")}</button>` : ""}
+          <button class="small danger" data-del="${esc(item.id)}">${T("Снять")}</button>
         </div>`;
       grid.innerHTML = list.map(item => `${owner ? `<div class="own-item">` : ""}
         <a class="item ${item.status === "sold" ? "is-sold" : ""}" href="${esc(pageUrl({ item: item.id, sofer: soferSlug, lang: langParam() }))}" data-open="${esc(item.id)}">
@@ -1277,7 +1276,7 @@
                 <span class="small muted" style="flex:1 1 100%">${T("Видно только вам")}${reqN ? T(" · заявок на это изделие: {n}", { n: reqN }) : ""}</span>
                 <select data-setstatus="${esc(item.id)}" aria-label="${T("Статус")}">${Object.keys(STATUS_RU).map(k => `<option value="${k}" ${item.status === k ? "selected" : ""}>${stLabel(k)}</option>`).join("")}</select>
                 <button class="small" data-edit="${esc(item.id)}">${T("Изменить")}</button>
-                ${CENTRAL || !online ? `<button class="small danger" data-del="${esc(item.id)}">${T("Снять с портала")}</button>` : ""}
+                <button class="small danger" data-del="${esc(item.id)}">${T("Снять с портала")}</button>
               </div>` : `
               <div class="cta sticky">
                 ${sold ? `<span class="muted">${T("Это изделие уже передано. Посмотрите другие работы софера.")}</span>`
@@ -1402,8 +1401,15 @@
     async function adminCall(method, path, body) {
       const r = await fetch(API_BASE + path, { method, headers: { Authorization: `Bearer ${adminKey()}`, "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
       const d = await r.json().catch(() => ({}));
-      if (!r.ok) throw Object.assign(new Error(d.reason || `ошибка ${r.status}`), { status: r.status });
+      if (!r.ok) throw Object.assign(new Error(d.reason || `ошибка ${r.status}`), { status: r.status, placesFull: !!d.places_full });
       return d;
+    }
+    /** Регистрация софера: когда бесплатные места заняты, сервер отказывает, пока администратор не подтвердит явно. */
+    async function adminRegister(path, body) {
+      try { return await adminCall("POST", path, body); } catch (err) {
+        if (!err.placesFull || !confirm("Все бесплатные места заняты. Зарегистрировать этого софера сверх бесплатных мест?")) throw err;
+        return adminCall("POST", path, { ...body, beyond_free: true });
+      }
     }
     const TRANSLIT = { а: "a", б: "b", в: "v", г: "g", д: "d", е: "e", ё: "e", ж: "zh", з: "z", и: "i", й: "y", к: "k", л: "l", м: "m", н: "n", о: "o", п: "p", р: "r", с: "s", т: "t", у: "u", ф: "f", х: "h", ц: "ts", ч: "ch", ш: "sh", щ: "sch", ы: "y", э: "e", ю: "yu", я: "ya", ь: "", ъ: "" };
     const slugOf = a => {
@@ -1450,9 +1456,9 @@
       try {
         if (ap) {
           const id = ap.dataset.approve;
-          const d = await adminCall("POST", `/api/admin/applications/${id}/approve`, { slug: document.querySelector(`[data-aslug="${id}"]`).value, name: document.querySelector(`[data-aname="${id}"]`).value });
+          const d = await adminRegister(`/api/admin/applications/${id}/approve`, { slug: document.querySelector(`[data-aslug="${id}"]`).value, name: document.querySelector(`[data-aname="${id}"]`).value });
           const msg = `Шалом, ${d.name}! Вы зарегистрированы на портале изделий СТаМ. Ваша личная ссылка для входа (никому не передавайте): ${d.owner_link}`;
-          $("adminInvite").innerHTML = `<b>${esc(d.name)} зарегистрирован.</b> Ссылка для входа показывается один раз — отправьте её соферу сейчас:
+          $("adminInvite").innerHTML = `<b>${esc(d.name)} зарегистрирован${d.free === false ? " сверх бесплатных мест" : ""}.</b> Ссылка для входа показывается один раз — отправьте её соферу сейчас:
             <code style="display:block;overflow-wrap:anywhere;margin:6px 0" dir="ltr">${esc(d.owner_link)}</code>
             <span style="display:flex;gap:8px;flex-wrap:wrap"><button class="small" data-copy="${esc(d.owner_link)}">Скопировать ссылку</button><button class="small" data-copy="${esc(msg)}" data-msg="Сообщение скопировано">Скопировать сообщение соферу</button>${navigator.share ? `<button class="small" data-sharetext="${esc(msg)}">Отправить…</button>` : ""}</span>
             <span class="small muted" style="display:block;margin-top:6px">Страница для покупателей: ${esc(d.sofer_page)}</span>`;

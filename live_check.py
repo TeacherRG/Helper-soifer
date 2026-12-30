@@ -316,6 +316,28 @@ class Session:
                 self.cursor += 1
             self._announce([{"he": None, "ru": "Проверь предыдущую букву."}])
 
+    # --- что должно пережить перезапуск программы -------------------------------------------------
+    def review_record(self) -> dict:
+        """Несделанная работа софера: тревога, которую он ещё не снял, и буквы «проверить глазами»."""
+        with self.lock:
+            return {"alarm": dict(self.alarm) if self.alarm else None, "doubts": [dict(d) for d in self.doubts[-200:]]}
+
+    def restore_review(self, alarm: Optional[dict], doubts: Optional[List[dict]]):
+        """После перезапуска: вернуть список «проверить глазами» и тревогу, если она стоит на текущей букве."""
+        with self.lock:
+            n = len(self.stream)
+            for d in doubts or []:
+                if (isinstance(d, dict) and isinstance(d.get("index"), int) and 0 <= d["index"] < n
+                        and self.stream[d["index"]]["letter"] == d.get("letter")):
+                    self.doubts.append(d)
+            if (isinstance(alarm, dict) and alarm.get("index") == self.cursor and alarm.get("text")
+                    and alarm.get("expected") == self.stream[self.cursor]["letter"]):
+                self.alarm = {"index": self.cursor, "kind": alarm.get("kind", "wrong"), "expected": alarm["expected"],
+                              "looks_like": alarm.get("looks_like"), "text": str(alarm["text"])}
+                self.note("после перезапуска: тревога по этой букве не снята")
+            if self.doubts:
+                self.note(f"после перезапуска: букв «проверить глазами» — {len(self.doubts)}")
+
     def _alarm_text(self, o: dict) -> str:
         s = self.stream[self.cursor]
         text = f"НЕПРАВИЛЬНАЯ БУКВА: ожидалась «{s['letter']}», больше похоже на «{o['best_other']}»"

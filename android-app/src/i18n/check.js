@@ -207,7 +207,7 @@ export const HELP = {
       'Снимайте только мезузы без ошибок: всё, что на них написано, программа считает правильным. Ошиблись — «Удалить всё добавленное мной» и пройдите настройку заново.',
     ] },
     { title: 'Проверка по фото: как снимать', items: [
-      'Вкладка «Работы» → «Проверка по фото». Положите работу ровно, снимите её целиком, строго сверху, при ровном свете, без тени от руки и телефона. Буквы должны быть резкими.',
+      'Вкладка «Инструменты» → «Проверка по фото». Положите работу ровно, снимите её целиком, строго сверху, при ровном свете, без тени от руки и телефона. Буквы должны быть резкими.',
       'Лишнее в кадре (стол, соседний лист) не мешает, но текст должен занимать большую часть снимка. Если отчёт пишет, что текст плохо ложится на эталон, — переснимите.',
       'Первая проверка после запуска приложения готовится до минуты, сама сверка — обычно полминуты–минута. Интернет не нужен.',
     ] },
@@ -236,7 +236,7 @@ export const HELP = {
       'צלמו רק מזוזות בלי טעויות: כל מה שכתוב בהן התוכנה מחשיבה לנכון. טעיתם — ״למחוק את כל מה שהוספתי״ ולעבור את ההתאמה מחדש.',
     ] },
     { title: 'בדיקה לפי תמונה: איך לצלם', items: [
-      'לשונית ״עבודות״ ← ״בדיקה לפי תמונה״. הניחו את העבודה ישר, צלמו אותה בשלמותה, בדיוק מלמעלה, באור אחיד, בלי צל של היד או הטלפון. האותיות צריכות להיות חדות.',
+      'לשונית ״כלים״ ← ״בדיקה לפי תמונה״. הניחו את העבודה ישר, צלמו אותה בשלמותה, בדיוק מלמעלה, באור אחיד, בלי צל של היד או הטלפון. האותיות צריכות להיות חדות.',
       'דברים נוספים בתמונה (שולחן, דף סמוך) אינם מפריעים, אבל הטקסט צריך לתפוס את רוב התמונה. אם הדוח כותב שהטקסט אינו מתיישב על התיקון — צלמו שוב.',
       'הבדיקה הראשונה אחרי פתיחת היישום מתכוננת עד דקה, וההשוואה עצמה נמשכת בדרך כלל חצי דקה עד דקה. אין צורך באינטרנט.',
     ] },
@@ -265,7 +265,7 @@ export const HELP = {
       'Use only mezuzot with no errors: the app treats everything written on them as correct. Made a mistake — “Delete everything I added” and do the setup again.',
     ] },
     { title: 'Check by photo: how to shoot', items: [
-      'Works tab → “Check by photo”. Lay the work flat and photograph all of it, straight from above, in even light, with no shadow from your hand or phone. The letters must be sharp.',
+      'Tools tab → “Photo check”. Lay the work flat and photograph all of it, straight from above, in even light, with no shadow from your hand or phone. The letters must be sharp.',
       'Other things in the frame (the table, a neighbouring sheet) do not matter, but the text should fill most of the photo. If the report says the text fits the tikkun poorly, shoot again.',
       'The first check after opening the app takes up to a minute to prepare; the comparison itself usually takes half a minute to a minute. No internet is needed.',
     ] },
