@@ -778,6 +778,7 @@ function dayPortalCard() {
   return `<section class="card portal-card">
     <div class="card-h"><h3>🏪 ${esc(t('pt.title'))}</h3>${d ? `<span class="muted small">${esc(t('pt.dayOn', { n }))}</span>` : ''}</div>
     ${portal.err ? `<p class="warn-t">${esc(t(portal.err === 'key' ? 'pt.errKey' : 'pt.errNet'))}</p>` : `<p class="muted small">${esc(t('pt.dayHelp'))}</p>`}
+    ${d?.stats ? `<p class="small ${d.stats.unanswered ? 'warn-t' : 'muted'}">${esc(t('pt.stats', { v: d.stats.views, r: d.stats.requests, u: d.stats.unanswered }))}</p>` : ''}
     <div class="row">
       ${storeLink() ? `<a class="btn primary" href="${esc(storeLink())}" ${ext()}>${esc(t('pt.store'))}</a>` : ''}
       ${d ? `<button data-act="portal-req">${esc(t('pt.reqBtn'))}${d.requests.length ? ` (${newRequests(d.requests).length || d.requests.length})` : ''}</button>` : ''}

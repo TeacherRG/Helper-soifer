@@ -65,7 +65,7 @@ def main():
     a.add_argument("slug", help="латиница, цифры и дефис: часть адреса страницы софера")
     a.add_argument("name", help="имя, которое видят покупатели")
     a.add_argument("--beyond-free", action="store_true", help="зарегистрировать, когда бесплатные места уже заняты")
-    for c in ("rekey", "disable", "enable"):
+    for c in ("rekey", "disable", "enable", "verify", "unverify"):
         sub.add_parser(c).add_argument("slug")
     sub.add_parser("applications")
     a = sub.add_parser("approve")
@@ -84,7 +84,8 @@ def main():
             print("соферов пока нет: добавьте командой add")
         for r in rows:
             print(f"{r['slug']:<24} {r['name']:<28} {'вкл ' if r['active'] else 'ОТКЛ'}  "
-                  f"изделий {r['items']:>3}  заявок {r['requests']:>4}  с {r['created_at'][:10]}")
+                  f"изделий {r['items']:>3}  заявок {r['requests']:>4}  с {r['created_at'][:10]}"
+                  + ("  ✓ профиль подтверждён" if r.get("verified") else ""))
     elif args.cmd == "add":
         show_invite(call(args.api, admin_key, "POST", "/api/admin/sofers", dict({"slug": args.slug, "name": args.name}, **beyond)))
     elif args.cmd == "applications":
@@ -102,6 +103,9 @@ def main():
     elif args.cmd == "reject":
         call(args.api, admin_key, "POST", f"/api/admin/applications/{args.id}/reject", {})
         print(f"заявка № {args.id} отклонена")
+    elif args.cmd in ("verify", "unverify"):
+        d = call(args.api, admin_key, "POST", f"/api/admin/sofers/{args.slug}/verified", {"verified": args.cmd == "verify"})
+        print(f"{d['slug']}: профиль {'подтверждён' if d['verified'] else 'не подтверждён'}")
     elif args.cmd == "rekey":
         show_invite(call(args.api, admin_key, "POST", f"/api/admin/sofers/{args.slug}/key"))
     else:

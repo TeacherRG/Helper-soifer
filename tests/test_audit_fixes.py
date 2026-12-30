@@ -67,6 +67,22 @@ class LocalPortalRemove(unittest.TestCase):
             self.assertEqual(p.save_item({"title": "X", "type": "Мезуза", "status": "что-то"})["status"], "magia")
 
 
+class LocalPortalFilters(unittest.TestCase):
+    """Локальный портал хранит то же, что общий: вид и размер для фильтров, имя магиа, вопрос покупателя."""
+
+    def test_kind_size_and_question(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = Portal(Path(d))
+            it = p.save_item({"title": "Мезуза 12", "type": "Мезуза", "kind": "mezuzah", "size": "12", "magiah": "р. Леви", "checked": True})
+            self.assertEqual([it["kind"], it["size"], it["magiah"], it["checked"]], ["mezuzah", "12", "р. Леви", 1])
+            self.assertEqual(p.save_item({"title": "X", "type": "Y", "kind": "kosher"})["kind"], "", "неизвестный вид не записывается")
+            with self.assertRaises(PortalError):
+                p.add_request({"item_id": it["id"], "buyer_name": "Дан", "contact": "d@x.y", "kind": "question"})
+            q = p.add_request({"item_id": it["id"], "buyer_name": "Дан", "contact": "d@x.y", "kind": "question", "comment": "Какой ктав?"})
+            self.assertEqual(q["kind"], "question")
+            self.assertEqual(p.add_request({"item_id": it["id"], "buyer_name": "Рут", "contact": "+972500000000"})["kind"], "order")
+
+
 class ReportInWords(unittest.TestCase):
     def test_codes_are_translated(self):
         with tempfile.TemporaryDirectory() as d:

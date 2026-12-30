@@ -120,4 +120,63 @@ assert.equal((await call('GET', '/api/admin/applications', null, 'ADMIN')).d.app
 r = await call('POST', '/api/admin/applications/3/approve', { slug: 'third', beyond_free: true }, 'ADMIN');
 assert.equal(r.status, 201); assert.equal(r.d.free, false, 'сверх бесплатных мест — с пометкой');
 assert.equal((await call('POST', '/api/admin/sofers', { slug: 'extra', name: 'Сверх', beyond_free: 'yes' }, 'ADMIN')).status, 409, 'подтверждение — только true');
+
+// --- витрина: профиль, фильтры, просмотры, вопросы, статистика ---------------------------------
+ip = 40;
+r = await call('POST', '/api/portal/items', { title: 'Мезуза 15 Ари', type: 'Мезуза', status: 'ready', kind: 'mezuzah', size: '15', magiah: 'р. Леви', checked: true, klaf_batch_id: 'К-7', dio_batch_id: 'Д-2' }, key);
+assert.equal(r.status, 200); const itemId = r.d.id;
+assert.deepEqual([r.d.kind, r.d.size, r.d.magiah, r.d.checked], ['mezuzah', '15', 'р. Леви', 1]);
+assert.equal((await call('POST', '/api/portal/items', { title: 'X', type: 'Y', kind: 'kosher' }, key)).d.kind, '', 'неизвестный вид не записывается');
+assert.equal((await call('POST', '/api/portal/profile', { city: 'Бней-Брак' })).status, 403, 'профиль меняет только софер по ключу');
+r = await call('POST', '/api/portal/profile', { city: '  Бней-Брак ', country: 'Израиль', about: 'Пишу мезузы и тфилин', verified: 1 }, key);
+assert.deepEqual(r.d, { city: 'Бней-Брак', country: 'Израиль', about: 'Пишу мезузы и тфилин', verified: 0 }, 'подтверждение софер себе не ставит');
+r = await call('GET', '/api/portal');
+let it = r.d.items.find((x) => x.id === itemId);
+assert.deepEqual([it.kind, it.size, it.magiah, it.checked, it.sofer_city, it.sofer_country, it.sofer_verified], ['mezuzah', '15', 'р. Леви', 1, 'Бней-Брак', 'Израиль', 0]);
+assert.equal(it.views, undefined, 'просмотры покупателю не показываются');
+const old = r.d.items.find((x) => x.title === 'Мезуза 12');
+assert.deepEqual([old.kind, old.size, old.checked], ['', '', 0], 'изделие без новых сведений отдаётся как раньше');
+assert.deepEqual([r.d.sofers[0].city, r.d.sofers[0].verified], ['Бней-Брак', 0]);
+assert.equal((await call('POST', '/api/admin/sofers/ivan-petrov/verified', { verified: true })).status, 401);
+assert.equal((await call('POST', '/api/admin/sofers/ivan-petrov/verified', { verified: true }, 'ADMIN')).d.verified, true);
+assert.equal((await call('POST', '/api/admin/sofers/no-such/verified', { verified: true }, 'ADMIN')).status, 404);
+r = await call('GET', '/api/portal?sofer=ivan-petrov');
+assert.equal(r.d.items.find((x) => x.id === itemId).sofer_verified, 1);
+assert.equal((await call('POST', '/api/portal/profile', { city: 'Иерусалим', country: 'Израиль', about: '' }, key)).d.verified, 1, 'правка профиля не снимает подтверждение');
+assert.equal((await call('GET', '/api/admin/sofers', null, 'ADMIN')).d.sofers.find((x) => x.slug === 'ivan-petrov').verified, 1);
+
+// просмотры: один адрес — раз в день
+assert.equal((await call('POST', `/api/portal/items/${itemId}/view`)).d.counted, true);
+assert.equal((await call('POST', `/api/portal/items/${itemId}/view`)).d.counted, false);
+ip = 41; assert.equal((await call('POST', `/api/portal/items/${itemId}/view`)).d.counted, true);
+ip = 42; await call('POST', `/api/portal/items/${itemId}/view`); ip = 43; await call('POST', `/api/portal/items/${itemId}/view`);
+assert.equal((await call('POST', '/api/portal/items/nope/view')).status, 404);
+// правка изделия не обнуляет счётчик
+await call('POST', '/api/portal/items', { id: itemId, title: 'Мезуза 15 Ари', type: 'Мезуза', status: 'ready', kind: 'mezuzah', size: '15' }, key);
+r = await call('GET', '/api/portal', null, key);
+assert.equal(r.d.items.find((x) => x.id === itemId).views, 4);
+
+// вопрос и заявка, отметка «отвечено», статистика
+assert.equal((await call('POST', '/api/portal/requests', { item_id: itemId, buyer_name: 'Дан', contact: 'dan@x.y', kind: 'question' })).status, 400, 'вопрос без текста не принимается');
+r = await call('POST', '/api/portal/requests', { item_id: itemId, buyer_name: 'Дан', contact: 'dan@x.y', kind: 'question', comment: 'Какой ктав?' });
+assert.deepEqual([r.status, r.d.kind], [200, 'question']); const qId = r.d.id;
+r = await call('POST', '/api/portal/requests', { item_id: itemId, buyer_name: 'Рут', contact: '+972500000000' });
+assert.equal(r.d.kind, 'order'); const oId = r.d.id;
+r = await call('GET', '/api/portal', null, key);
+assert.deepEqual(r.d.requests.filter((x) => x.item_id === itemId).map((x) => [x.kind, x.answered_ts]).sort(), [['order', 0], ['question', 0]]);
+assert.deepEqual([r.d.stats.views, r.d.stats.unanswered, r.d.stats.questions, r.d.stats.conversion, r.d.stats.response_hours], [4, 2, 1, 50, null]);
+assert.deepEqual(r.d.stats.popular[0], { id: itemId, title: 'Мезуза 15 Ари', views: 4, requests: 2 });
+assert.equal((await call('POST', `/api/portal/requests/${qId}/answered`, {})).status, 403);
+assert.equal((await call('POST', '/api/portal/requests/req_nope/answered', {}, key)).status, 404);
+r = await call('POST', `/api/portal/requests/${qId}/answered`, {}, key);
+assert.ok(r.d.answered_ts > 0);
+r = await call('GET', '/api/portal', null, key);
+assert.equal(r.d.stats.unanswered, 1); assert.ok(r.d.stats.response_hours !== null && r.d.stats.response_hours >= 0);
+assert.equal((await call('POST', `/api/portal/requests/${qId}/answered`, { answered: false }, key)).d.answered_ts, 0, 'отметку можно снять');
+assert.equal((await call('GET', '/api/portal')).d.stats, undefined, 'статистика — только соферу');
+// снятое изделие уносит свои сведения и счётчик
+assert.equal((await call('DELETE', `/api/portal/items/${itemId}`, null, key)).status, 200);
+assert.equal(sql.prepare('SELECT COUNT(*) AS n FROM item_extra WHERE item_id = ?').get(itemId).n, 0);
+// схему можно применить повторно на рабочей базе
+sql.exec(readFileSync(new URL('../schema.sql', import.meta.url), 'utf8'));
 console.log('portal-worker: OK');

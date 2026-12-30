@@ -34,6 +34,9 @@ _PHOTO = re.compile(r"data:image/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+")
 _ID = re.compile(r"[A-Za-z0-9_\-]{1,64}")
 
 
+KINDS = ("mezuzah", "tefillin", "megillah", "sefer", "other")
+
+
 class PortalError(ValueError):
     """Данные не приняты; текст можно показать человеку."""
 
@@ -126,6 +129,9 @@ class Portal:
             "magia_summary": _text(raw, "magia_summary", 500),
             "price": _text(raw, "price", 80) or "По запросу",
             "updated_at": time.strftime("%Y-%m-%d", time.localtime(now)),
+            # для фильтров покупателя и отметок «что указал софер» — как на общем портале
+            "kind": raw.get("kind") if raw.get("kind") in KINDS else "",
+            "size": _text(raw, "size", 20), "magiah": _text(raw, "magiah", 80), "checked": 1 if raw.get("checked") else 0,
         }
         photo = raw.get("photo_data") or ""
         if photo:
@@ -175,8 +181,11 @@ class Portal:
                 "buyer_name": _text(raw, "buyer_name", 100, required=True),
                 "contact": _text(raw, "contact", 120, required=True),
                 "comment": _text(raw, "comment", 1000),
+                "kind": "question" if raw.get("kind") == "question" else "order",
                 "created_at": time.strftime("%Y-%m-%d %H:%M", time.localtime(now)),
             }
+            if req["kind"] == "question" and not req["comment"]:
+                raise PortalError("напишите вопрос")
             self.data["requests"].insert(0, req)
             del self.data["requests"][MAX_REQUESTS:]
             self._save()
