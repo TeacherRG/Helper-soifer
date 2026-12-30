@@ -85,4 +85,32 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://teacherrg.github.io/Helper-soifer/stam/?lang=en"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://teacherrg.github.io/Helper-soifer/stam/"/>
   </url>
+  <url>
+    <loc>https://teacherrg.github.io/Helper-soifer/home/</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://teacherrg.github.io/Helper-soifer/home/?lang=ru"/>
+    <xhtml:link rel="alternate" hreflang="he" href="https://teacherrg.github.io/Helper-soifer/home/?lang=he"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://teacherrg.github.io/Helper-soifer/home/?lang=en"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://teacherrg.github.io/Helper-soifer/home/"/>
+  </url>
+  <url>
+    <loc>https://teacherrg.github.io/Helper-soifer/home/?lang=ru</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://teacherrg.github.io/Helper-soifer/home/?lang=ru"/>
+    <xhtml:link rel="alternate" hreflang="he" href="https://teacherrg.github.io/Helper-soifer/home/?lang=he"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://teacherrg.github.io/Helper-soifer/home/?lang=en"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://teacherrg.github.io/Helper-soifer/home/"/>
+  </url>
+  <url>
+    <loc>https://teacherrg.github.io/Helper-soifer/home/?lang=he</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://teacherrg.github.io/Helper-soifer/home/?lang=ru"/>
+    <xhtml:link rel="alternate" hreflang="he" href="https://teacherrg.github.io/Helper-soifer/home/?lang=he"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://teacherrg.github.io/Helper-soifer/home/?lang=en"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://teacherrg.github.io/Helper-soifer/home/"/>
+  </url>
+  <url>
+    <loc>https://teacherrg.github.io/Helper-soifer/home/?lang=en</loc>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://teacherrg.github.io/Helper-soifer/home/?lang=ru"/>
+    <xhtml:link rel="alternate" hreflang="he" href="https://teacherrg.github.io/Helper-soifer/home/?lang=he"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://teacherrg.github.io/Helper-soifer/home/?lang=en"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://teacherrg.github.io/Helper-soifer/home/"/>
+  </url>
 </urlset>
