@@ -1,7 +1,7 @@
 # Выкладывает на GitHub Pages портал изделий (portal.html — главная страница) и веб-версию приложения
 # «Кабинет софера» (android-app/www — по адресу …/app/, там же раздел «Скачать на телефон» с APK),
 # а также «Навигатор по буквам» (stam-navigator/ — по адресу …/stam/)
-# и «Мой еврейский дом» — страницу владельца мезуз и тфилин (home/ — по адресу …/home/).
+# По адресу …/home/ — переадресация: «Мой еврейский дом» живёт на сайте «Нифлаот» (niflaot.app/home/).
 # Один раз: Settings -> Pages -> Build and deployment -> Source: «GitHub Actions» (включено).
 # Дальше страница обновляется сама при каждом изменении portal.html в main.
 # Страница берёт данные с общего портала (сервер — portal-worker/, адрес — PORTAL_API ниже).
@@ -63,12 +63,10 @@ jobs:
         run: |
           cp site-static/sitemap.xml site-static/404.html site/
           cp -r site-static/fonts site/fonts
-      - name: «Мой еврейский дом» (…/home/)
+      - name: «Мой еврейский дом» переехал на niflaot.app — по старому адресу переадресация
         run: |
           mkdir -p site/home
-          sed "s#<meta name=\"portal-api\" content=\"\" />#<meta name=\"portal-api\" content=\"$PORTAL_API\" />#" home/index.html > site/home/index.html
-          grep -q "content=\"$PORTAL_API\"" site/home/index.html || { echo "::error::адрес портала не подставился в home/"; exit 1; }
-          cp -r site-static/fonts site/home/fonts
+          cp home/index.html site/home/index.html
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

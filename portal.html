@@ -560,7 +560,7 @@
   </main>
 
   <footer>
-    <span class="sitelinks"><a href="?">Портал изделий</a> · <a href="app/" id="footApp">Кабинет софера</a> · <a href="stam/" id="footStam">Навигатор по буквам</a> · <a href="home/" id="footHome">Мой еврейский дом</a> · </span><a href="#" data-terms>Политика использования</a>
+    <span class="sitelinks"><a href="?">Портал изделий</a> · <a href="app/" id="footApp">Кабинет софера</a> · <a href="stam/" id="footStam">Навигатор по буквам</a> · <a href="https://niflaot.app/home/" id="footHome" target="_blank" rel="noopener">Мой еврейский дом</a> · </span><a href="#" data-terms>Политика использования</a>
     <p class="contact">Сделано софером для соферов. Замечания и пожелания: <a href="mailto:kosherletter@gmail.com?subject=Sofer%20portal" dir="ltr">kosherletter@gmail.com</a></p>
     <p class="copy" data-notr><bdi lang="he" dir="rtl">© חדר הסופר 5787</bdi></p>
   </footer>
@@ -1153,7 +1153,6 @@
         if (local) { const s = STATIC.find(x => x.n && x.n.parentElement === a); if (s) s.src = id === "workLink" ? "🖥 Открыть программу софера" : id === "navApp" ? "🖥 Программа софера" : "Программа софера"; }
       }
       for (const id of ["navStam", "footStam"]) { $(id).href = SITE + "stam/"; $(id).target = "_blank"; $(id).rel = "noopener"; }
-      $("footHome").href = SITE + "home/"; $("footHome").target = "_blank"; $("footHome").rel = "noopener";
     })();
 
     const STATUS_RU = { ready: "Готово к продаже", magia: "На проверке מגיה", reserved: "Зарезервировано", sold: "Передано / Продано" };
@@ -1535,7 +1534,7 @@
             <div class="trust"><b>${T("Что указал софер")}</b><ul>${trustMarks(item).map(([ok, name]) => `<li class="${ok ? "yes" : ""}"><i>${ok ? "✓" : "○"}</i>${T(name)}</li>`).join("")}</ul>
               <p>${T("Отметки показывают, какие сведения указал софер. Портал не проверяет изделия и не выдаёт заключений о кашерности — об этом спросите софера и своего раввина.")}</p></div>
             <p class="muted small pass-id" style="margin-top:12px">${T("№ паспорта:")} <code>${esc(item.id)}</code></p>
-            ${CENTRAL && !owner ? `<p class="muted small" style="margin-top:8px">${T("Это изделие у вас?")} <a href="home/?add=${encodeURIComponent(item.id)}&amp;lang=${lang}">${T("Добавить в «Мой еврейский дом»")}</a></p>` : ""}
+            ${CENTRAL && !owner ? `<p class="muted small" style="margin-top:8px">${T("Это изделие у вас?")} <a href="https://niflaot.app/home/?add=${encodeURIComponent(item.id)}&amp;lang=${lang}" target="_blank" rel="noopener">${T("Добавить в «Мой еврейский дом»")}</a></p>` : ""}
           </div>
         </div>`;
     }
