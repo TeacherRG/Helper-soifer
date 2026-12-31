@@ -264,6 +264,10 @@
     "Шма — три отрывка": ["קריאת שמע — שלוש פרשיות", "Shema — three passages"],
     "«Кадеш ли» (Шмот 13:1–10)": ["״קדש לי״ (שמות יג, א–י)", "“Kadesh li” (Shemot 13:1–10)"],
     "«Веая ки йевиаха» (Шмот 13:11–16)": ["״והיה כי יביאך״ (שמות יג, יא–טז)", "“Vehaya ki yeviacha” (Shemot 13:11–16)"],
+    "Установка мезузы": ["קביעת מזוזה", "Affixing a mezuzah"],
+    "Как ставить мезузу": ["איך קובעים מזוזה", "How to affix a mezuzah"],
+    "Подробно и по порядку — на сайте «Нифлаот»: где нужна мезуза, сторона, высота, благословение, проверка.": ["בפירוט ולפי הסדר — באתר ״נפלאות״ (באנגלית): היכן נדרשת מזוזה, הצד, הגובה, הברכה והבדיקה.", "In detail and in order — on the Niflaot site: where a mezuzah is needed, the side, the height, the blessing, checking."],
+    "Открыть на «Нифлаот»": ["לפתוח ב״נפלאות״", "Open on Niflaot"],
     "Справочник": ["מדריך", "Reference"], "Источник": ["מקור", "Source"], "Проверка раввином: ожидается": ["בדיקת רב: ממתין", "Rabbinic review: pending"],
     "Где и как крепят мезузу": ["היכן וכיצד קובעים מזוזה", "Where and how a mezuzah is affixed"],
     "Мезузу крепят на правый косяк по ходу входа в помещение, в начале верхней трети высоты проёма. О наклоне, о комнатах, где мезуза не нужна, и о благословении спросите раввина.": ["קובעים את המזוזה במזוזת הפתח הימנית לנכנס, בתחילת השליש העליון של גובה הפתח. על ההטיה, על חדרים הפטורים ועל הברכה — שאלו רב.", "A mezuzah is affixed to the right doorpost as one enters, at the start of the upper third of the doorway's height. Ask a rabbi about the slant, rooms that are exempt, and the blessing."],
@@ -333,6 +337,8 @@
   const API = meta("portal-api").replace(/\/+$/, "");
   const PORTAL = new URL(meta("portal-page") || "../", location.href).toString();
   const portalUrl = q => { const u = new URL(PORTAL); for (const [k, v] of Object.entries({ ...q, lang })) if (v) u.searchParams.set(k, v); return u.toString(); };
+  // «Установка мезузы» — страница ґалахи на сайте «Нифлаот» (ru, en, de; на иврите её нет — открывается английская)
+  const mezuzahGuide = () => "https://niflaot.app/" + (lang === "ru" ? "" : "en/") + "mezuzah/";
   let portal = null, portalState = API ? "idle" : "off";   // idle | loading | ok | error | off
   async function loadPortal(force) {
     if (!API || portalState === "loading" || (portalState === "ok" && !force)) return portal;
@@ -531,6 +537,7 @@
             <button class="primary sm" data-event="${esc(it.id)}">+ ${T("Событие")}</button>
             <button class="sm" data-remind="${esc(it.id)}">◷ ${T("Напомнить")}</button>
             <button class="sm" data-edit="${esc(it.id)}">${T("Изменить")}</button>
+            ${it.type === "mezuzah" ? `<a class="btn sm" href="${mezuzahGuide()}" target="_blank" rel="noopener">${T("Как ставить мезузу")} ↗</a>` : ""}
             ${it.type === "tefillin" ? `<button class="sm" data-mirror>${T("Зеркало")}</button><a class="btn sm" href="#/study">${T("Благословения")}</a>` : ""}
           </div>
         </div>
@@ -581,6 +588,9 @@
           <ul><li>${T("Шма — три отрывка")}</li><li>${T("«Кадеш ли» (Шмот 13:1–10)")}</li><li>${T("«Веая ки йевиаха» (Шмот 13:11–16)")}</li></ul></div>
         <div class="sub"><p class="prayer" lang="he" dir="rtl">קַדֶּשׁ לִי כָל בְּכוֹר פֶּטֶר כָּל רֶחֶם בִּבְנֵי יִשְׂרָאֵל בָּאָדָם וּבַבְּהֵמָה לִי הוּא</p></div>
       </div></details>
+      <h2>${T("Установка мезузы")}</h2>
+      <div class="card row between"><p class="small" style="flex:1 1 260px">${T("Подробно и по порядку — на сайте «Нифлаот»: где нужна мезуза, сторона, высота, благословение, проверка.")}</p>
+        <a class="btn primary" href="${mezuzahGuide()}" target="_blank" rel="noopener">${T("Открыть на «Нифлаот»")} ↗</a></div>
       <h2>${T("Справочник")}</h2>
       <div class="grid2">
         ${art("Мезуза", "Где и как крепят мезузу", "Мезузу крепят на правый косяк по ходу входа в помещение, в начале верхней трети высоты проёма. О наклоне, о комнатах, где мезуза не нужна, и о благословении спросите раввина.", "Шулхан Арух, Йоре Деа 289")}
